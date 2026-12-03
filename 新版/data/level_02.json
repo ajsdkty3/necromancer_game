@@ -1,0 +1,110 @@
+{
+  "name": "第二关 · 强盗伏击",
+  "width": 16,
+  "height": 10,
+  "seed": null,
+  "domination": 30,
+  "cap": 30,
+  "regen": 10,
+  "obstacles": [
+    [
+      6,
+      2
+    ],
+    [
+      7,
+      2
+    ],
+    [
+      6,
+      3
+    ],
+    [
+      9,
+      7
+    ],
+    [
+      10,
+      7
+    ],
+    [
+      10,
+      6
+    ],
+    [
+      4,
+      8
+    ],
+    [
+      12,
+      1
+    ]
+  ],
+  "units": [
+    {
+      "id": "guard",
+      "name": "缚灵－亡骸禁卫",
+      "type": "revenant",
+      "team": "undead",
+      "position": [
+        3,
+        5
+      ]
+    },
+    {
+      "id": "hollow_hook",
+      "name": "残魂－钩镰兵",
+      "type": "hollow_hook",
+      "team": "undead",
+      "position": [
+        3,
+        6
+      ],
+      "autonomous": true
+    },
+    {
+      "id": "raider_0",
+      "name": "劫掠者",
+      "type": "raider",
+      "team": "human",
+      "faction": "bandit",
+      "position": [
+        11,
+        3
+      ]
+    },
+    {
+      "id": "raider_1",
+      "name": "劫掠者",
+      "type": "raider",
+      "team": "human",
+      "faction": "bandit",
+      "position": [
+        11,
+        7
+      ]
+    },
+    {
+      "id": "ambusher_0",
+      "name": "伏击者",
+      "type": "ambusher",
+      "team": "human",
+      "faction": "bandit",
+      "position": [
+        12,
+        2
+      ]
+    },
+    {
+      "id": "ambusher_1",
+      "name": "伏击者",
+      "type": "ambusher",
+      "team": "human",
+      "faction": "bandit",
+      "position": [
+        12,
+        8
+      ]
+    }
+  ]
+}

@@ -1,0 +1,66 @@
+extends SceneTree
+
+func _initialize():
+	call_deferred("run")
+
+func run():
+	var scene = load("res://Battle.tscn").instantiate()
+	root.add_child(scene)
+	await process_frame
+	scene.selected = "guard"
+	scene.refresh()
+	assert(scene.buttons.size() == 4)
+	assert(scene.buttons[2].disabled, "Advantage must be disabled when alone")
+	assert(not scene.buttons[0].disabled)
+	assert(scene.status.text.contains("每回合+10"))
+	assert(not scene.end_button.disabled)
+	assert(scene.reachable.size() > 0)
+	scene.mode = "MOVE"
+	await process_frame
+	# 图形模式运行时保存首关选中状态，用于检查布局。
+	if DisplayServer.get_name() != "headless":
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png("user://first_level.png")
+	await scene.run_action({"actor":"guard","kind":"MOVE","cell":[4,5]})
+	assert(scene.engine.unit("guard").position == [4,5])
+	assert(scene.engine.domination == 29)
+	assert(not scene.busy)
+	scene.selected = "guard"
+	scene.refresh()
+	scene.select_action("SWEEP")
+	scene.select_action("")
+	assert(scene.mode == "")
+	scene.restart()
+	assert(scene.engine.domination == 30 and scene.engine.units.size() == 4)
+	await scene.run_action({"kind":"END_TURN"})
+	var deadline := Time.get_ticks_msec() + 15000
+	while (scene.engine.phase == "human" or scene.busy) and Time.get_ticks_msec() < deadline:
+		await process_frame
+	assert(scene.engine.phase == "undead" and not scene.busy, "AI animation must finish and return control")
+	assert(scene.engine.round_number == 2 and not scene.end_button.disabled)
+	assert(scene.engine.unit("shield").protecting)
+	scene.level = 2
+	scene.restart()
+	assert(scene.engine.units.size() == 6 and scene.restart_button.text.contains("第二关"))
+	scene.selected = "hollow_hook"
+	scene.refresh()
+	assert(scene.detail.text.contains("HP 2/2") and scene.detail.text.contains("独立AP 10/10"))
+	assert(scene.buttons[1].text.contains("移动触发1基础伤害"))
+	assert(scene.buttons[1].disabled)
+	assert(scene.end_button.disabled)
+	deadline = Time.get_ticks_msec() + 15000
+	while (scene.engine.active_hollow() != "" or scene.busy) and Time.get_ticks_msec() < deadline:
+		await process_frame
+	assert(scene.engine.player_turn() and not scene.busy)
+	assert(not scene.end_button.disabled)
+	assert(scene.engine.unit("hollow_hook").auto_done)
+	scene.selected = "ambusher_0"
+	scene.refresh()
+	assert(scene.detail.text.contains("恃众凌弱") and not scene.detail.text.contains("众志成城"))
+	assert(scene.buttons[1].text.contains("八方向直线5格"))
+	scene.mode = "SHOOT"
+	await process_frame
+	print("UI: startup, availability, movement, cancel, restart, full AI turn playback passed")
+	scene.queue_free()
+	await process_frame
+	quit()
