@@ -272,7 +272,7 @@ func refresh():
 			match d.normal:
 				"SWEEP": normal_text = "横扫 · 20支配力\n周围8格各10伤害，含友伤"
 				"BRACE": normal_text = "架镰 · 10点\n先击八邻格敌人：1基础伤害\n点自身可空放；移动触发%d基础伤害\n移动解除" % d.damage
-				"THRUST": normal_text = "突刺 · 5支配力\n十字一格单体 · 5基础伤害"
+				"SLASH": normal_text += "十字一格单体 · 基础伤害×1"
 				"LACERATE", "BITE": normal_text += "十字一格 · 基础伤害×1＋1创伤"
 				"CRUSH_ADVANCE": normal_text += "十字一格 · 基础伤害×1，击退后跟进\n击退受阻：仅目标眩晕，不跟进"
 				"SLAUGHTER": normal_text += "选择十字方向：前方及其两侧3格\n各基础伤害×1＋1创伤，含友伤"
@@ -285,7 +285,7 @@ func refresh():
 			add_action(normal_text, d.normal, has_kind(d.normal), "资源不足／无目标／当前状态不可用")
 			var special_text: String = "%s · %d点\n" % [d.special_name,d.special_cost]
 			match d.special:
-				"SOUL_DRAIN": special_text += "十字一格 · 5基础伤害\n按实际扣血量回血，不超过上限"
+				"THRUST": special_text = "%s · %d支配力\n十字一格单体 · 基础伤害×2" % [d.special_name,d.special_cost]
 				"CLEAVE": special_text += "十字一格 · 20伤害"
 				"DISARM": special_text += "十字一格 · %d伤害＋缴械" % d.damage
 				"BASH": special_text += "十字一格 · 1伤害＋眩晕"
@@ -468,7 +468,7 @@ func _unhandled_input(event):
 		if event.button_index == MOUSE_BUTTON_LEFT and mode == "SWEEP":
 			if Rules.adjacent8(Rules.cell(selected_unit().position),p): request_action({"actor":selected,"kind":"SWEEP"})
 			return
-		if event.button_index == MOUSE_BUTTON_LEFT and mode in ["CLEAVE","DISARM","BASH","CHOP","SHOOT","FRENZY","WEAK_SHOT","THRUST","SOUL_DRAIN","CARVE","STONE","HAMSTRING","SNIPE","CRUSH_ADVANCE","SMASH","LACERATE","BLOODLETTING","BITE","EXECUTION"]:
+		if event.button_index == MOUSE_BUTTON_LEFT and mode in ["CLEAVE","DISARM","BASH","CHOP","SHOOT","FRENZY","WEAK_SHOT","SLASH","THRUST","CARVE","STONE","HAMSTRING","SNIPE","CRUSH_ADVANCE","SMASH","LACERATE","BLOODLETTING","BITE","EXECUTION"]:
 			if not target.is_empty(): request_action({"actor":selected,"kind":mode,"target":target.id})
 			return
 	if event.button_index == MOUSE_BUTTON_LEFT:
@@ -520,7 +520,7 @@ func _draw():
 		if mode in ["", "MOVE"]:
 			outline(reachable.keys(),BLUE)
 			if reachable.has(hover): draw_rect(Rect2(screen(hover),Vector2.ONE*SIZE),Color(0.2,0.6,1,0.4))
-		elif mode in ["SLAUGHTER", "SWEEP", "CLEAVE", "DISARM", "BASH", "BRACE", "CHOP", "SHOOT", "FRENZY", "WEAK_SHOT", "THRUST", "SOUL_DRAIN", "CARVE", "STONE","HAMSTRING","SNIPE","CRUSH_ADVANCE","SMASH","LACERATE","BLOODLETTING","BITE","EXECUTION"]:
+		elif mode in ["SLAUGHTER", "SWEEP", "CLEAVE", "DISARM", "BASH", "BRACE", "CHOP", "SHOOT", "FRENZY", "WEAK_SHOT", "SLASH", "THRUST", "CARVE", "STONE","HAMSTRING","SNIPE","CRUSH_ADVANCE","SMASH","LACERATE","BLOODLETTING","BITE","EXECUTION"]:
 			var range_cells: Array = []
 			for y in engine.height:
 				for x in engine.width:

@@ -74,7 +74,7 @@ func run():
 			c.battle.unit("pale_knight").hp = 1
 			c.retry()
 			check(c.battle.setup == setup and c.battle.human_order == order,"retry no reroll")
-			check(c.battle.unit("pale_knight").hp == 15 and c.battle.domination == 20 and c.battle.cap == 20,"full health and resources")
+			check(c.battle.unit("pale_knight").hp == 25 and c.battle.domination == 20 and c.battle.cap == 20,"full health and resources")
 			for run in [c,same]:
 				win(run.battle)
 				run.resolve(run.battle)

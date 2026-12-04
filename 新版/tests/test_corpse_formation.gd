@@ -15,7 +15,7 @@ func _initialize():
 	assert(not e.surrounded(actor,target))
 	e.die(e.unit("vagrant"))
 	assert(e.surrounded(actor,target))
-	assert(e.validate({"actor":actor.id,"kind":"SOUL_DRAIN","target":target.id}))
+	assert(e.validate({"actor":actor.id,"kind":"THRUST","target":target.id}))
 	# Human actors cannot count corpses, even corpses of their own faction.
 	var human: Dictionary = e.unit("scavenger_2")
 	human.position = [4,4]

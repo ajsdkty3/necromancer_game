@@ -198,7 +198,7 @@ func actions(id: String, include_moves: bool = true) -> Array:
 			for direction in DIRS:
 				var destination: Vector2i = cell(u.position)+direction
 				if inside(destination): result.append({"actor":id,"kind":"SLAUGHTER","cell":packed(destination)})
-		elif d.normal in ["CRUSH_ADVANCE","LACERATE","BITE","CHOP","SHOOT","THRUST","CARVE","STONE","HAMSTRING","SNIPE"] and not u.disarmed:
+		elif d.normal in ["CRUSH_ADVANCE","LACERATE","BITE","CHOP","SHOOT","SLASH","CARVE","STONE","HAMSTRING","SNIPE"] and not u.disarmed:
 			for target in units:
 				if target.alive and target.id != id and attack_range(u,cell(target.position)):
 					result.append({"actor":id,"kind":d.normal,"target":target.id})
@@ -283,7 +283,7 @@ func execute(a: Dictionary) -> Array:
 				for id in targets:
 					if winner != "": break
 					if unit(id).alive: hit(u, unit(id), int(d.damage), "横扫")
-			"CHOP", "SHOOT", "FRENZY", "WEAK_SHOT", "THRUST", "SOUL_DRAIN", "CARVE", "STONE", "HAMSTRING", "SNIPE", "CRUSH_ADVANCE", "SMASH", "LACERATE", "BLOODLETTING", "BITE", "EXECUTION":
+			"CHOP", "SHOOT", "FRENZY", "WEAK_SHOT", "SLASH", "THRUST", "CARVE", "STONE", "HAMSTRING", "SNIPE", "CRUSH_ADVANCE", "SMASH", "LACERATE", "BLOODLETTING", "BITE", "EXECUTION":
 				var special: bool = a.kind == d.special
 				spend(u,int(d.special_cost if special else d.normal_cost))
 				var target := unit(a.target)
@@ -300,19 +300,11 @@ func execute(a: Dictionary) -> Array:
 				for strike in range(3 if a.kind == "FRENZY" else (2 if a.kind == "CHOP" else 1)):
 					if not target.alive or winner != "": break
 					emit("attack", "%s 使用%s（第%d击）" % [log_unit(u),title,strike+1], {"actor":u.id,"targets":[target.id]})
-					# 摄魂按实际承伤单位扣血量恢复，模拟模式也使用同一结算。
-					var receiver := protector(target)
-					if receiver.is_empty(): receiver = target
-					var prior_hp := int(receiver.hp)
 					var old_cell := cell(target.position)
-					hit(u,target,int(d.damage) * (2 if a.kind in ["WEAK_SHOT","SMASH","EXECUTION"] else 1),title,false,int(target.wounds) if a.kind == "EXECUTION" and not target.corpse else 0)
+					hit(u,target,int(d.damage) * (2 if a.kind in ["WEAK_SHOT","SMASH","EXECUTION","THRUST"] else 1),title,false,int(target.wounds) if a.kind == "EXECUTION" and not target.corpse else 0)
 					if a.kind == "CRUSH_ADVANCE" and target.alive and not target.corpse and winner == "":
 						if knockback(u,target) and u.alive and winner == "" and not blocked(old_cell):
 							force_move(u,old_cell,"碾进跟进")
-					if a.kind == "SOUL_DRAIN" and u.alive:
-						var healing := mini(int(u.max_hp)-int(u.hp),prior_hp-int(receiver.hp))
-						u.hp += healing
-						emit("heal", "%s 摄魂恢复%d生命，HP %d/%d" % [log_unit(u),healing,u.hp,u.max_hp], {"target":u.id})
 					if winner == "" and target.alive and not target.corpse:
 						if a.kind in ["CARVE","HAMSTRING","SNIPE","LACERATE","BLOODLETTING","BITE"]:
 							var added := 5 if a.kind == "SNIPE" else (3 if a.kind == "BLOODLETTING" else 1)
@@ -420,7 +412,7 @@ func hit(source: Dictionary, target: Dictionary, base_damage: int, reason: Strin
 	var trait_bonus := bonus(source)
 	var printed_base := base_damage
 	var raw_base := int(definitions[source.type].damage)
-	var multiplier := 2 if reason in ["弱点射击","竖批","重砸","行刑"] else 1
+	var multiplier := 2 if reason in ["弱点射击","竖批","重砸","行刑","突刺"] else 1
 	if not independent and reason != "架镰先击" and int(source.get("bruises",0)) > 0: base_damage = maxi(0,raw_base-int(source.get("bruises",0))) * multiplier
 	var amount := base_damage + trait_bonus
 	var unit_damage := int(definitions[source.type].damage)
