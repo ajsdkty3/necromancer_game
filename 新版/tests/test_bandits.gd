@@ -26,20 +26,34 @@ func fixture():
 func _initialize():
 	var e = Rules.new(42,true,2)
 	check(e.units.size() == 6,"second level roster")
-	check(e.unit("hollow_hook").hp == 2 and e.definitions.hollow_hook.damage == 1,"undead one fifth rounded up")
+	for row in [["scavenger",6,2,3],["vagrant",6,2,4],["raider",6,2,4],["ambusher",6,2,5]]:
+		var d: Dictionary = e.definitions[row[0]]
+		check(d.ap == row[1] and d.damage == row[2] and d.normal_cost == row[3],"updated bandit balance")
+		var hollow: Dictionary = e.definitions["hollow_"+row[0]]
+		var bound: Dictionary = e.definitions["bound_"+row[0]]
+		check(hollow.ap == d.ap and hollow.damage == ceili(float(d.damage)/2),"hollow inherits AP and half damage")
+		check(bound.ap == 0 and bound.damage == d.damage,"bound uses shared resource and original damage")
+		check(hollow.normal_cost == d.normal_cost and bound.normal_cost == d.normal_cost,"variants inherit costs")
+	for level in [101,102,103,104]:
+		var route = Rules.new(42,true,level)
+		for enemy in route.units:
+			if enemy.team != "human": continue
+			var delta: Vector2i = (Rules.cell(enemy.position)-Rules.cell(route.unit("pale_knight").position)).abs()
+			check(delta.x in [10,11,9] and delta.x+delta.y <= 13,"route deployment roughly ten cells apart")
+	check(e.unit("hollow_hook").hp == 5 and e.definitions.hollow_hook.damage == 2,"hollow one half rounded up")
 	check(e.unit(e.human_order[0]).speed == 8 and e.unit(e.human_order[3]).speed == 7,"speed order")
 	e = fixture()
 	check(e.bonus(e.unit("raider_0")) == 0,"bandits do not gain human unity")
 	var events: Array = e.execute({"actor":"raider_0","kind":"FRENZY","target":"guard"})
 	var hits: Array = events.filter(func(x): return x.kind == "damage")
-	check(hits.size() == 3 and hits.all(func(x): return x.amount == 4),"frenzy three separate four damage hits")
-	check(e.unit("guard").hp == 38 and e.unit("raider_0").ap == 5,"frenzy cost and damage")
+	check(hits.size() == 3 and hits.all(func(x): return x.amount == 3),"frenzy three separate three damage hits")
+	check(e.unit("guard").hp == 41 and e.unit("raider_0").ap == 2,"frenzy cost and damage")
 	e = fixture()
 	e.human_index = 3
 	e.unit("ambusher_1").position = [9,9]
 	check(e.validate({"actor":"ambusher_1","kind":"WEAK_SHOT","target":"guard"}),"ranged surround advantage")
 	e.execute({"actor":"ambusher_1","kind":"WEAK_SHOT","target":"guard"})
-	check(e.unit("guard").hp == 42,"weak shot (3+1)*2")
+	check(e.unit("guard").hp == 44,"weak shot (2+1)*2")
 	e.unit("ambusher_1").position = [9,5]
 	check(e.attack_range(e.unit("ambusher_1"),Vector2i(14,0)),"diagonal five range")
 	check(not e.attack_range(e.unit("ambusher_1"),Vector2i(14,1)),"off axis excluded")
@@ -48,7 +62,7 @@ func _initialize():
 	e.unit("ambusher_0").position = [0,8]
 	check(not e.validate({"actor":"raider_0","kind":"FRENZY","target":"guard"}),"two adjacent allies insufficient")
 	e.execute({"actor":"raider_0","kind":"CHOP","target":"guard"})
-	check(e.unit("guard").hp == 47,"no surround no bonus")
+	check(e.unit("guard").hp == 46,"no surround no bonus")
 	e = fixture()
 	e.unit("guard").hp = 1
 	events = e.execute({"actor":"raider_0","kind":"FRENZY","target":"guard"})

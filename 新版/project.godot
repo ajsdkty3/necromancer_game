@@ -10,7 +10,7 @@ config_version=5
 
 [application]
 
-config/name="流放死亡法师 · 方格第一关"
+config/name="流放死亡法师"
 run/main_scene="res://Battle.tscn"
 config/features=PackedStringArray("4.6", "GL Compatibility")
 

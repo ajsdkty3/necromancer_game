@@ -86,14 +86,14 @@ func brace_steps():
 	e.domination = 10
 	e.execute({"actor":"guard","kind":"MOVE","cell":[2,4]})
 	check(not e.unit("guard").alive and e.unit("guard").position == [4,4],"lethal leaving stays old cell")
-	check(e.domination == 14,"only attempted step charged, then soul restores five")
+	check(e.domination == 9,"only attempted step charged, no death refund")
 	check(e.winner == "human","last undead defeat")
 	e = fixture()
 	e.unit("guard").hp = 3
 	e.unit("hook_a").braced = true
 	e.domination = 10
 	e.execute({"actor":"guard","kind":"MOVE","cell":[4,4]})
-	check(e.unit("guard").position == [4,4] and e.domination == 14,"lethal entry pays step and dies at new cell")
+	check(e.unit("guard").position == [4,4] and e.domination == 9,"lethal entry pays step and dies at new cell")
 	e = fixture()
 	e.unit("guard").position = [4,4]
 	e.unit("hook_b").position = [5,5]

@@ -22,13 +22,13 @@ func _initialize():
 		assert(not blocked.clear_shot(blocked.unit("ambusher_0"),blocked.unit("guard")))
 		var events: Array = blocked.execute({"actor":"ambusher_0","kind":"SHOOT","target":"guard"})
 		assert(events.all(func(x): return x.kind != "damage"))
-		assert(blocked.unit("ambusher_0").ap == 4)
+		assert(blocked.unit("ambusher_0").ap == 1)
 		assert(events.filter(func(x): return x.kind == "attack")[0].impact_cell == blocked.obstacles[0])
 		# 单位在障碍之前则先命中单位。
 		blocked.unit("ambusher_0").ap = 10
 		blocked.obstacles = [[4,4] if diagonal else [4,1]]
 		blocked.execute({"actor":"ambusher_0","kind":"SHOOT","target":"guard"})
-		assert(blocked.unit("raider_0").hp == 7 and blocked.unit("guard").hp == 20)
+		assert(blocked.unit("raider_0").hp == 8 and blocked.unit("guard").hp == 20)
 	var terrain = fixture()
 	terrain.unit("raider_0").alive = false
 	terrain.human_order = ["ambusher_0"]
@@ -39,14 +39,19 @@ func _initialize():
 		if action.kind in ["SHOOT","WEAK_SHOT"]:
 			assert(terrain.clear_shot(terrain.unit(action.actor),terrain.unit(action.target)))
 		terrain.execute(action)
-	assert(terrain.unit("guard").hp == 17)
+	# 绕障需要超过1AP，6AP无法同时支付5AP射击；下回合再射击。
+	assert(terrain.unit("guard").hp == 20)
+	terrain.execute({"kind":"END_TURN"})
+	var follow_up: Dictionary = Planner.new().plan(terrain.observation())
+	for action in follow_up.actions: terrain.execute(action)
+	assert(terrain.unit("guard").hp == 18)
 	for diagonal in [false,true]:
 		var e = fixture(diagonal)
 		var a := {"actor":"ambusher_0","kind":"SHOOT","target":"guard"}
 		assert(e.validate(a),"blocked shots remain possible and can cause friendly fire")
 		var events: Array = e.execute(a)
-		assert(e.unit("guard").hp == 20 and e.unit("raider_0").hp == 7)
-		assert(e.unit("ambusher_0").ap == 4)
+		assert(e.unit("guard").hp == 20 and e.unit("raider_0").hp == 8)
+		assert(e.unit("ambusher_0").ap == 1)
 		assert(events.any(func(x): return x.kind == "intercept"))
 		assert(events.filter(func(x): return x.kind == "attack")[0].targets == ["raider_0"])
 	var e = fixture()
@@ -57,7 +62,7 @@ func _initialize():
 	e.unit("raider_0").position = [4,1]
 	assert(e.validate({"actor":"ambusher_0","kind":"WEAK_SHOT","target":"guard"}))
 	e.execute({"actor":"ambusher_0","kind":"WEAK_SHOT","target":"guard"})
-	assert(e.unit("guard").hp == 20 and e.unit("raider_0").hp == 4,"weak shot intercept, no surround bonus for friendly recipient")
+	assert(e.unit("guard").hp == 20 and e.unit("raider_0").hp == 6,"weak shot intercept, no surround bonus for friendly recipient")
 	e = fixture()
 	var plan: Dictionary = Planner.new().plan(e.observation())
 	assert(plan.actions[0].kind == "MOVE","AI adjusts angle instead of firing through ally")
@@ -66,6 +71,10 @@ func _initialize():
 			assert(e.clear_shot(e.unit(a.actor),e.unit(a.target)))
 		e.execute(a)
 	assert(e.unit("raider_0").hp == 10,"AI avoids friendly fire")
-	assert(e.unit("guard").hp < 20,"AI finds an unobstructed shot")
+	if e.unit("guard").hp == 20:
+		e.execute({"kind":"END_TURN"})
+		var follow_up_plan: Dictionary = Planner.new().plan(e.observation())
+		for action in follow_up_plan.actions: e.execute(action)
+	assert(e.unit("guard").hp < 20,"AI finds an unobstructed shot within its AP budget")
 	print("Shot blocking: axial/diagonal interception, weak shot, animation target and AI reposition passed")
 	quit()

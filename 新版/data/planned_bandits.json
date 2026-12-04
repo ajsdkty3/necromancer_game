@@ -1,0 +1,84 @@
+{
+  "status": "implemented",
+  "units": {
+    "brute": {
+      "name": "蛮汉",
+      "speed": 3,
+      "hp": 15,
+      "ap": 6,
+      "damage": 5,
+      "normal": {
+        "name": "碾进",
+        "cost": 6,
+        "range": "orthogonal_1",
+        "multiplier": 1,
+        "knockback": 1,
+        "follow_if_displaced": true,
+        "collision_stuns": "target_only"
+      },
+      "special": {
+        "name": "重砸",
+        "cost": 6,
+        "range": "orthogonal_1",
+        "multiplier": 2
+      }
+    },
+    "butcher": {
+      "name": "屠夫",
+      "speed": 4,
+      "hp": 10,
+      "ap": 6,
+      "damage": 3,
+      "normal": {
+        "name": "割裂",
+        "cost": 5,
+        "range": "orthogonal_1",
+        "multiplier": 1,
+        "wounds": 1
+      },
+      "special": {
+        "name": "放血",
+        "cost": 5,
+        "range": "orthogonal_1",
+        "multiplier": 1,
+        "wounds": 3
+      }
+    },
+    "dog": {
+      "name": "恶犬",
+      "speed": 10,
+      "hp": 5,
+      "ap": 9,
+      "damage": 1,
+      "normal": {
+        "name": "撕咬",
+        "cost": 3,
+        "range": "orthogonal_1",
+        "multiplier": 1,
+        "wounds": 1
+      },
+      "special": null
+    },
+    "executioner": {
+      "name": "刽子手",
+      "speed": 3,
+      "hp": 15,
+      "ap": 6,
+      "damage": 2,
+      "normal": {
+        "name": "屠戮",
+        "cost": 6,
+        "range": "forward_three",
+        "multiplier": 1,
+        "wounds": 1
+      },
+      "special": {
+        "name": "行刑",
+        "cost": 6,
+        "range": "orthogonal_1",
+        "multiplier": 2,
+        "add_target_wounds": true
+      }
+    }
+  }
+}

@@ -1,0 +1,88 @@
+{
+  "name": "路线一 · 第2关 · 劫掠者营地",
+  "width": 24,
+  "height": 10,
+  "seed": null,
+  "domination": 20,
+  "cap": 20,
+  "regen": 10,
+  "obstacles": [],
+  "units": [
+    {
+      "id": "pale_knight",
+      "name": "缚灵－苍白骑士",
+      "type": "pale_knight",
+      "team": "undead",
+      "position": [
+        3,
+        5
+      ]
+    },
+    {
+      "id": "raider_0",
+      "name": "劫掠者",
+      "type": "raider",
+      "team": "human",
+      "faction": "bandit",
+      "position": [
+        13,
+        3
+      ]
+    },
+    {
+      "id": "raider_1",
+      "name": "劫掠者",
+      "type": "raider",
+      "team": "human",
+      "faction": "bandit",
+      "position": [
+        13,
+        7
+      ]
+    },
+    {
+      "id": "scavenger_0",
+      "name": "拾荒者",
+      "type": "scavenger",
+      "team": "human",
+      "faction": "bandit",
+      "position": [
+        12,
+        4
+      ]
+    },
+    {
+      "id": "scavenger_1",
+      "name": "拾荒者",
+      "type": "scavenger",
+      "team": "human",
+      "faction": "bandit",
+      "position": [
+        12,
+        6
+      ]
+    },
+    {
+      "id": "scavenger_2",
+      "name": "拾荒者",
+      "type": "scavenger",
+      "team": "human",
+      "faction": "bandit",
+      "position": [
+        14,
+        4
+      ]
+    },
+    {
+      "id": "scavenger_3",
+      "name": "拾荒者",
+      "type": "scavenger",
+      "team": "human",
+      "faction": "bandit",
+      "position": [
+        14,
+        6
+      ]
+    }
+  ]
+}

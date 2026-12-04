@@ -1,0 +1,112 @@
+extends SceneTree
+const Rules = preload("res://scripts/Rules.gd")
+const Planner = preload("res://scripts/TacticalPlanner.gd")
+const Hollow = preload("res://scripts/HollowPolicy.gd")
+var failures := 0
+func check(ok: bool, label: String):
+	if not ok:
+		failures += 1
+		printerr("FAIL: "+label)
+
+func fixture(archetype: String):
+	var setup := {"name":"test","width":16,"height":10,"seed":42,"domination":20,"cap":20,"regen":10,"obstacles":[],"units":[
+		{"id":"actor","name":"actor","type":archetype,"team":"human","faction":"bandit","position":[4,5]},
+		{"id":"target","name":"target","type":"revenant","team":"undead","position":[5,5]},
+		{"id":"reserve","name":"reserve","type":"revenant","team":"undead","position":[14,8]}]}
+	var e = Rules.new(42,true,1,setup)
+	e.phase = "human"
+	e.unit("target").hp = 50
+	e.unit("target").max_hp = 50
+	return e
+
+func ally(e, id: String, p: Array, team := "human"):
+	var u: Dictionary = e.unit("target").duplicate(true)
+	u.merge({"id":id,"position":p,"team":team,"faction":"bandit"},true)
+	e.units.append(u)
+	return u
+
+func surround(e):
+	ally(e,"a",[5,4])
+	ally(e,"b",[5,6])
+
+func _initialize(): call_deferred("run")
+func run():
+	var e = fixture("brute")
+	e.execute({"actor":"actor","kind":"CRUSH_ADVANCE","target":"target"})
+	check(e.unit("actor").position == [5,5] and e.unit("target").position == [6,5],"successful push and follow")
+	check(e.unit("actor").ap == 0 and e.unit("target").hp == 45,"crush damage and cost")
+	for blocker in ["rock","ally","enemy","edge"]:
+		e = fixture("brute")
+		if blocker == "rock": e.obstacles = [[6,5]]
+		elif blocker == "edge": e.width = 6
+		else: ally(e,"blocker",[6,5],"human" if blocker == "ally" else "undead")
+		e.execute({"actor":"actor","kind":"CRUSH_ADVANCE","target":"target"})
+		check(e.unit("actor").position == [4,5] and e.unit("target").position == [5,5],"blocked push no follow")
+		check(e.unit("target").stunned,"collision stuns target")
+		if blocker in ["ally","enemy"]: check(not e.unit("blocker").stunned,"blocker not stunned")
+	e = fixture("brute")
+	e.unit("target").hp = 1
+	e.execute({"actor":"actor","kind":"CRUSH_ADVANCE","target":"target"})
+	check(not e.unit("target").alive and e.unit("actor").position == [4,5],"killed target no follow")
+	e = fixture("brute")
+	surround(e)
+	e.unit("actor").bruises = 1
+	e.execute({"actor":"actor","kind":"SMASH","target":"target"})
+	check(e.unit("target").hp == 40,"smash (5-1+1)*2")
+	for row in [["butcher","LACERATE",1],["butcher","BLOODLETTING",3],["dog","BITE",1]]:
+		e = fixture(row[0])
+		if row[1] == "BLOODLETTING": surround(e)
+		check(e.validate({"actor":"actor","kind":row[1],"target":"target"}),"new action legal")
+		e.execute({"actor":"actor","kind":row[1],"target":"target"})
+		check(e.unit("target").wounds == row[2],"correct wounds")
+		var hp := int(e.unit("target").hp)
+		e.finish_unit(e.unit("target"))
+		check(e.unit("target").hp == hp-int(row[2]),"wounds independent")
+	e = fixture("dog")
+	for i in 3: e.execute({"actor":"actor","kind":"BITE","target":"target"})
+	check(e.unit("actor").ap == 0 and e.unit("target").wounds == 3 and e.unit("target").hp == 47,"dog three bites")
+	e = fixture("executioner")
+	ally(e,"friend",[5,4])
+	ally(e,"victim",[5,6],"undead")
+	check(e.slaughter_cells(e.unit("actor"),Vector2i(5,5)).size() == 3,"three forward cells")
+	e.execute({"actor":"actor","kind":"SLAUGHTER","cell":[5,5]})
+	for id in ["target","friend","victim"]:
+		check(e.unit(id).hp == 48 and e.unit(id).wounds == 1,"slaughter including friendly fire")
+	check(e.unit("actor").ap == 0,"slaughter cost")
+	e = fixture("executioner")
+	surround(e)
+	e.unit("target").wounds = 5
+	e.execute({"actor":"actor","kind":"EXECUTION","target":"target"})
+	check(e.unit("target").hp == 39,"execution (2+1)*2+5, wounds bonus once")
+	# Each added archetype has a legal useful AI attack and a playable hollow variant.
+	for archetype in ["brute","butcher","dog","executioner"]:
+		e = fixture(archetype)
+		var planner = Planner.new()
+		var action: Dictionary = planner.select_ability(e,"actor","control")
+		check(not action.is_empty() and e.validate(action),"new bandit AI attack")
+		e = fixture("hollow_"+archetype)
+		e.phase = "undead"
+		e.unit("actor").team = "undead"
+		e.unit("actor").autonomous = true
+		e.unit("target").team = "human"
+		var hollow_action: Dictionary = Hollow.choose_action(e)
+		check(hollow_action.kind == e.definitions[e.unit("actor").type].normal and e.validate(hollow_action),"hollow attacks nearest target")
+	# UI exposes names, costs and directional selection; friends trigger the warning.
+	var scene = load("res://Battle.tscn").instantiate()
+	root.add_child(scene)
+	scene.set_process(false)
+	e = fixture("bound_executioner")
+	e.phase = "undead"
+	e.unit("actor").team = "undead"
+	e.unit("target").team = "human"
+	ally(e,"friend",[5,4],"undead")
+	scene.install_battle(e)
+	scene.selected = "actor"
+	scene.refresh()
+	check(scene.buttons[1].text.contains("屠戮") and scene.buttons[1].text.contains("6"),"action description")
+	scene.request_action({"actor":"actor","kind":"SLAUGHTER","cell":[5,5]})
+	check(scene.warning.visible and e.unit("target").hp == 50,"friendly AOE confirmation before execution")
+	scene.queue_free()
+	await process_frame
+	print("New bandits: ",failures," failures; push, stun, wounds, AOE, execution, AI, hollow and UI")
+	quit(1 if failures else 0)

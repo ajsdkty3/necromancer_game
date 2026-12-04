@@ -87,7 +87,7 @@ func plan(o: Dictionary) -> Dictionary:
 func endpoints(e, actor: Dictionary) -> Array:
 	var start := Rules.cell(actor.position)
 	var paths: Dictionary = e.paths(actor.id)
-	if actor.type == "ambusher":
+	if int(e.definitions[actor.type].get("ranged_range",0)) > 0:
 		return ranged_endpoints(e,actor,paths)
 	var rated: Array = []
 	for p in paths:
@@ -148,7 +148,7 @@ func ranged_endpoints(e, actor: Dictionary, paths: Dictionary) -> Array:
 	return result
 
 func position_value(e, actor: Dictionary, p: Vector2i) -> float:
-	if actor.type == "ambusher":
+	if int(e.definitions[actor.type].get("ranged_range",0)) > 0:
 		var target: Dictionary = e.unit(focus_id)
 		var enemies := living(e,"undead")
 		if enemies.is_empty(): return 0.0
@@ -159,12 +159,14 @@ func position_value(e, actor: Dictionary, p: Vector2i) -> float:
 		probe.position = Rules.packed(p)
 		var delta := (Rules.cell(target.position)-p).abs()
 		var range_distance := maxi(delta.x,delta.y)
-		var score := -float(maxi(0,range_distance-5))*4.0
+		var score := -float(maxi(0,range_distance-int(e.definitions[actor.type].ranged_range)))*4.0
 		if e.clear_shot(probe,target): score += 24.0
 		for enemy in enemies:
 			var gap := (Rules.cell(enemy.position)-p).abs()
 			var separation := maxi(gap.x,gap.y)
-			if separation < 3: score -= (3-separation)*30.0
+			# 两格距离已脱离一般近战；不为第三格间距放弃本回合射击。
+			if separation < 2: score -= (2-separation)*30.0
+			elif separation < 3: score -= 12.0
 		return score
 	if bandits and focus_id != "":
 		var target: Dictionary = e.unit(focus_id)
@@ -228,11 +230,21 @@ func select_ability(e, id: String, style: String) -> Dictionary:
 	for a in e.actions(id,false):
 		if a.kind == "MOVE": continue
 		var rank := 0.0
-		if a.kind in ["CHOP","SHOOT","FRENZY","WEAK_SHOT"]:
+		if a.kind == "SLAUGHTER":
+			var enemies_hit := 0
+			var friends_hit := 0
+			for p in e.slaughter_cells(actor,Rules.cell(a.cell)):
+				var target: Dictionary = e.occupant(p)
+				if target.is_empty() or target.corpse: continue
+				if target.team == actor.team: friends_hit += 1
+				else: enemies_hit += 1
+			if enemies_hit == 0: continue
+			rank = 20.0 + enemies_hit*25.0 - friends_hit*50.0
+		elif a.kind in ["CRUSH_ADVANCE","SMASH","LACERATE","BLOODLETTING","BITE","EXECUTION","CHOP","SHOOT","FRENZY","WEAK_SHOT","CARVE","STONE","HAMSTRING","SNIPE"]:
 			var target: Dictionary = e.unit(a.target)
 			if target.team == actor.team or target.corpse: continue
-			if a.kind in ["SHOOT","WEAK_SHOT"] and not e.clear_shot(actor,target): continue
-			rank = 20.0 + (12.0 if a.kind in ["FRENZY","WEAK_SHOT"] else 0.0)
+			if a.kind in ["SHOOT","WEAK_SHOT","STONE","HAMSTRING","SNIPE"] and not e.clear_shot(actor,target): continue
+			rank = 20.0 + (12.0 if a.kind in ["FRENZY","WEAK_SHOT","SNIPE","SMASH","BLOODLETTING","EXECUTION"] else 0.0)
 			if target.id == focus_id: rank += 100.0
 		elif a.kind in ["DISARM","BASH"]:
 			var target: Dictionary = e.unit(a.target)
@@ -274,6 +286,7 @@ func evaluate(e) -> float:
 			for ally in humans:
 				if Rules.adjacent4(Rules.cell(ally.position),Rules.cell(enemy.position)): surround_count += 1
 			score += surround_count * 10.0 + (25.0 if surround_count >= 3 else 0.0)
+		score += minf(float(enemy.wounds),float(enemy.hp))*3.0
 		if enemy.stunned: score += 32.0
 		elif enemy.disarmed: score += 23.0
 	for u in humans:

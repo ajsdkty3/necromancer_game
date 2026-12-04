@@ -1,0 +1,261 @@
+[
+  {
+    "from": 1,
+    "to": 2,
+    "encounters": [
+      {
+        "id": "1_2_1",
+        "enemies": {
+          "scavenger": 3,
+          "vagrant": 2
+        },
+        "revivals": [
+          {
+            "scavenger": 1,
+            "vagrant": 1
+          }
+        ]
+      },
+      {
+        "id": "1_2_2",
+        "enemies": {
+          "scavenger": 6
+        },
+        "revivals": [
+          {
+            "scavenger": 2
+          }
+        ]
+      },
+      {
+        "id": "1_2_3",
+        "enemies": {
+          "vagrant": 4,
+          "scavenger": 1
+        },
+        "revivals": [
+          {
+            "vagrant": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "from": 3,
+    "to": 5,
+    "encounters": [
+      {
+        "id": "3_5_1",
+        "enemies": {
+          "raider": 2,
+          "scavenger": 4
+        },
+        "revivals": [
+          {
+            "scavenger": 2
+          },
+          {
+            "raider": 1
+          }
+        ]
+      },
+      {
+        "id": "3_5_2",
+        "enemies": {
+          "raider": 4
+        },
+        "revivals": [
+          {
+            "raider": 1
+          }
+        ]
+      },
+      {
+        "id": "3_5_3",
+        "enemies": {
+          "raider": 3,
+          "ambusher": 1
+        },
+        "revivals": [
+          {
+            "raider": 1
+          },
+          {
+            "ambusher": 1
+          }
+        ]
+      },
+      {
+        "id": "3_5_4",
+        "enemies": {
+          "ambusher": 1,
+          "vagrant": 3
+        },
+        "revivals": [
+          {
+            "ambusher": 1
+          },
+          {
+            "vagrant": 2
+          }
+        ]
+      },
+      {
+        "id": "3_5_5",
+        "enemies": {
+          "dog": 5
+        },
+        "revivals": [
+          {
+            "dog": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "from": 6,
+    "to": 8,
+    "encounters": [
+      {
+        "id": "6_8_1",
+        "enemies": {
+          "raider": 1,
+          "butcher": 1,
+          "scavenger": 4
+        },
+        "revivals": [
+          {
+            "butcher": 1
+          },
+          {
+            "raider": 1,
+            "scavenger": 2
+          }
+        ]
+      },
+      {
+        "id": "6_8_2",
+        "enemies": {
+          "raider": 4,
+          "ambusher": 4
+        },
+        "revivals": [
+          {
+            "raider": 2
+          },
+          {
+            "ambusher": 2
+          }
+        ]
+      },
+      {
+        "id": "6_8_3",
+        "enemies": {
+          "dog": 2,
+          "butcher": 1,
+          "scavenger": 2
+        },
+        "revivals": [
+          {
+            "butcher": 1
+          },
+          {
+            "dog": 2
+          }
+        ]
+      },
+      {
+        "id": "6_8_4",
+        "enemies": {
+          "dog": 6
+        },
+        "revivals": [
+          {
+            "dog": 2
+          }
+        ]
+      },
+      {
+        "id": "6_8_5",
+        "enemies": {
+          "dog": 2,
+          "ambusher": 2,
+          "vagrant": 2
+        },
+        "revivals": [
+          {
+            "ambusher": 2
+          },
+          {
+            "dog": 2
+          },
+          {
+            "vagrant": 2
+          }
+        ]
+      },
+      {
+        "id": "6_8_6",
+        "enemies": {
+          "butcher": 2,
+          "dog": 4
+        },
+        "revivals": [
+          {
+            "butcher": 1
+          },
+          {
+            "dog": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "from": 9,
+    "to": 10,
+    "encounters": [
+      {
+        "id": "9_10_1",
+        "enemies": {
+          "executioner": 1,
+          "dog": 4,
+          "butcher": 3
+        },
+        "revivals": [
+          {
+            "executioner": 1
+          }
+        ]
+      },
+      {
+        "id": "9_10_2",
+        "enemies": {
+          "brute": 1,
+          "raider": 3,
+          "scavenger": 6
+        },
+        "revivals": [
+          {
+            "brute": 1
+          }
+        ]
+      },
+      {
+        "id": "9_10_3",
+        "enemies": {
+          "headhunter": 1,
+          "ambusher": 3,
+          "vagrant": 3
+        },
+        "revivals": [
+          {
+            "headhunter": 1
+          }
+        ]
+      }
+    ]
+  }
+]

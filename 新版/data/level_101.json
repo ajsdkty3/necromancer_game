@@ -1,0 +1,77 @@
+{
+  "name": "路线一 · 第1关 · 荒野来客",
+  "width": 24,
+  "height": 10,
+  "seed": null,
+  "domination": 20,
+  "cap": 20,
+  "regen": 10,
+  "obstacles": [],
+  "units": [
+    {
+      "id": "pale_knight",
+      "name": "缚灵－苍白骑士",
+      "type": "pale_knight",
+      "team": "undead",
+      "position": [
+        3,
+        5
+      ]
+    },
+    {
+      "id": "scavenger_0",
+      "name": "拾荒者",
+      "type": "scavenger",
+      "team": "human",
+      "faction": "bandit",
+      "position": [
+        13,
+        4
+      ]
+    },
+    {
+      "id": "scavenger_1",
+      "name": "拾荒者",
+      "type": "scavenger",
+      "team": "human",
+      "faction": "bandit",
+      "position": [
+        13,
+        6
+      ]
+    },
+    {
+      "id": "scavenger_2",
+      "name": "拾荒者",
+      "type": "scavenger",
+      "team": "human",
+      "faction": "bandit",
+      "position": [
+        13,
+        5
+      ]
+    },
+    {
+      "id": "vagrant",
+      "name": "流民",
+      "type": "vagrant",
+      "team": "human",
+      "faction": "bandit",
+      "position": [
+        14,
+        5
+      ]
+    },
+    {
+      "id": "vagrant_1",
+      "name": "流民",
+      "type": "vagrant",
+      "team": "human",
+      "faction": "bandit",
+      "position": [
+        14,
+        7
+      ]
+    }
+  ]
+}

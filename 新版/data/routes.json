@@ -1,0 +1,58 @@
+[
+  {
+    "id": 1,
+    "name": "路线一",
+    "stages": [
+      {
+        "number": 1,
+        "title": "随机遭遇",
+        "level": 101
+      },
+      {
+        "number": 2,
+        "title": "随机遭遇",
+        "level": 102
+      },
+      {
+        "number": 3,
+        "title": "随机遭遇",
+        "level": 103
+      },
+      {
+        "number": 4,
+        "title": "随机遭遇",
+        "level": 104
+      },
+      {
+        "number": 5,
+        "title": "随机遭遇",
+        "level": 105
+      },
+      {
+        "number": 6,
+        "title": "随机遭遇",
+        "level": 106
+      },
+      {
+        "number": 7,
+        "title": "随机遭遇",
+        "level": 107
+      },
+      {
+        "number": 8,
+        "title": "随机遭遇",
+        "level": 108
+      },
+      {
+        "number": 9,
+        "title": "随机遭遇",
+        "level": 109
+      },
+      {
+        "number": 10,
+        "title": "随机遭遇",
+        "level": 110
+      }
+    ]
+  }
+]

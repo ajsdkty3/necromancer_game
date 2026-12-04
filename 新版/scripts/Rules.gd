@@ -20,10 +20,10 @@ var events: Array = []
 var simulation := false
 var rng := RandomNumberGenerator.new()
 
-func _init(seed_override: int = -1, load_setup: bool = true, level: int = 1):
+func _init(seed_override: int = -1, load_setup: bool = true, level: int = 1, custom_setup: Dictionary = {}):
 	if not load_setup: return
 	definitions = JSON.parse_string(FileAccess.get_file_as_string("res://data/units.json"))
-	setup = JSON.parse_string(FileAccess.get_file_as_string("res://data/level_%02d.json" % level))
+	setup = custom_setup.duplicate(true) if not custom_setup.is_empty() else JSON.parse_string(FileAccess.get_file_as_string("res://data/level_%02d.json" % level))
 	if seed_override >= 0: rng.seed = seed_override
 	elif setup.seed != null: rng.seed = int(setup.seed)
 	else: rng.randomize()
@@ -38,7 +38,7 @@ func _init(seed_override: int = -1, load_setup: bool = true, level: int = 1):
 		var u: Dictionary = entry.duplicate(true)
 		u.name = d.get("name",u.name)
 		u.position = packed(cell(u.position))
-		u.merge({"auto_done":false, "hp":int(d.hp), "max_hp":int(d.hp), "ap":int(d.ap), "max_ap":int(d.ap), "speed":int(d.speed), "alive":true, "corpse":false, "braced":false, "protecting":false, "disarmed":false, "stunned":false, "disarm_active":false, "stun_active":false})
+		u.merge({"wounds":0,"bruises":0,"bruise_active":0,"auto_done":false, "hp":int(d.hp), "max_hp":int(d.hp), "ap":int(d.ap), "max_ap":int(d.ap), "speed":int(d.speed), "alive":true, "corpse":false, "braced":false, "protecting":false, "disarmed":false, "stunned":false, "disarm_active":false, "stun_active":false})
 		units.append(u)
 		if u.team == "human": human_order.append(u.id)
 	# 只在开局随机同速单位的相对顺序，之后各回合沿用。
@@ -134,15 +134,15 @@ func surrounded(actor: Dictionary, target: Dictionary) -> bool:
 	if target.corpse or target.team == actor.team: return false
 	var count := 0
 	for u in units:
-		if u.alive and not u.corpse and u.team == actor.team and adjacent4(cell(u.position), cell(target.position)):
+		if u.alive and adjacent4(cell(u.position), cell(target.position)) and ((not u.corpse and u.team == actor.team) or (actor.team == "undead" and u.corpse)):
 			count += 1
 	return count >= 3
 
 func attack_range(u: Dictionary, p: Vector2i, special: bool = false) -> bool:
 	var origin := cell(u.position)
-	if u.type == "ambusher":
+	if int(definitions[u.type].get("ranged_range",0)) > 0:
 		var delta := p - origin
-		return delta != Vector2i.ZERO and maxi(absi(delta.x),absi(delta.y)) <= 5 and (delta.x == 0 or delta.y == 0 or absi(delta.x) == absi(delta.y))
+		return delta != Vector2i.ZERO and maxi(absi(delta.x),absi(delta.y)) <= int(definitions[u.type].ranged_range) and (delta.x == 0 or delta.y == 0 or absi(delta.x) == absi(delta.y))
 	if not special and definitions[u.type].normal in ["SWEEP","BRACE","PROTECT"]: return adjacent8(origin,p)
 	return adjacent4(origin,p)
 
@@ -168,7 +168,7 @@ func clear_shot(actor: Dictionary, target: Dictionary) -> bool:
 func special_targets(id: String) -> Array:
 	var u := unit(id)
 	var result: Array = []
-	if not can_act(u) or u.disarmed: return result
+	if not can_act(u) or u.disarmed or definitions[u.type].special == "": return result
 	for target in units:
 		if target.alive and target.id != id and attack_range(u,cell(target.position),true) and surrounded(u, target):
 			result.append(target.id)
@@ -194,7 +194,11 @@ func actions(id: String, include_moves: bool = true) -> Array:
 				if target.alive and target.id != id and adjacent8(cell(u.position), cell(target.position)):
 					result.append({"actor":id, "kind":"SWEEP"})
 					break
-		elif d.normal in ["CHOP","SHOOT"] and not u.disarmed:
+		elif d.normal == "SLAUGHTER" and not u.disarmed:
+			for direction in DIRS:
+				var destination: Vector2i = cell(u.position)+direction
+				if inside(destination): result.append({"actor":id,"kind":"SLAUGHTER","cell":packed(destination)})
+		elif d.normal in ["CRUSH_ADVANCE","LACERATE","BITE","CHOP","SHOOT","THRUST","CARVE","STONE","HAMSTRING","SNIPE"] and not u.disarmed:
 			for target in units:
 				if target.alive and target.id != id and attack_range(u,cell(target.position)):
 					result.append({"actor":id,"kind":d.normal,"target":target.id})
@@ -235,6 +239,7 @@ func execute(a: Dictionary) -> Array:
 	if a.kind == "END_TURN":
 		begin_humans()
 	elif a.kind == "END_AUTO":
+		finish_unit(unit(a.actor))
 		unit(a.actor).auto_done = true
 		emit("turn", "%s 自动行动结束" % log_unit(unit(a.actor)))
 	elif a.kind == "END_UNIT":
@@ -254,6 +259,21 @@ func execute(a: Dictionary) -> Array:
 				u.braced = a.kind == "BRACE"
 				u.protecting = a.kind == "PROTECT"
 				emit("stance", "%s 开启%s" % [log_unit(u), d.normal_name], {"actor":u.id})
+			"SLAUGHTER":
+				spend(u,int(d.normal_cost))
+				var targets: Array = []
+				for position in slaughter_cells(u,cell(a.cell)):
+					var victim := occupant(position)
+					if not victim.is_empty(): targets.append(victim.id)
+				emit("attack", "%s 使用屠戮" % log_unit(u),{"actor":u.id,"targets":targets})
+				for id in targets:
+					if winner != "": break
+					var victim := unit(id)
+					if not victim.alive: continue
+					hit(u,victim,int(d.damage),d.normal_name)
+					if winner == "" and victim.alive and not victim.corpse:
+						victim.wounds += 1
+						emit("status", "%s 创伤+1，当前%d层" % [log_unit(victim),victim.wounds],{"target":victim.id})
 			"SWEEP":
 				spend(u, int(d.normal_cost))
 				var targets: Array = []
@@ -263,12 +283,12 @@ func execute(a: Dictionary) -> Array:
 				for id in targets:
 					if winner != "": break
 					if unit(id).alive: hit(u, unit(id), int(d.damage), "横扫")
-			"CHOP", "SHOOT", "FRENZY", "WEAK_SHOT":
+			"CHOP", "SHOOT", "FRENZY", "WEAK_SHOT", "THRUST", "SOUL_DRAIN", "CARVE", "STONE", "HAMSTRING", "SNIPE", "CRUSH_ADVANCE", "SMASH", "LACERATE", "BLOODLETTING", "BITE", "EXECUTION":
 				var special: bool = a.kind == d.special
 				spend(u,int(d.special_cost if special else d.normal_cost))
 				var target := unit(a.target)
 				var title: String = d.special_name if special else d.normal_name
-				if a.kind in ["SHOOT","WEAK_SHOT"]:
+				if a.kind in ["SHOOT","WEAK_SHOT","STONE","HAMSTRING","SNIPE"]:
 					var trace := shot_trace(u,cell(target.position))
 					if trace.get("blocked",false):
 						emit("attack", "%s 使用%s，箭被障碍物(%d,%d)挡住，未造成伤害" % [log_unit(u),title,trace.cell[0],trace.cell[1]], {"actor":u.id,"targets":[],"impact_cell":trace.cell})
@@ -277,10 +297,31 @@ func execute(a: Dictionary) -> Array:
 					if intercepted.id != target.id:
 						emit("intercept", "%s 瞄准%s，弹道被%s遮挡，改为命中遮挡单位" % [log_unit(u),log_unit(target),log_unit(intercepted)])
 					target = intercepted
-				for strike in range(3 if a.kind == "FRENZY" else 1):
+				for strike in range(3 if a.kind == "FRENZY" else (2 if a.kind == "CHOP" else 1)):
 					if not target.alive or winner != "": break
 					emit("attack", "%s 使用%s（第%d击）" % [log_unit(u),title,strike+1], {"actor":u.id,"targets":[target.id]})
-					hit(u,target,int(d.damage) * (2 if a.kind == "WEAK_SHOT" else 1),title)
+					# 摄魂按实际承伤单位扣血量恢复，模拟模式也使用同一结算。
+					var receiver := protector(target)
+					if receiver.is_empty(): receiver = target
+					var prior_hp := int(receiver.hp)
+					var old_cell := cell(target.position)
+					hit(u,target,int(d.damage) * (2 if a.kind in ["WEAK_SHOT","SMASH","EXECUTION"] else 1),title,false,int(target.wounds) if a.kind == "EXECUTION" and not target.corpse else 0)
+					if a.kind == "CRUSH_ADVANCE" and target.alive and not target.corpse and winner == "":
+						if knockback(u,target) and u.alive and winner == "" and not blocked(old_cell):
+							force_move(u,old_cell,"碾进跟进")
+					if a.kind == "SOUL_DRAIN" and u.alive:
+						var healing := mini(int(u.max_hp)-int(u.hp),prior_hp-int(receiver.hp))
+						u.hp += healing
+						emit("heal", "%s 摄魂恢复%d生命，HP %d/%d" % [log_unit(u),healing,u.hp,u.max_hp], {"target":u.id})
+					if winner == "" and target.alive and not target.corpse:
+						if a.kind in ["CARVE","HAMSTRING","SNIPE","LACERATE","BLOODLETTING","BITE"]:
+							var added := 5 if a.kind == "SNIPE" else (3 if a.kind == "BLOODLETTING" else 1)
+							target.wounds += added
+							emit("status", "%s 创伤+%d，当前%d层" % [log_unit(target),added,target.wounds], {"target":target.id})
+						if a.kind == "STONE":
+							target.bruises = 1
+							target.bruise_active = 0
+							emit("status", "%s 挫伤：基础伤害－1，不可叠加，刷新至下个所属阵营回合结束" % log_unit(target), {"target":target.id})
 			_:
 				spend(u, int(d.special_cost))
 				var target := unit(a.target)
@@ -294,6 +335,35 @@ func execute(a: Dictionary) -> Array:
 						if a.kind == "BASH": target.protecting = false
 						emit("status", "%s：%s（下个所属阵营回合无法%s）" % [log_unit(target), "缴械" if a.kind == "DISARM" else "眩晕", "攻击" if a.kind == "DISARM" else "行动"])
 	return events.duplicate(true)
+
+func slaughter_cells(actor: Dictionary, destination: Vector2i) -> Array:
+	var direction := destination-cell(actor.position)
+	if not DIRS.has(direction): return []
+	var side := Vector2i(-direction.y,direction.x)
+	var result: Array = []
+	for p in [destination,destination+side,destination-side]:
+		if inside(p): result.append(p)
+	return result
+
+func force_move(u: Dictionary, destination: Vector2i, reason: String):
+	var origin: Array = u.position.duplicate()
+	u.position = packed(destination)
+	u.braced = false
+	u.protecting = false
+	emit("move","%s %s" % [log_unit(u),reason],{"actor":u.id,"from":origin,"to":u.position})
+
+func knockback(source: Dictionary, target: Dictionary) -> bool:
+	var direction := cell(target.position)-cell(source.position)
+	var destination := cell(target.position)+direction
+	if blocked(destination):
+		target.stunned = true
+		target.stun_active = false
+		target.braced = false
+		target.protecting = false
+		emit("status","%s 击退受阻，碰撞眩晕（仅被击退者，下个所属阵营回合无法行动）" % log_unit(target),{"target":target.id})
+		return false
+	force_move(target,destination,"被击退")
+	return true
 
 func controllers(p: Vector2i, mover: Dictionary) -> Array:
 	var result: Array = []
@@ -345,24 +415,37 @@ func protector(target: Dictionary) -> Dictionary:
 		if u.alive and not u.corpse and u.team == target.team and u.protecting and not u.stunned and adjacent8(cell(u.position), cell(target.position)): return u
 	return {}
 
-func hit(source: Dictionary, target: Dictionary, base_damage: int, reason: String):
+func hit(source: Dictionary, target: Dictionary, base_damage: int, reason: String, independent: bool = false, flat_damage: int = 0):
 	if not target.alive or winner != "": return
 	var trait_bonus := bonus(source)
+	var printed_base := base_damage
+	var raw_base := int(definitions[source.type].damage)
+	var multiplier := 2 if reason in ["弱点射击","竖批","重砸","行刑"] else 1
+	if not independent and reason != "架镰先击" and int(source.get("bruises",0)) > 0: base_damage = maxi(0,raw_base-int(source.get("bruises",0))) * multiplier
 	var amount := base_damage + trait_bonus
 	var unit_damage := int(definitions[source.type].damage)
 	var formula := "动作基础伤害%d" % base_damage
 	if base_damage == unit_damage or base_damage == unit_damage * 2:
 		formula = "基础伤害%d×%d" % [unit_damage, 2 if base_damage == unit_damage * 2 else 1]
 	if source.get("faction", "") == "bandit":
-		var multiplier := 2 if reason == "弱点射击" else 1
 		trait_bonus = 1 if surrounded(source,target) else 0
-		amount = (unit_damage + trait_bonus) * multiplier
+		amount = (maxi(0,unit_damage-int(source.get("bruises",0))) + trait_bonus) * multiplier
 		formula = "（基础伤害%d＋恃众凌弱%d）×%d" % [unit_damage,trait_bonus,multiplier]
 	elif source.team == "human":
-		formula += "＋众志成城%d（相邻人类友军%d名）" % [trait_bonus, trait_bonus]
+		formula += "＋众志成城%d（相邻王国军友军%d名）" % [trait_bonus, trait_bonus]
+	if not independent and int(source.get("bruises",0)) > 0:
+		formula = "（基础伤害%d－挫伤%d，最低0）×%d＋特性增伤%d" % [unit_damage,source.bruises,multiplier,trait_bonus * (multiplier if source.get("faction", "") == "bandit" else 1)]
+	if independent:
+		trait_bonus = 0
+		amount = printed_base
+		base_damage = printed_base
+		formula = "创伤独立伤害%d（无增伤、不转移）" % amount
+	if flat_damage > 0:
+		amount += flat_damage
+		formula += "＋目标创伤层数%d" % flat_damage
 	formula += "＝%d点伤害" % amount
 	var receiver := target
-	var shield := protector(target)
+	var shield: Dictionary = {} if independent else protector(target)
 	if not shield.is_empty():
 		receiver = shield
 		emit("protected", "%s 受到护卫，%s 承担%d伤害" % [log_unit(target), log_unit(shield), amount], {"target":target.id})
@@ -377,15 +460,11 @@ func die(u: Dictionary):
 	u.braced = false
 	u.protecting = false
 	emit("death", "%s %s" % [log_unit(u), "被摧毁" if u.corpse else "阵亡"], {"target":u.id})
-	if not u.corpse:
-		if u.team == "undead":
-			domination = mini(cap, domination + 5)
-			emit("resource", "%s 魂归主宰：恢复5支配力（不超过上限）" % log_unit(u))
-		else:
-			var remains: Dictionary = u.duplicate(true)
-			remains.merge({"id":u.id + "_corpse", "name":"尸体", "team":"neutral", "type":"corpse", "hp":10, "max_hp":10, "alive":true, "corpse":true, "ap":0, "max_ap":0, "disarmed":false, "stunned":false, "disarm_active":false, "stun_active":false}, true)
-			units.append(remains)
-			emit("corpse", "%s 留下%s，10生命，占据原格" % [log_unit(u),log_unit(remains)])
+	if not u.corpse and u.team != "undead":
+		var remains: Dictionary = u.duplicate(true)
+		remains.merge({"id":u.id + "_corpse", "name":"尸体", "team":"neutral", "type":"corpse", "hp":10, "max_hp":10, "alive":true, "corpse":true, "ap":0, "max_ap":0, "disarmed":false, "stunned":false, "disarm_active":false, "stun_active":false}, true)
+		units.append(remains)
+		emit("corpse", "%s 留下%s，10生命，占据原格" % [log_unit(u),log_unit(remains)])
 	check_winner()
 
 func check_winner():
@@ -402,6 +481,7 @@ func check_winner():
 func begin_phase(team: String):
 	for u in units:
 		if not u.alive or u.corpse or u.team != team: continue
+		u.bruise_active = int(u.get("bruises",0))
 		u.auto_done = false
 		u.braced = false
 		u.protecting = false
@@ -409,9 +489,20 @@ func begin_phase(team: String):
 		u.disarm_active = u.disarmed
 		if not uses_domination(u): u.ap = u.max_ap
 
+func finish_unit(u: Dictionary):
+	if not u.alive or u.corpse or winner != "": return
+	var stacks := int(u.get("wounds",0))
+	if stacks > 0:
+		u.wounds = floori(stacks / 2.0)
+		hit(u,u,stacks,"创伤",true)
+		if u.alive: emit("status", "%s 创伤衰减为%d层" % [log_unit(u),u.wounds])
+	u.bruises = maxi(0,int(u.get("bruises",0))-int(u.get("bruise_active",0)))
+	u.bruise_active = 0
+
 func finish_phase(team: String):
 	for u in units:
 		if u.team != team: continue
+		if team == "undead" and not u.get("autonomous",false): finish_unit(u)
 		if u.stun_active: u.stunned = false
 		if u.disarm_active: u.disarmed = false
 		u.stun_active = false
@@ -419,10 +510,11 @@ func finish_phase(team: String):
 
 func begin_humans():
 	finish_phase("undead")
+	if winner != "": return
 	phase = "human"
 	human_index = 0
 	begin_phase("human")
-	emit("turn", "人类回合：按固定速度顺序行动")
+	emit("turn", "敌方回合：按固定速度顺序行动")
 	skip_dead()
 
 func skip_dead():
@@ -436,5 +528,7 @@ func skip_dead():
 		emit("turn", "第%d回合：亡灵恢复%d支配力" % [round_number, regen])
 
 func advance_human():
+	finish_unit(unit(human_order[human_index]))
+	if winner != "": return
 	human_index += 1
 	skip_dead()

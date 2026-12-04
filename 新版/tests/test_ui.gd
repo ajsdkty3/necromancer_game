@@ -6,6 +6,7 @@ func _initialize():
 func run():
 	var scene = load("res://Battle.tscn").instantiate()
 	root.add_child(scene)
+	scene.flow.hide()
 	await process_frame
 	scene.selected = "guard"
 	scene.refresh()
@@ -44,8 +45,8 @@ func run():
 	assert(scene.engine.units.size() == 6 and scene.restart_button.text.contains("第二关"))
 	scene.selected = "hollow_hook"
 	scene.refresh()
-	assert(scene.detail.text.contains("HP 2/2") and scene.detail.text.contains("独立AP 10/10"))
-	assert(scene.buttons[1].text.contains("移动触发1基础伤害"))
+	assert(scene.detail.text.contains("HP 5/5") and scene.detail.text.contains("独立AP 10/10"))
+	assert(scene.buttons[1].text.contains("移动触发2基础伤害"))
 	assert(scene.buttons[1].disabled)
 	assert(scene.end_button.disabled)
 	deadline = Time.get_ticks_msec() + 15000

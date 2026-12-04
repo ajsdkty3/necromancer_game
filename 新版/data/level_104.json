@@ -1,0 +1,66 @@
+{
+  "name": "路线一 · 第4关 · 强盗伏击",
+  "width": 24,
+  "height": 10,
+  "seed": null,
+  "domination": 20,
+  "cap": 20,
+  "regen": 10,
+  "obstacles": [],
+  "units": [
+    {
+      "id": "pale_knight",
+      "name": "缚灵－苍白骑士",
+      "type": "pale_knight",
+      "team": "undead",
+      "position": [
+        3,
+        5
+      ]
+    },
+    {
+      "id": "raider_0",
+      "name": "劫掠者",
+      "type": "raider",
+      "team": "human",
+      "faction": "bandit",
+      "position": [
+        13,
+        3
+      ]
+    },
+    {
+      "id": "raider_1",
+      "name": "劫掠者",
+      "type": "raider",
+      "team": "human",
+      "faction": "bandit",
+      "position": [
+        13,
+        5
+      ]
+    },
+    {
+      "id": "raider_2",
+      "name": "劫掠者",
+      "type": "raider",
+      "team": "human",
+      "faction": "bandit",
+      "position": [
+        13,
+        7
+      ]
+    },
+    {
+      "id": "ambusher_0",
+      "name": "伏击者",
+      "type": "ambusher",
+      "team": "human",
+      "faction": "bandit",
+      "position": [
+        14,
+        5
+      ]
+    }
+  ]
+}
