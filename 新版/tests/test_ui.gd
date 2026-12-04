@@ -13,7 +13,7 @@ func run():
 	assert(scene.buttons.size() == 4)
 	assert(scene.buttons[2].disabled, "Advantage must be disabled when alone")
 	assert(not scene.buttons[0].disabled)
-	assert(scene.status.text.contains("每回合+10"))
+	assert(scene.status.text.contains("独立AP"))
 	assert(not scene.end_button.disabled)
 	assert(scene.reachable.size() > 0)
 	scene.mode = "MOVE"
@@ -24,7 +24,7 @@ func run():
 		root.get_texture().get_image().save_png("user://first_level.png")
 	await scene.run_action({"actor":"guard","kind":"MOVE","cell":[4,5]})
 	assert(scene.engine.unit("guard").position == [4,5])
-	assert(scene.engine.domination == 29)
+	assert(scene.engine.unit("guard").ap == 29)
 	assert(not scene.busy)
 	scene.selected = "guard"
 	scene.refresh()
@@ -32,7 +32,7 @@ func run():
 	scene.select_action("")
 	assert(scene.mode == "")
 	scene.restart()
-	assert(scene.engine.domination == 30 and scene.engine.units.size() == 4)
+	assert(scene.engine.unit("guard").ap == 30 and scene.engine.units.size() == 4)
 	await scene.run_action({"kind":"END_TURN"})
 	var deadline := Time.get_ticks_msec() + 15000
 	while (scene.engine.phase == "human" or scene.busy) and Time.get_ticks_msec() < deadline:
@@ -45,7 +45,7 @@ func run():
 	assert(scene.engine.units.size() == 6 and scene.restart_button.text.contains("第二关"))
 	scene.selected = "hollow_hook"
 	scene.refresh()
-	assert(scene.detail.text.contains("HP 5/5") and scene.detail.text.contains("独立AP 10/10"))
+	assert(scene.detail.text.contains("HP 10/10") and scene.detail.text.contains("独立AP 10/10"))
 	assert(scene.buttons[1].text.contains("移动触发2基础伤害"))
 	assert(scene.buttons[1].disabled)
 	assert(scene.end_button.disabled)

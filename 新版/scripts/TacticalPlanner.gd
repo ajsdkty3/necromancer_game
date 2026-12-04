@@ -25,7 +25,17 @@ static func restore(o: Dictionary):
 	e.winner = o.winner
 	e.human_order = o.human_order.duplicate()
 	e.human_index = int(o.human_index)
+	e.undead_order = o.get("undead_order",[]).duplicate()
+	e.undead_base_order = o.get("undead_base_order",e.undead_order).duplicate()
+	e.undead_index = int(o.get("undead_index",0))
 	e.rng.seed = int(o.rng_seed)
+	if o.has("rng_state"): e.rng.state = int(o.rng_state)
+	e.revival_limit = int(o.get("revival_limit",0))
+	e.revival_count = int(o.get("revival_count",0))
+	e.revival_last_round = int(o.get("revival_last_round",0))
+	e.revival_prefix = str(o.get("revival_prefix","raised"))
+	e.death_pact_pending = bool(o.get("death_pact_pending",false))
+	e.death_pact_target = str(o.get("death_pact_target",""))
 	return e
 
 static func fork(e):
@@ -93,7 +103,7 @@ func endpoints(e, actor: Dictionary) -> Array:
 	for p in paths:
 		var cost: int = paths[p].size()
 		var rank := position_value(e, actor, p) - cost * 0.35
-		# 保留执行5费优势动作／护卫的机会。
+		# 保留执行5费围杀动作／护卫的机会。
 		if int(actor.ap) - cost >= 5: rank += 5.0
 		rated.append({"cell":p,"score":rank})
 	rated.sort_custom(func(a,b): return a.score > b.score)
@@ -121,27 +131,33 @@ func endpoints(e, actor: Dictionary) -> Array:
 func ranged_endpoints(e, actor: Dictionary, paths: Dictionary) -> Array:
 	var start := Rules.cell(actor.position)
 	var targets := living(e,"undead")
-	var focus: Dictionary = e.unit(focus_id)
-	if not focus.is_empty() and focus.alive: targets = [focus]
-	# 已有安全射击角度就原地射击，不为了包围继续贴近。
-	var safe := true
-	for enemy in living(e,"undead"):
-		var delta := (Rules.cell(enemy.position)-start).abs()
-		if maxi(delta.x,delta.y) < 3: safe = false
-	if safe:
-		for target in targets:
-			if e.clear_shot(actor,target): return [start]
+	var engaged := targets.any(func(enemy): return Rules.adjacent4(start,Rules.cell(enemy.position)))
+	# Stay on any clear firing angle unless actually engaged in melee.
+	var current_shot := targets.any(func(target): return e.clear_shot(actor,target))
+	if not engaged and current_shot: return [start]
+	var attack_cost := int(e.definitions[actor.type].normal_cost)
+	if current_shot and (actor.disarmed or int(actor.ap) <= attack_cost): return [start]
+	var firing: Array = []
+	if current_shot and not actor.disarmed and int(actor.ap) >= attack_cost:
+		firing.append({"cell":start,"score":position_value(e,actor,start)})
 	var rated: Array = []
 	for p in paths:
+		var cost: int = paths[p].size()
+		# Only a brief melee disengagement is considered; other moves seek firing angles.
+		if engaged and cost > 2: continue
 		var probe := actor.duplicate(true)
 		probe.position = Rules.packed(p)
-		var can_shoot := false
-		for target in targets:
-			if e.clear_shot(probe,target): can_shoot = true
-		var cost: int = paths[p].size()
-		var rank := position_value(e,actor,p) - cost * 0.5
-		if can_shoot and int(actor.ap)-cost >= int(e.definitions[actor.type].normal_cost): rank += 60.0
-		rated.append({"cell":p,"score":rank})
+		var can_shoot := targets.any(func(target): return e.clear_shot(probe,target))
+		var rank := position_value(e,actor,p)-cost*0.5
+		var entry := {"cell":p,"score":rank}
+		if can_shoot and not actor.disarmed and int(actor.ap)-cost >= attack_cost:
+			firing.append(entry)
+		rated.append(entry)
+	# This is a candidate constraint, not merely a bonus that the final team
+	# score can override: an available shot must not be traded for fleeing.
+	if not firing.is_empty():
+		firing.sort_custom(func(a,b): return a.score > b.score)
+		return firing.slice(0,POSITION_LIMIT).map(func(entry): return entry.cell)
 	rated.sort_custom(func(a,b): return a.score > b.score)
 	var result: Array = [start]
 	for entry in rated.slice(0,POSITION_LIMIT-1): result.append(entry.cell)
@@ -161,12 +177,13 @@ func position_value(e, actor: Dictionary, p: Vector2i) -> float:
 		var range_distance := maxi(delta.x,delta.y)
 		var score := -float(maxi(0,range_distance-int(e.definitions[actor.type].ranged_range)))*4.0
 		if e.clear_shot(probe,target): score += 24.0
-		for enemy in enemies:
-			var gap := (Rules.cell(enemy.position)-p).abs()
-			var separation := maxi(gap.x,gap.y)
-			# 两格距离已脱离一般近战；不为第三格间距放弃本回合射击。
-			if separation < 2: score -= (2-separation)*30.0
-			elif separation < 3: score -= 12.0
+		# Prefer an aligned firing lane, never reward greater separation.
+		if not e.clear_shot(probe,target):
+			var alignment_gap: int = mini(mini(delta.x,delta.y),absi(delta.x-delta.y))
+			score -= float(alignment_gap)*2.0
+		# Small preference for stepping out of immediate four-direction melee.
+		# Moving farther beyond that gives no additional benefit.
+		if enemies.any(func(enemy): return Rules.adjacent4(p,Rules.cell(enemy.position))): score -= 15.0
 		return score
 	if bandits and focus_id != "":
 		var target: Dictionary = e.unit(focus_id)
@@ -249,7 +266,7 @@ func select_ability(e, id: String, style: String) -> Dictionary:
 		elif a.kind in ["DISARM","BASH"]:
 			var target: Dictionary = e.unit(a.target)
 			if target.team == actor.team or target.corpse: continue
-			rank = 10.0 + mini(int(target.hp),int(e.definitions[actor.type].damage)+e.bonus(actor))
+			rank = 10.0 + mini(int(target.hp),int(e.unit_definition(actor).damage)+e.bonus(actor))
 			if a.kind == "BASH" and not target.stunned: rank += 30.0
 			if a.kind == "DISARM" and not target.disarmed and not target.stunned: rank += 20.0
 		elif a.kind == "PROTECT":

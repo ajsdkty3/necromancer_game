@@ -1,4 +1,5 @@
 extends RefCounted
+const Clearing = preload("res://scripts/CorpseClearing.gd")
 const Rules = preload("res://scripts/Rules.gd")
 
 static func choose_action(e) -> Dictionary:
@@ -6,6 +7,8 @@ static func choose_action(e) -> Dictionary:
 	var end := {"actor":id,"kind":"END_AUTO"}
 	var actor: Dictionary = e.unit(id)
 	if actor.is_empty() or not e.can_act(actor): return end
+	var clearing := Clearing.choose(e,id)
+	if not clearing.is_empty(): return clearing
 	var enemies: Array = e.units.filter(func(u): return u.alive and not u.corpse and u.team == "human")
 	if enemies.is_empty(): return end
 	var origin := Rules.cell(actor.position)

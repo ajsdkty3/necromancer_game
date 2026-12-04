@@ -3,9 +3,6 @@
   "width": 24,
   "height": 10,
   "seed": null,
-  "domination": 20,
-  "cap": 20,
-  "regen": 10,
   "obstacles": [],
   "units": [
     {

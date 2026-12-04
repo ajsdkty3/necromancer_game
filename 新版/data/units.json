@@ -1,7 +1,7 @@
 {
   "revenant": {
-    "hp": 20,
-    "ap": 0,
+    "hp": 40,
+    "ap": 30,
     "speed": 0,
     "damage": 10,
     "role": "缚灵仆役",
@@ -14,7 +14,7 @@
     "name": "缚灵－亡骸禁卫"
   },
   "hook": {
-    "hp": 10,
+    "hp": 20,
     "ap": 10,
     "speed": 5,
     "damage": 3,
@@ -29,7 +29,7 @@
     "name": "钩镰兵"
   },
   "shield": {
-    "hp": 15,
+    "hp": 30,
     "ap": 10,
     "speed": 3,
     "damage": 1,
@@ -43,7 +43,7 @@
     "name": "盾兵"
   },
   "raider": {
-    "hp": 10,
+    "hp": 20,
     "ap": 6,
     "speed": 7,
     "damage": 2,
@@ -57,7 +57,7 @@
     "name": "劫掠者"
   },
   "ambusher": {
-    "hp": 5,
+    "hp": 10,
     "ap": 6,
     "speed": 8,
     "damage": 2,
@@ -72,11 +72,11 @@
     "ranged_range": 5
   },
   "hollow_hook": {
-    "hp": 5,
+    "hp": 10,
     "ap": 10,
     "speed": 5,
     "damage": 2,
-    "role": "残魂仆役（自动行动）",
+    "role": "空洞仆役（自动行动）",
     "normal": "BRACE",
     "normal_name": "架镰",
     "normal_cost": 10,
@@ -84,17 +84,17 @@
     "special": "DISARM",
     "special_name": "缴械",
     "special_cost": 5,
-    "name": "残魂－钩镰兵"
+    "name": "空洞－钩镰兵"
   },
   "pale_knight": {
     "name": "缚灵－苍白骑士",
-    "hp": 25,
-    "ap": 0,
-    "speed": 0,
+    "hp": 15,
+    "ap": 6,
+    "speed": 5,
     "damage": 5,
     "normal": "SLASH",
     "normal_name": "挥斩",
-    "normal_cost": 5,
+    "normal_cost": 4,
     "special": "THRUST",
     "special_name": "突刺",
     "special_cost": 5,
@@ -102,7 +102,7 @@
   },
   "scavenger": {
     "name": "拾荒者",
-    "hp": 5,
+    "hp": 10,
     "ap": 6,
     "speed": 4,
     "damage": 2,
@@ -116,7 +116,7 @@
   },
   "vagrant": {
     "name": "流民",
-    "hp": 5,
+    "hp": 10,
     "ap": 6,
     "speed": 3,
     "damage": 2,
@@ -130,8 +130,8 @@
     "ranged_range": 3
   },
   "hollow_scavenger": {
-    "name": "残魂－拾荒者",
-    "hp": 3,
+    "name": "空洞－拾荒者",
+    "hp": 5,
     "ap": 6,
     "speed": 4,
     "damage": 1,
@@ -141,12 +141,12 @@
     "special": "",
     "special_name": "",
     "special_cost": 0,
-    "role": "残魂仆役（自动行动）"
+    "role": "空洞仆役（自动行动）"
   },
   "bound_scavenger": {
     "name": "缚灵－拾荒者",
-    "hp": 5,
-    "ap": 0,
+    "hp": 10,
+    "ap": 6,
     "speed": 4,
     "damage": 2,
     "normal": "CARVE",
@@ -158,8 +158,8 @@
     "role": "缚灵仆役"
   },
   "hollow_vagrant": {
-    "name": "残魂－流民",
-    "hp": 3,
+    "name": "空洞－流民",
+    "hp": 5,
     "ap": 6,
     "speed": 3,
     "damage": 1,
@@ -169,13 +169,13 @@
     "special": "",
     "special_name": "",
     "special_cost": 0,
-    "role": "残魂仆役（自动行动）",
+    "role": "空洞仆役（自动行动）",
     "ranged_range": 3
   },
   "bound_vagrant": {
     "name": "缚灵－流民",
-    "hp": 5,
-    "ap": 0,
+    "hp": 10,
+    "ap": 6,
     "speed": 3,
     "damage": 2,
     "normal": "STONE",
@@ -188,37 +188,37 @@
     "ranged_range": 3
   },
   "hollow_raider": {
-    "hp": 5,
+    "hp": 10,
     "ap": 6,
     "speed": 7,
     "damage": 1,
-    "role": "残魂仆役（自动行动）",
+    "role": "空洞仆役（自动行动）",
     "normal": "CHOP",
     "normal_name": "双劈",
     "normal_cost": 4,
     "special": "FRENZY",
     "special_name": "狂乱劈砍",
     "special_cost": 4,
-    "name": "残魂－劫掠者"
+    "name": "空洞－劫掠者"
   },
   "hollow_ambusher": {
-    "hp": 3,
+    "hp": 5,
     "ap": 6,
     "speed": 8,
     "damage": 1,
-    "role": "残魂仆役（自动行动）",
+    "role": "空洞仆役（自动行动）",
     "normal": "SHOOT",
     "normal_name": "速射",
     "normal_cost": 5,
     "special": "WEAK_SHOT",
     "special_name": "弱点射击",
     "special_cost": 5,
-    "name": "残魂－伏击者",
+    "name": "空洞－伏击者",
     "ranged_range": 5
   },
   "bound_ambusher": {
-    "hp": 5,
-    "ap": 0,
+    "hp": 10,
+    "ap": 6,
     "speed": 8,
     "damage": 2,
     "role": "缚灵仆役",
@@ -232,8 +232,8 @@
     "ranged_range": 5
   },
   "bound_raider": {
-    "hp": 10,
-    "ap": 0,
+    "hp": 20,
+    "ap": 6,
     "speed": 7,
     "damage": 2,
     "role": "缚灵仆役",
@@ -247,7 +247,7 @@
   },
   "headhunter": {
     "name": "猎命者",
-    "hp": 10,
+    "hp": 20,
     "ap": 6,
     "speed": 9,
     "damage": 1,
@@ -262,7 +262,7 @@
   },
   "brute": {
     "name": "蛮汉",
-    "hp": 15,
+    "hp": 30,
     "ap": 6,
     "speed": 3,
     "damage": 5,
@@ -276,7 +276,7 @@
   },
   "butcher": {
     "name": "屠夫",
-    "hp": 10,
+    "hp": 20,
     "ap": 6,
     "speed": 4,
     "damage": 3,
@@ -290,7 +290,7 @@
   },
   "dog": {
     "name": "恶犬",
-    "hp": 5,
+    "hp": 10,
     "ap": 9,
     "speed": 10,
     "damage": 1,
@@ -304,7 +304,7 @@
   },
   "executioner": {
     "name": "刽子手",
-    "hp": 15,
+    "hp": 30,
     "ap": 6,
     "speed": 3,
     "damage": 2,
@@ -317,12 +317,12 @@
     "special_cost": 6
   },
   "hollow_brute": {
-    "name": "残魂－蛮汉",
-    "hp": 8,
+    "name": "空洞－蛮汉",
+    "hp": 15,
     "ap": 6,
     "speed": 3,
     "damage": 3,
-    "role": "残魂仆役（自动行动）",
+    "role": "空洞仆役（自动行动）",
     "normal": "CRUSH_ADVANCE",
     "normal_name": "碾进",
     "normal_cost": 6,
@@ -332,8 +332,8 @@
   },
   "bound_brute": {
     "name": "缚灵－蛮汉",
-    "hp": 15,
-    "ap": 0,
+    "hp": 30,
+    "ap": 6,
     "speed": 3,
     "damage": 5,
     "role": "缚灵仆役",
@@ -345,12 +345,12 @@
     "special_cost": 6
   },
   "hollow_butcher": {
-    "name": "残魂－屠夫",
-    "hp": 5,
+    "name": "空洞－屠夫",
+    "hp": 10,
     "ap": 6,
     "speed": 4,
     "damage": 2,
-    "role": "残魂仆役（自动行动）",
+    "role": "空洞仆役（自动行动）",
     "normal": "LACERATE",
     "normal_name": "割裂",
     "normal_cost": 5,
@@ -360,8 +360,8 @@
   },
   "bound_butcher": {
     "name": "缚灵－屠夫",
-    "hp": 10,
-    "ap": 0,
+    "hp": 20,
+    "ap": 6,
     "speed": 4,
     "damage": 3,
     "role": "缚灵仆役",
@@ -373,12 +373,12 @@
     "special_cost": 5
   },
   "hollow_dog": {
-    "name": "残魂－恶犬",
-    "hp": 3,
+    "name": "空洞－恶犬",
+    "hp": 5,
     "ap": 9,
     "speed": 10,
     "damage": 1,
-    "role": "残魂仆役（自动行动）",
+    "role": "空洞仆役（自动行动）",
     "normal": "BITE",
     "normal_name": "撕咬",
     "normal_cost": 3,
@@ -388,8 +388,8 @@
   },
   "bound_dog": {
     "name": "缚灵－恶犬",
-    "hp": 5,
-    "ap": 0,
+    "hp": 10,
+    "ap": 9,
     "speed": 10,
     "damage": 1,
     "role": "缚灵仆役",
@@ -401,12 +401,12 @@
     "special_cost": 0
   },
   "hollow_executioner": {
-    "name": "残魂－刽子手",
-    "hp": 8,
+    "name": "空洞－刽子手",
+    "hp": 15,
     "ap": 6,
     "speed": 3,
     "damage": 1,
-    "role": "残魂仆役（自动行动）",
+    "role": "空洞仆役（自动行动）",
     "normal": "SLAUGHTER",
     "normal_name": "屠戮",
     "normal_cost": 6,
@@ -416,8 +416,8 @@
   },
   "bound_executioner": {
     "name": "缚灵－刽子手",
-    "hp": 15,
-    "ap": 0,
+    "hp": 30,
+    "ap": 6,
     "speed": 3,
     "damage": 2,
     "role": "缚灵仆役",
@@ -429,12 +429,12 @@
     "special_cost": 6
   },
   "hollow_headhunter": {
-    "name": "残魂－猎命者",
-    "hp": 5,
+    "name": "空洞－猎命者",
+    "hp": 10,
     "ap": 6,
     "speed": 9,
     "damage": 1,
-    "role": "残魂仆役（自动行动）",
+    "role": "空洞仆役（自动行动）",
     "normal": "HAMSTRING",
     "normal_name": "断筋",
     "normal_cost": 5,
@@ -445,8 +445,8 @@
   },
   "bound_headhunter": {
     "name": "缚灵－猎命者",
-    "hp": 10,
-    "ap": 0,
+    "hp": 20,
+    "ap": 6,
     "speed": 9,
     "damage": 1,
     "role": "缚灵仆役",
@@ -457,5 +457,33 @@
     "special_name": "狙杀",
     "special_cost": 5,
     "ranged_range": 5
+  },
+  "bound_zombie": {
+    "name": "缚灵－僵尸",
+    "hp": 10,
+    "ap": 6,
+    "speed": 3,
+    "damage": 4,
+    "normal": "SCRATCH",
+    "normal_name": "抓挠",
+    "normal_cost": 4,
+    "special": "GNAW",
+    "special_name": "啃咬",
+    "special_cost": 4,
+    "role": "缚灵仆役"
+  },
+  "hollow_zombie": {
+    "name": "空洞－僵尸",
+    "hp": 5,
+    "ap": 6,
+    "speed": 3,
+    "damage": 2,
+    "normal": "SCRATCH",
+    "normal_name": "抓挠",
+    "normal_cost": 4,
+    "special": "GNAW",
+    "special_name": "啃咬",
+    "special_cost": 4,
+    "role": "空洞仆役（自动行动）"
   }
 }

@@ -1,5 +1,6 @@
 extends RefCounted
 ## 传统全队规划：读取完整战场，模拟整个人类回合，每次只提交当前合法动作。
+const Clearing = preload("res://scripts/CorpseClearing.gd")
 const Planner = preload("res://scripts/TacticalPlanner.gd")
 static var cached_steps: Array = []
 static var last_plan: Dictionary = {}
@@ -14,6 +15,10 @@ static func near(a: Vector2i, b: Vector2i) -> bool:
 	return a != b and maxi(absi(a.x-b.x), absi(a.y-b.y)) <= 1
 
 static func choose_action(o: Dictionary, legal: Array) -> Dictionary:
+	var clearing := Clearing.choose(Planner.restore(o),o.human_order[o.human_index])
+	if not clearing.is_empty():
+		cached_steps.clear()
+		return clearing
 	var key := JSON.stringify(o)
 	if not cached_steps.is_empty() and cached_steps[0].key == key:
 		var action: Dictionary = cached_steps.pop_front().action
@@ -45,7 +50,7 @@ static func fallback_action(o: Dictionary, legal: Array) -> Dictionary:
 		if u.team == "undead": enemies.append(u)
 		elif u.id != id: allies.append(u)
 	if legal.is_empty() or enemies.is_empty() or actor.is_empty(): return end
-	# 合法优势动作优先；低血量目标优先，不主动打友军。
+	# 合法围杀动作优先；低血量目标优先，不主动打友军。
 	var attacks: Array = []
 	for a in legal:
 		if a.kind in ["DISARM", "BASH"]:

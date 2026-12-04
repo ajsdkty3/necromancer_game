@@ -87,6 +87,7 @@ func route_progress(completed: int, current: int):
 	for number in range(1,11):
 		var node := Label.new()
 		node.text = "%02d\n%s" % [number,"已完成" if number <= completed else ("当前" if number == current else ("待前往" if number <= 10 else "未开放"))]
+		if number in preload("res://scripts/Campaign.gd").CEMETERY_STAGES: node.text += "\n墓地"
 		node.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		node.custom_minimum_size = Vector2(100,60)
 		node.add_theme_color_override("font_color",GOLD if number <= completed or number == current else Color("5a6c72"))

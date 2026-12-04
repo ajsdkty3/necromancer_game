@@ -16,7 +16,7 @@ func _initialize():
 			e.execute(a)
 			steps += 1
 		assert(steps < 15 and e.unit("hollow").position == [9-reach,2])
-		assert(e.domination == 20)
+		assert(e.resource(e.unit("hollow")) == e.unit("hollow").ap)
 		# AP exhausted for shooting does not justify moving closer.
 		e = fixture(archetype,[2+reach,2+reach])
 		e.unit("hollow").ap = 1

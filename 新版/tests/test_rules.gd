@@ -52,7 +52,7 @@ func initial_and_paths():
 	for seed_value in 20:
 		var seeded = Rules.new(seed_value)
 		orders[seeded.human_order[0]] = true
-	check(orders.size() == 2,"ties randomize across seeds")
+	check(orders.size() == 1,"position-based ties do not change across seeds")
 	check(not Rules.adjacent4(Vector2i(0,0),Vector2i(1,1)),"no diagonal movement")
 	check(Rules.adjacent8(Vector2i(0,0),Vector2i(1,1)),"eight-cell attack exception")
 	e = fixture()
