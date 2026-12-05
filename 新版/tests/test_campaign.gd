@@ -9,7 +9,7 @@ func check(ok: bool, label: String):
 
 func win(e):
 	for enemy in e.units.duplicate():
-		if enemy.alive and enemy.team == "human": e.hit(e.unit("pale_knight"),enemy,100,"测试")
+		if enemy.alive and enemy.team == "human": e.hit(e.unit("pale_lady"),enemy,100,"测试")
 
 func forced(pool: Dictionary, encounter: Dictionary):
 	var c = Campaign.new()
@@ -35,7 +35,7 @@ func run():
 			check(sample.battle.revival_limit == int(encounter.revival_limit),"configured revival limit")
 			win(sample.battle)
 			check(sample.resolve(sample.battle),"victory settlement")
-			var expected_count: int = 3+int(encounter.revival_limit)
+			var expected_count: int = 4+int(encounter.revival_limit)
 			check(sample.roster.size() == expected_count and sample.zombies_added == int(encounter.revival_limit),"no battle revivals: fill quota with zombies")
 			check(not sample.resolve(sample.battle) and sample.roster.size() == expected_count,"no repeated settlement")
 			check(sample.confirm_rewards() and not sample.confirm_rewards(),"acknowledge once")
@@ -48,7 +48,7 @@ func run():
 			if sample.stage == Campaign.LAST_STAGE and next == null: continue
 			for member in sample.roster.filter(func(m): return m.type.begins_with("hollow_")):
 				var u: Dictionary = next.unit(member.id)
-				check(u.autonomous and u.revived_follower and u.ap == sample.definitions[member.type].ap,"hollow control, death rule and AP")
+				check(u.autonomous and (u.revived_follower == (not str(u.id).begins_with("zombie_"))) and u.ap == sample.definitions[member.type].ap,"hollow control, death rule and AP")
 	check(total_configs == 17,"all pools tested")
 	# Ten-node progression, deterministic seeded encounters and stable retry.
 	for seed_value in [1,42,77]:
@@ -66,10 +66,10 @@ func run():
 			check(c.current_encounter() == same.current_encounter(),"seed reproducibility")
 			var setup: Dictionary = c.battle.setup.duplicate(true)
 			var order: Array = c.battle.human_order.duplicate()
-			c.battle.unit("pale_knight").hp = 1
+			c.battle.unit("pale_lady").hp = 1
 			c.retry()
 			check(c.battle.setup == setup and c.battle.human_order == order,"retry no reroll")
-			check(c.battle.unit("pale_knight").hp == 15 and c.battle.unit("pale_knight").ap == 6,"full health and resources")
+			check(c.battle.unit("pale_lady").hp == 10 and c.battle.unit("pale_lady").ap == 6,"full health and resources")
 			for run in [c,same]:
 				win(run.battle)
 				run.resolve(run.battle)
@@ -79,8 +79,8 @@ func run():
 	# Corpses, large teams and persistent followers.
 	c = forced(c.encounter_pools[0],c.encounter_pools[0].encounters[0])
 	var e = c.battle
-	e.hit(e.unit("pale_knight"),e.unit("scavenger_0"),100,"test")
-	e.hit(e.unit("pale_knight"),e.unit("scavenger_0_corpse"),100,"test")
+	e.hit(e.unit("pale_lady"),e.unit("scavenger_0"),100,"test")
+	e.hit(e.unit("pale_lady"),e.unit("scavenger_0_corpse"),100,"test")
 	check(not e.unit("scavenger_0_corpse").alive,"destroyed corpse stays destroyed")
 	win(e)
 	c.resolve(e)
@@ -97,6 +97,9 @@ func run():
 	for u in next.units:
 		check(next.inside(Campaign.Rules.cell(u.position)) and not positions.has(str(u.position)),"valid nonoverlapping deployment")
 		positions[str(u.position)] = true
+		if u.team == "undead":
+			var x: int = u.position[0]
+			check((x >= 3 and x <= 5) if u.autonomous else (x >= 0 and x <= 2),"separate three-column deployment zones")
 	var lost: String = c.roster[-1].id
 	next.die(next.unit(lost))
 	win(next)

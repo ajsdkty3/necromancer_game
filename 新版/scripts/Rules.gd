@@ -63,7 +63,11 @@ func _init(seed_override: int = -1, load_setup: bool = true, level: int = 1, cus
 		if first.position[1] != second.position[1]: return first.position[1] < second.position[1]
 		return first.position[0] < second.position[0]
 	human_order.sort_custom(initial_order)
-	undead_order.sort_custom(initial_order)
+	undead_order.sort_custom(func(a, b):
+		var first_auto := bool(unit(a).get("autonomous",false))
+		var second_auto := bool(unit(b).get("autonomous",false))
+		return not first_auto if first_auto != second_auto else initial_order.call(a,b)
+	)
 	undead_base_order = undead_order.duplicate()
 	death_pact_pending = revival_limit > 0
 
@@ -201,8 +205,12 @@ func surrounded(actor: Dictionary, target: Dictionary) -> bool:
 			count += 1
 	return count >= 3
 
-func attack_range(u: Dictionary, p: Vector2i, special: bool = false) -> bool:
+func attack_range(u: Dictionary, p: Vector2i, special: bool = false, kind: String = "") -> bool:
 	var origin := cell(u.position)
+	if kind == "": kind = definitions[u.type].special if special else definitions[u.type].normal
+	if kind in ["DEATH_EMBRACE","WITHER"]:
+		var delta := (p-origin).abs()
+		return (kind == "DEATH_EMBRACE" or p != origin) and maxi(delta.x,delta.y) <= (4 if kind == "WITHER" else 3)
 	if int(definitions[u.type].get("ranged_range",0)) > 0:
 		var delta := p - origin
 		return delta != Vector2i.ZERO and maxi(absi(delta.x),absi(delta.y)) <= int(definitions[u.type].ranged_range) and (delta.x == 0 or delta.y == 0 or absi(delta.x) == absi(delta.y))
@@ -263,10 +271,19 @@ func actions(id: String, include_moves: bool = true) -> Array:
 			for direction in DIRS:
 				var destination: Vector2i = cell(u.position)+direction
 				if inside(destination): result.append({"actor":id,"kind":"SLAUGHTER","cell":packed(destination)})
+		elif d.normal == "DEATH_EMBRACE" and not u.disarmed:
+			for target in units:
+				if target.alive and not target.corpse and target.team == u.team and attack_range(u,cell(target.position)):
+					result.append({"actor":id,"kind":d.normal,"target":target.id})
 		elif d.normal in ["CRUSH_ADVANCE","LACERATE","BITE","CHOP","SHOOT","SLASH","SCRATCH","CARVE","STONE","HAMSTRING","SNIPE"] and not u.disarmed:
 			for target in units:
 				if target.alive and target.id != id and attack_range(u,cell(target.position)):
 					result.append({"actor":id,"kind":d.normal,"target":target.id})
+	var secondary: String = d.get("secondary","")
+	if secondary != "" and not u.disarmed and resource(u) >= int(d.secondary_cost):
+		for target in units:
+			if target.alive and not target.corpse and target.team != u.team and attack_range(u,cell(target.position),false,secondary):
+				result.append({"actor":id,"kind":secondary,"target":target.id})
 	if resource(u) >= int(d.special_cost):
 		for target in special_targets(id): result.append({"actor":id, "kind":d.special, "target":target})
 	return result
@@ -329,8 +346,11 @@ func execute(a: Dictionary) -> Array:
 		var u := unit(a.actor)
 		u.waited = true
 		undead_order.erase(u.id)
-		undead_order.append(u.id)
-		emit("turn","%s 等待，移至己方队尾，保留%d/%dAP（本回合已等待）" % [log_unit(u),u.ap,u.max_ap],{"actor":u.id})
+		var group_end := undead_index
+		while group_end < undead_order.size() and not unit(undead_order[group_end]).get("autonomous",false):
+			group_end += 1
+		undead_order.insert(group_end,u.id)
+		emit("turn","%s 等待，移至缚灵队尾，保留%d/%dAP（本回合已等待）" % [log_unit(u),u.ap,u.max_ap],{"actor":u.id})
 	elif a.kind == "END_ALL":
 		emit("turn","结束本轮所有剩余己方单位行动")
 		while phase == "undead" and winner == "" and active_undead() != "":
@@ -345,6 +365,18 @@ func execute(a: Dictionary) -> Array:
 		var u := unit(a.actor)
 		var d: Dictionary = unit_definition(u)
 		match a.kind:
+			"DEATH_EMBRACE", "WITHER":
+				var target := unit(a.target)
+				var is_wither: bool = a.kind == "WITHER"
+				spend(u,int(d.secondary_cost if is_wither else d.normal_cost))
+				emit("attack","%s 对 %s 施加%s" % [log_unit(u),log_unit(target),d.secondary_name if is_wither else d.normal_name],{"actor":u.id,"targets":[target.id]})
+				if is_wither:
+					target.wounds += 3
+					emit("status","%s 凋零：创伤+3，当前%d层" % [log_unit(target),target.wounds],{"target":target.id})
+				else:
+					var restored := mini(int(d.damage),int(target.max_hp)-int(target.hp))
+					target.hp += restored
+					emit("heal","%s 死拥恢复%d生命，HP %d/%d" % [log_unit(target),restored,target.hp,target.max_hp],{"target":target.id,"amount":restored})
 			"MOVE": walk(u, paths(u.id)[cell(a.cell)])
 			"BRACE", "PROTECT":
 				spend(u, int(d.normal_cost))
@@ -613,14 +645,20 @@ func raise_corpse(body: Dictionary) -> Dictionary:
 	body.hp = 0
 	units.append(raised)
 	# Keep existing equal-speed order; newcomers follow existing peers.
-	var order_index := 0
-	while order_index < undead_base_order.size() and int(unit(undead_base_order[order_index]).speed) >= int(raised.speed): order_index += 1
-	undead_base_order.insert(order_index,id)
-	# A mid-turn recruit acts after already scheduled units, never interrupts its summoner.
-	if phase == "undead": undead_order.append(id)
+	undead_base_order.insert(automatic_insert_index(undead_base_order,0,int(raised.speed)),id)
+	if phase == "undead":
+		# Keep the current unit in place while sorting among pending automatic turns.
+		var start := mini(undead_index+1,undead_order.size())
+		undead_order.insert(automatic_insert_index(undead_order,start,int(raised.speed)),id)
 	revival_count += 1
 	emit("revival","%s 复生为%s；本关复生%d/%d" % [log_unit(body),log_unit(raised),revival_count,revival_limit],{"actor":id,"corpse_id":body.id})
 	return raised
+
+func automatic_insert_index(order: Array, start: int, speed: int) -> int:
+	for i in range(start,order.size()):
+		var queued := unit(order[i])
+		if queued.get("autonomous",false) and int(queued.speed) < speed: return i
+	return order.size()
 
 func begin_phase(team: String):
 	if team == "undead": revive_corpses()
@@ -671,7 +709,7 @@ func skip_dead():
 		begin_phase("undead")
 		undead_order = undead_base_order.duplicate()
 		undead_index = 0
-		emit("turn", "第%d回合：亡灵各单位AP恢复至自身上限，按速度顺序行动" % round_number)
+		emit("turn", "第%d回合：亡灵各单位AP恢复至自身上限，缚灵先于自动单位，各组按速度行动" % round_number)
 		skip_undead()
 
 func advance_human():

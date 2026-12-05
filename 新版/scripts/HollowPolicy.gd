@@ -35,10 +35,14 @@ static func choose_action(e) -> Dictionary:
 			if enemies.any(func(enemy): return e.clear_shot(probe,enemy)):
 				firing_path = firing_paths[p]
 		if not firing_path.is_empty(): return {"actor":id,"kind":"MOVE","cell":firing_path[0]}
-	for kind in [e.definitions[actor.type].special,e.definitions[actor.type].normal]:
+	for kind in [e.definitions[actor.type].get("secondary",""),e.definitions[actor.type].special,e.definitions[actor.type].normal]:
 		for a in legal:
-			if not ranged and a.kind == kind and a.get("target", "") == target.id: return a
+			if not ranged and a.kind == kind and kind != "DEATH_EMBRACE" and a.get("target", "") == target.id: return a
 			if a.kind == kind and kind == "SLAUGHTER" and Rules.cell(target.position) in e.slaughter_cells(actor,Rules.cell(a.cell)): return a
+	for action in legal:
+		if action.kind == "DEATH_EMBRACE":
+			var ally: Dictionary = e.unit(action.target)
+			if ally.hp < ally.max_hp: return action
 	# 架镰后保持姿态；不为了继续追逐而立即解除。
 	if actor.braced: return end
 	var paths: Dictionary = e.paths(id)

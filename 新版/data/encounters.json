@@ -6,7 +6,7 @@
       {
         "id": "1_2_1",
         "enemies": {
-          "scavenger": 2,
+          "scavenger": 1,
           "vagrant": 1
         },
         "revival_limit": 2
@@ -14,14 +14,14 @@
       {
         "id": "1_2_2",
         "enemies": {
-          "scavenger": 4
+          "scavenger": 3
         },
         "revival_limit": 2
       },
       {
         "id": "1_2_3",
         "enemies": {
-          "vagrant": 2,
+          "vagrant": 1,
           "scavenger": 1
         },
         "revival_limit": 2

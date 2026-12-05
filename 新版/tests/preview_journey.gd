@@ -15,7 +15,7 @@ func run():
 	scene.campaign.state = "camp"
 	scene.install_battle(scene.campaign.launch())
 	for enemy in scene.engine.units.duplicate():
-		if enemy.team == "human": scene.engine.hit(scene.engine.unit("pale_knight"),enemy,100,"预览")
+		if enemy.team == "human": scene.engine.hit(scene.engine.unit("pale_lady"),enemy,100,"预览")
 	scene.campaign.resolve(scene.engine)
 	scene.show_rewards()
 	await capture("reward_menu.png")

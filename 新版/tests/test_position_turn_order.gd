@@ -14,9 +14,11 @@ func _initialize():
 			var kind := ("pale_knight" if fast else "bound_zombie") if team == "undead" else ("scavenger" if fast else "vagrant")
 			entries.append({"id":team+pair[0],"name":"unit","type":kind,"team":team,"position":[pair[1][0]+shift,pair[1][1]],"autonomous":false})
 	var setup := {"seed":0,"width":20,"height":10,"obstacles":[],"units":entries}
+	entries.append({"id":"hollow_slow","name":"slow","type":"hollow_zombie","team":"undead","position":[2,0],"autonomous":true})
+	entries.append({"id":"hollow_fast","name":"fast","type":"hollow_ambusher","team":"undead","position":[3,0],"autonomous":true})
 	for seed_value in 20:
 		var e = Rules.new(seed_value,true,1,setup)
-		var allies := ["undeadfast","undeadleft","undeadright","undeadbottom"]
+		var allies := ["undeadfast","undeadleft","undeadright","undeadbottom","hollow_fast","hollow_slow"]
 		var enemies := ["humanfast","humanleft","humanright","humanbottom"]
 		check(e.undead_order == allies and e.human_order == enemies,"speed then row then column, seed independent")
 		# Reverse positions, then wait and end turns: only WAIT changes this round.
@@ -25,7 +27,7 @@ func _initialize():
 			e.unit(team+"left").position = e.unit(team+"bottom").position.duplicate()
 			e.unit(team+"bottom").position = old
 		e.execute({"actor":"undeadfast","kind":"WAIT"})
-		check(e.undead_order[-1] == "undeadfast","wait still puts current unit last")
+		check(e.undead_order == ["undeadleft","undeadright","undeadbottom","undeadfast","hollow_fast","hollow_slow"],"wait moves to end of bound group without ceding to hollows")
 		e.execute({"kind":"END_ALL"})
 		while e.phase == "human": e.execute({"actor":e.human_order[e.human_index],"kind":"END_UNIT"})
 		check(e.round_number == 2 and e.undead_order == allies and e.human_order == enemies,"next round restores original order despite moved positions")

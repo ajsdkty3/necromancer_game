@@ -34,9 +34,11 @@ func start_new(seed_value: int = -1):
 	serial = 0
 	cemetery_used.clear()
 	cemetery_pending.clear()
-	roster = [{"id":"pale_knight","type":"pale_knight","hp":int(definitions.pale_knight.hp),"max_hp":int(definitions.pale_knight.hp)}]
-	for i in 2:
-		roster.append({"id":"zombie_%d" % i,"type":"bound_zombie","hp":int(definitions.bound_zombie.hp),"max_hp":int(definitions.bound_zombie.hp)})
+	var lady_hp := int(definitions.pale_lady.hp)
+	roster = [{"id":"pale_lady","type":"pale_lady","hp":lady_hp,"max_hp":lady_hp}]
+	var zombie_hp := int(definitions.hollow_zombie.hp)
+	for i in 3:
+		roster.append({"id":"zombie_%d" % i,"type":"hollow_zombie","hp":zombie_hp,"max_hp":zombie_hp})
 	state = "camp"
 	return launch()
 
@@ -78,16 +80,25 @@ func launch():
 	zombies_added = 0
 	checkpoint = roster.duplicate(true)
 	var encounter := current_encounter()
-	var rows := maxi(10,ceili(float(roster.size())/4))
+	var bound: Array = []
+	var automatic: Array = []
+	for member in roster:
+		if member.get("soul_remnant",false) or member.type.begins_with("hollow_"):
+			automatic.append(member)
+		else:
+			bound.append(member)
+	var rows := maxi(10,ceili(float(maxi(bound.size(),automatic.size()))/3))
 	var entries: Array = []
-	var positions := deployment_cells(3,rows,-1,roster.size())
-	for i in roster.size():
-		var member: Dictionary = roster[i]
-		entries.append({"id":member.id,"name":definitions[member.type].name,"type":member.type,"team":"undead","position":positions[i],"autonomous":member.get("soul_remnant",false) or member.type.begins_with("hollow_"),"damage_bonus":int(member.get("damage_bonus",0)),"soul_remnant":bool(member.get("soul_remnant",false)),"revived_follower":bool(member.get("revived_follower",false))})
-		if member.has("remnant_base_damage"): entries[-1]["remnant_base_damage"] = member.remnant_base_damage
+	for is_automatic in [false,true]:
+		var group: Array = automatic if is_automatic else bound
+		var slots := deployment_cells(5 if is_automatic else 2,rows,-1,group.size())
+		for i in group.size():
+			var member: Dictionary = group[i]
+			entries.append({"id":member.id,"name":definitions[member.type].name,"type":member.type,"team":"undead","position":slots[i],"autonomous":is_automatic,"damage_bonus":int(member.get("damage_bonus",0)),"soul_remnant":bool(member.get("soul_remnant",false)),"revived_follower":bool(member.get("revived_follower",false))})
+			if member.has("remnant_base_damage"): entries[-1]["remnant_base_damage"] = member.remnant_base_damage
 	var enemy_count := 0
 	for value in encounter.enemies.values(): enemy_count += int(value)
-	positions = deployment_cells(13,rows,1,enemy_count)
+	var positions := deployment_cells(13,rows,1,enemy_count)
 	var index := 0
 	for archetype in encounter.enemies:
 		for number in int(encounter.enemies[archetype]):

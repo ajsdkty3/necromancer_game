@@ -86,6 +86,23 @@
     "special_cost": 5,
     "name": "空洞－钩镰兵"
   },
+  "pale_lady": {
+    "name": "缚灵－苍白夫人",
+    "hp": 10,
+    "ap": 6,
+    "speed": 5,
+    "damage": 5,
+    "normal": "DEATH_EMBRACE",
+    "normal_name": "死拥",
+    "normal_cost": 4,
+    "secondary": "WITHER",
+    "secondary_name": "凋零",
+    "secondary_cost": 4,
+    "special": "",
+    "special_name": "",
+    "special_cost": 0,
+    "role": "缚灵仆役"
+  },
   "pale_knight": {
     "name": "缚灵－苍白骑士",
     "hp": 15,

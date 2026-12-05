@@ -4,13 +4,18 @@ const Rules = preload("res://scripts/Rules.gd")
 func _initialize(): call_deferred("run")
 func run():
 	var c = Campaign.new()
-	var e = c.start_new(42)
-	var actor: Dictionary = e.unit("pale_knight")
+	c.start_new(42)
+	c.roster[0].type = "pale_knight"
+	c.state = "camp"
+	var e = c.launch()
+	e.execute({"kind":"SKIP_DEATH_PACT"})
+	var actor: Dictionary = e.unit("pale_lady")
 	var target: Dictionary = e.units.filter(func(u): return u.team == "human")[0]
 	actor.position = [4,5]
 	target.position = [5,5]
 	e.unit("zombie_0").position = [5,4]
 	e.unit("zombie_1").position = [6,6]
+	e.unit("zombie_2").position = [3,3]
 	var attack := {"actor":actor.id,"kind":"THRUST","target":target.id}
 	assert(not e.validate(attack),"two orthogonal allies insufficient")
 	var hp: int = target.hp
@@ -41,8 +46,27 @@ func run():
 	root.add_child(scene)
 	scene.set_process(false)
 	scene.start_campaign()
-	assert(scene.buttons[2].text.contains("围杀动作") and not scene.buttons[2].text.contains("优势"))
+	await scene.run_action({"kind":"SKIP_DEATH_PACT"})
+	assert(scene.buttons[2].text.contains("凋零 · 4AP"))
 	assert(scene.buttons[2].disabled)
+	assert(not scene.buttons[1].disabled)
+	var nearby: Dictionary = scene.engine.unit(scene.engine.human_order[0])
+	nearby.position = [6,5]
+	scene.refresh()
+	assert(not scene.buttons[2].disabled and not scene.buttons[1].disabled)
+	var lady: Dictionary = scene.engine.unit("pale_lady")
+	lady.hp = 2
+	var target_cell := Rules.cell(lady.position)
+	scene.buttons[1].pressed.emit()
+	assert(scene.mode == "DEATH_EMBRACE")
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	click.position = scene.screen(target_cell) + Vector2(26,26)
+	scene._unhandled_input(click)
+	while scene.busy: await process_frame
+	assert(lady.ap == 2 and lady.hp == 7)
+	assert(scene.buttons[1].text.contains("需要 4 AP，剩余 2 AP"))
 	scene.queue_free()
 	await process_frame
 	print("Encirclement actions: gating, cost rejection, ranged blocking and UI passed")

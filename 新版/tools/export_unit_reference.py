@@ -9,19 +9,20 @@ from openpyxl.utils import get_column_letter
 ROOT = Path(__file__).resolve().parents[1]
 UNITS = json.loads((ROOT / "data/units.json").read_text(encoding="utf-8"))
 ENEMY_KEYS = ["scavenger", "vagrant", "raider", "ambusher", "brute", "butcher", "dog", "executioner", "headhunter", "hook", "shield"]
-ALLY_KEYS = ["pale_knight", "bound_zombie", "hollow_zombie", "revenant", "hollow_hook"]
+ALLY_KEYS = ["pale_lady", "pale_knight", "bound_zombie", "hollow_zombie", "revenant", "hollow_hook"]
 for key in ENEMY_KEYS:
     for prefix in ["hollow_", "bound_"]:
         if prefix + key in UNITS and prefix + key not in ALLY_KEYS:
             ALLY_KEYS.append(prefix + key)
 
 
-def action(d, special=False):
-    slot = "special" if special else "normal"
+def action(d, slot="normal"):
     k, b = d[slot], d["damage"]
     if not k:
         return "无"
     effects = {
+        "DEATH_EMBRACE": f"7×7内一名存活友军（可选自己），恢复{b}生命，不超过其生命上限",
+        "WITHER": "9×9内单个敌人，施加3层创伤",
         "SLASH": f"十字1格单体，{b}伤害",
         "SCRATCH": f"十字1格单体，{b}伤害",
         "THRUST": f"十字1格单体，{b * 2}伤害",
@@ -51,16 +52,22 @@ def action(d, special=False):
     text = f"{d[slot + '_name']}：{d[slot + '_cost']}AP；{effects[k]}"
     if k in ["STONE", "SHOOT", "WEAK_SHOT", "HAMSTRING", "SNIPE"]:
         text += "；障碍挡弹，单位／尸体拦截"
-    if special:
-        text += "；仅可攻击被包围敌人，远程须无遮挡"
+    if slot == "special":
+        text += "；仅限被包围敌人"
+        if k in ["SNIPE", "WEAK_SHOT"]:
+            text += "，须无遮挡"
     return text
+
+
+def normal_actions(d):
+    return "；".join(action(d, slot) for slot in ("normal", "secondary") if slot in d)
 
 
 def markdown_table(keys):
     lines = ["| 单位 | HP | 速度 | AP | 基础伤害 | 普通动作 | 围杀动作 |", "|---|---:|---:|---:|---:|---|---|"]
     for key in keys:
         d = UNITS[key]
-        lines.append(f"| {d['name']} | {d['hp']} | {d['speed']} | {d['ap']} | {d['damage']} | {action(d)} | {action(d, True)} |")
+        lines.append(f"| {d['name']} | {d['hp']} | {d['speed']} | {d['ap']} | {d['damage']} | {normal_actions(d)} | {action(d, "special")} |")
     return "\n".join(lines)
 
 
@@ -81,7 +88,7 @@ def export(date):
             trait = "尸阵：尸体计入十字三格包围" if ally else ("众志成城：十字每名王国军友军使伤害+1" if key in ["hook", "shield"] else "恃众凌弱：目标被包围时基础伤害+1")
             if ally:
                 trait += "；首次死亡化为残魂：生命上限与基础伤害在当时数值上减半向上取整，最低1；自动行动，再死永久消亡"
-            sheet.append([d["name"], d["role"], control, d["hp"], d["speed"], d["ap"], d["damage"], "上下左右每格1AP", action(d), action(d, True), trait])
+            sheet.append([d["name"], d["role"], control, d["hp"], d["speed"], d["ap"], d["damage"], "上下左右每格1AP", normal_actions(d), action(d, "special"), trait])
         end = sheet.max_row
         sheet.auto_filter.ref = f"A3:K{end}"
         sheet.freeze_panes = "D4"

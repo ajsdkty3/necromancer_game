@@ -130,7 +130,8 @@ func run():
 	c.stage = 3
 	c.completed = 3
 	c.state = "cemetery"
-	check(c.begin_ritual("bind","zombie_0") and c.finish_ritual(id),"bind filler zombie")
+	c.roster = c.roster.filter(func(member): return member.id in ["pale_lady",id])
+	check(c.begin_ritual("bind","pale_lady") and c.finish_ritual(id),"bind filler zombie")
 	e = c.advance()
 	check(e.unit(id).type == "bound_zombie" and e.unit(id).revived_follower,"binding preserves revival origin")
 	e.die(e.unit(id))

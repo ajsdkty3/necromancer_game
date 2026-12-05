@@ -71,7 +71,7 @@ func run():
 	# A hollow retains its upgrade when later bound; duplicate types stay unchanged.
 	c = fixture()
 	c.roster = c.roster.slice(0,3)
-	check(c.begin_ritual("damage","pale_knight") and c.finish_ritual("h0"),"upgrade hollow")
+	check(c.begin_ritual("damage","pale_lady") and c.finish_ritual("h0"),"upgrade hollow")
 	check(c.member_definition(c.roster[0]).damage == 2 and c.member_definition(c.roster[1]).damage == 1,"same-type isolation")
 	check(c.begin_ritual("bind","h1") and c.finish_ritual("h0"),"bind upgraded hollow")
 	check(c.member_definition(c.roster[0]).damage == 3,"binding keeps permanent bonus")
@@ -86,10 +86,10 @@ func run():
 	check(victim.hp == health-3 and victim.wounds == 1,"real attack uses upgraded base")
 	# All members may be sacrificed, including the starting knight.
 	c = fixture()
-	check(c.can_sacrifice("bind","pale_knight"),"player can sacrifice any follower")
+	check(c.can_sacrifice("bind","pale_lady"),"player can sacrifice any follower")
 	c.roster = c.roster.slice(0,2)
 	check(not c.can_sacrifice("bind","h0"),"cannot sacrifice only eligible receiver")
-	check(c.begin_ritual("bind","pale_knight") and c.cemetery_pending.offers == ["h0"],"fewer than three shows all")
+	check(c.begin_ritual("bind","pale_lady") and c.cemetery_pending.offers == ["h0"],"fewer than three shows all")
 	check(c.finish_ritual("h0") and c.roster[0].type == "bound_scavenger","single offered recruit")
 	check(not c.can_sacrifice("damage","h0"),"last follower cannot be sacrificed without beneficiary")
 	# Offers survive leaving and reopening the UI; no rerolls or extra sacrifices.

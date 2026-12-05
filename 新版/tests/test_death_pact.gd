@@ -23,8 +23,8 @@ func run():
 	var e = c.battle
 	var target := "scavenger_0"
 	var cast := {"kind":"DEATH_PACT","target":target}
-	check(e.death_pact_pending and not e.player_turn() and e.actions("pale_knight").is_empty(),"opening gate blocks unit actions")
-	check(not e.validate({"kind":"END_ALL"}) and not e.validate({"kind":"END_AUTO","actor":"pale_knight"}),"cannot bypass opening with turn controls")
+	check(e.death_pact_pending and not e.player_turn() and e.actions("pale_lady").is_empty(),"opening gate blocks unit actions")
+	check(not e.validate({"kind":"END_ALL"}) and not e.validate({"kind":"END_AUTO","actor":"pale_lady"}),"cannot bypass opening with turn controls")
 	check(not e.validate({"kind":"DEATH_PACT","target":"zombie_0"}) and not e.validate({"kind":"DEATH_PACT","target":"missing"}),"enemy targets only")
 	var before: Array = e.units.map(func(u): return u.ap)
 	e.execute(cast)
@@ -63,8 +63,9 @@ func run():
 		if u.team == "human" and u.type == "scavenger": e.die(u)
 	e.unit("vagrant_0").position = [4,4]
 	e.unit("vagrant_0").hp = 5
-	e.unit("pale_knight").position = [3,4]
-	var events: Array = e.execute({"actor":"pale_knight","kind":"SLASH","target":"vagrant_0"})
+	e.events.clear()
+	e.die(e.unit("vagrant_0"))
+	var events: Array = e.events
 	var kinds: Array = events.map(func(event): return event.kind)
 	check(e.winner == "undead" and e.revival_count == 1,"last enemy pact fulfilled")
 	check(kinds.has("revival") and kinds.find("revival") < kinds.find("victory"),"revival before victory event")

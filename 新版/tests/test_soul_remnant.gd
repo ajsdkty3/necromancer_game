@@ -52,8 +52,8 @@ func run():
 	c.confirm_rewards()
 	c.advance()
 	check(c.state == "cemetery","cemetery reached")
-	check(not c.begin_ritual("bind","pale_knight"),"remnant is no longer a bindable hollow")
-	check(c.begin_ritual("damage","pale_knight") and c.finish_ritual("hollow_scavenger"),"remnant may receive damage upgrade")
+	check(not c.begin_ritual("bind","pale_lady"),"remnant is no longer a bindable hollow")
+	check(c.begin_ritual("damage","pale_lady") and c.finish_ritual("hollow_scavenger"),"remnant may receive damage upgrade")
 	var m: Dictionary = c.roster[0]
 	check(m.soul_remnant and c.member_definition(m).damage == 3,"upgrade added after halving")
 	e = c.advance()
@@ -66,15 +66,15 @@ func run():
 	final_unit = e.unit("hollow_scavenger")
 	e.die(final_unit)
 	check(e.winner == "human" and final_unit.vanished,"marked last follower still loses battle")
-	# Starting knight follows the same first-death rule; no in-battle resurrection.
+	# Starting lady follows the same first-death rule; no in-battle resurrection.
 	c = Campaign.new()
 	c.start_new(17)
 	c.roster = c.roster.slice(0,1)
 	c.state = "camp"
 	e = c.launch()
-	e.die(e.unit("pale_knight"))
-	check(e.unit("pale_knight").max_hp == 8 and e.unit_definition(e.unit("pale_knight")).damage == 3,"odd HP and damage round upwards")
-	check(e.winner == "human" and e.unit("pale_knight").soul_remnant,"first death still ends battle if no active allies")
+	e.die(e.unit("pale_lady"))
+	check(e.unit("pale_lady").max_hp == 5 and e.unit_definition(e.unit("pale_lady")).damage == 3,"HP halves and odd damage rounds upwards")
+	check(e.winner == "human" and e.unit("pale_lady").soul_remnant,"first death still ends battle if no active allies")
 	c.resolve(e)
 	check(c.state == "defeated","no automatic victory or progression on wipe")
 	var scene = load("res://Battle.tscn").instantiate()
