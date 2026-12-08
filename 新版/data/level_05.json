@@ -1,0 +1,207 @@
+{
+  "name": "测试五 · 禁卫与强盗",
+  "width": 24,
+  "height": 10,
+  "seed": null,
+  "obstacles": [],
+  "units": [
+    {
+      "id": "pale_lady_0",
+      "name": "缚灵－苍白夫人",
+      "type": "pale_lady",
+      "team": "undead",
+      "position": [
+        3,
+        4
+      ],
+      "autonomous": false
+    },
+    {
+      "id": "revenant_0",
+      "name": "缚灵－亡骸禁卫",
+      "type": "revenant",
+      "team": "undead",
+      "position": [
+        4,
+        5
+      ],
+      "autonomous": false
+    },
+    {
+      "id": "hollow_zombie_0",
+      "name": "无主－僵尸",
+      "type": "hollow_zombie",
+      "team": "undead",
+      "position": [
+        5,
+        2
+      ],
+      "autonomous": true
+    },
+    {
+      "id": "hollow_zombie_1",
+      "name": "无主－僵尸",
+      "type": "hollow_zombie",
+      "team": "undead",
+      "position": [
+        5,
+        3
+      ],
+      "autonomous": true
+    },
+    {
+      "id": "hollow_scavenger_0",
+      "name": "无主－拾荒者",
+      "type": "hollow_scavenger",
+      "team": "undead",
+      "position": [
+        5,
+        4
+      ],
+      "autonomous": true
+    },
+    {
+      "id": "hollow_scavenger_1",
+      "name": "无主－拾荒者",
+      "type": "hollow_scavenger",
+      "team": "undead",
+      "position": [
+        5,
+        5
+      ],
+      "autonomous": true
+    },
+    {
+      "id": "hollow_raider_0",
+      "name": "无主－劫掠者",
+      "type": "hollow_raider",
+      "team": "undead",
+      "position": [
+        5,
+        6
+      ],
+      "autonomous": true
+    },
+    {
+      "id": "hollow_raider_1",
+      "name": "无主－劫掠者",
+      "type": "hollow_raider",
+      "team": "undead",
+      "position": [
+        5,
+        7
+      ],
+      "autonomous": true
+    },
+    {
+      "id": "raider_0",
+      "name": "劫掠者",
+      "type": "raider",
+      "team": "human",
+      "position": [
+        15,
+        2
+      ],
+      "faction": "bandit"
+    },
+    {
+      "id": "raider_1",
+      "name": "劫掠者",
+      "type": "raider",
+      "team": "human",
+      "position": [
+        15,
+        3
+      ],
+      "faction": "bandit"
+    },
+    {
+      "id": "raider_2",
+      "name": "劫掠者",
+      "type": "raider",
+      "team": "human",
+      "position": [
+        15,
+        4
+      ],
+      "faction": "bandit"
+    },
+    {
+      "id": "raider_3",
+      "name": "劫掠者",
+      "type": "raider",
+      "team": "human",
+      "position": [
+        15,
+        5
+      ],
+      "faction": "bandit"
+    },
+    {
+      "id": "raider_4",
+      "name": "劫掠者",
+      "type": "raider",
+      "team": "human",
+      "position": [
+        15,
+        6
+      ],
+      "faction": "bandit"
+    },
+    {
+      "id": "raider_5",
+      "name": "劫掠者",
+      "type": "raider",
+      "team": "human",
+      "position": [
+        15,
+        7
+      ],
+      "faction": "bandit"
+    },
+    {
+      "id": "ambusher_0",
+      "name": "伏击者",
+      "type": "ambusher",
+      "team": "human",
+      "position": [
+        17,
+        3
+      ],
+      "faction": "bandit"
+    },
+    {
+      "id": "ambusher_1",
+      "name": "伏击者",
+      "type": "ambusher",
+      "team": "human",
+      "position": [
+        17,
+        6
+      ],
+      "faction": "bandit"
+    },
+    {
+      "id": "vagrant_0",
+      "name": "流民",
+      "type": "vagrant",
+      "team": "human",
+      "position": [
+        17,
+        4
+      ],
+      "faction": "bandit"
+    },
+    {
+      "id": "vagrant_1",
+      "name": "流民",
+      "type": "vagrant",
+      "team": "human",
+      "position": [
+        17,
+        5
+      ],
+      "faction": "bandit"
+    }
+  ]
+}

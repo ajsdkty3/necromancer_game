@@ -60,11 +60,17 @@ def action(d, slot="normal"):
 
 def normal_actions(d):
     if "command_costs" not in d:
-        return action(d)
+        parts = [action(d)]
+        for kind, extra in d.get("extra_actions", {}).items():
+            effect = f"十字1格单体，基础伤害×2（{d['damage'] * 2}伤害），不要求包围" if kind == "CLEAVE" else "替十字相邻一名友军承伤，至下次所属阵营回合开始；可移动，移动解除；独立创伤不转移"
+            parts.append(f"{extra['name']}：{extra['cost']}AP；{effect}")
+        if d["normal_cost"] > d["ap"]:
+            parts.append("横扫费用超过默认AP，默认不可使用")
+        return "；".join(parts)
     costs = d["command_costs"]
     return "；".join([
         f"分散：{costs['SCATTER']}AP，无主拉开间距",
-        f"进攻：{costs['ORDER_ATTACK']}AP，无主向指定格推进并攻击沿途可命中的敌人；目标格友军也会被攻击",
+        f"进攻：{costs['ORDER_ATTACK']}AP，无主及复生单位向指定格推进并攻击沿途可命中的敌人；目标格友军或尸体也会被攻击",
         f"防御：{costs['ORDER_DEFEND']}AP，无主向指定格推进并优先绕开敌人",
         action(d),
     ])
@@ -118,6 +124,13 @@ def export(date):
         sheet.page_setup.fitToWidth = 1
         sheet.page_setup.fitToHeight = 0
         sheet.print_title_rows = "1:3"
+        if title == "己方":
+            note_row = sheet.max_row + 2
+            sheet.cell(note_row, 1, "复生：死亡单位的永久生命上限与基础伤害各÷2，向上取整、最低1；例如禁卫为10HP、3基础伤害。AP、速度、技能费用不变；可执行当前进攻指令，不可收编，再次死亡不留尸体。无主单位仍使用原型完整数值。")
+            sheet.merge_cells(start_row=note_row, start_column=1, end_row=note_row, end_column=11)
+            sheet.cell(note_row, 1).alignment = Alignment(vertical="top", wrap_text=True)
+            sheet.cell(note_row, 1).font = Font(name="Microsoft YaHei", size=10)
+            sheet.row_dimensions[note_row].height = 45
     workbook.save(ROOT / "单位数据表.xlsx")
 
 if __name__ == "__main__":

@@ -122,7 +122,8 @@ func run():
 		{"id":"scavenger_1","type":"scavenger","alive":true,"corpse":false,"team":"human"},
 		{"id":"vagrant","type":"vagrant","alive":true,"corpse":false,"team":"human"}
 	]
-	check("神后啊……那是死人！" in scene.OPENING_LINES.vagrant,"vagrant opening addresses the goddess")
+	check(scene.OPENING_LINES.vagrant == ["神后在上，那是什么东西"],"vagrant has only the specified opening line")
+	check(scene.OPENING_LINES.scavenger == ["真是见鬼了，"],"scavenger has only the specified opening line")
 	var reference_rng := RandomNumberGenerator.new()
 	for seed_value in 20:
 		seed_rng.seed = seed_value

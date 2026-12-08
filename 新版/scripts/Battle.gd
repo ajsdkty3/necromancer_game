@@ -8,6 +8,12 @@ const WORLD_SCALE := 1.5
 const SIZE := 52.0 * WORLD_SCALE
 const BLUE := Color(0.22, 0.68, 1.0)
 const RED := Color(1.0, 0.25, 0.31)
+const MENU_BGM := "res://assets/audio/music/menu_theme.wav"
+const BATTLE_BGM := "res://assets/audio/music/wilderness_battle_bgm.wav"
+const ACT1_BGM := "res://assets/audio/music/act1_exploration.mp3"
+var music_player: AudioStreamPlayer
+var music_path := ""
+var music_streams: Dictionary = {}
 var engine
 var campaign
 var campaign_mode := false
@@ -60,20 +66,10 @@ const OPENING_LINES := {
 		"他们的心脏还在跳动……真令人怀念。"
 	],
 	"scavenger": [
-		"见鬼……那东西怎么还会动？",
-		"该死，这地方还能有这种东西？",
-		"怎么就摊上这种事了！",
-		"早知道今天就不出来了。",
-		"管它是死是活，捅上一刀再说！"
+		"真是见鬼了，"
 	],
 	"vagrant": [
-		"不……别过来！",
-		"什么都没有，放过我吧……",
-		"神后啊……那是死人！",
-		"只是路过，真的只是路过！",
-		"为什么连死人都不肯放过我们……",
-		"不想死……还不想死……",
-		"究竟做错了什么……"
+		"神后在上，那是什么东西"
 	]
 }
 var elapsed := 0.0
@@ -127,7 +123,32 @@ func _ready():
 	flow_layer.add_child(flow)
 	flow.hide()
 	restart()
+	music_player = AudioStreamPlayer.new()
+	music_player.name = "BackgroundMusic"
+	music_player.volume_db = -10.0
+	add_child(music_player)
 	show_main_menu()
+
+func play_music(path: String):
+	if music_player == null: return
+	# Keep one player and do not restart the same track when opening submenus.
+	if music_path == path and music_player.playing: return
+	if not music_streams.has(path):
+		var stream := load(path) as AudioStream
+		if stream == null: return
+		stream = stream.duplicate() as AudioStream
+		if stream is AudioStreamWAV:
+			stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+			stream.loop_begin = 0
+			stream.loop_end = int(round(stream.get_length() * stream.mix_rate))
+		elif stream is AudioStreamMP3:
+			stream.loop = true
+			stream.loop_offset = 0.0
+		music_streams[path] = stream
+	music_player.stop()
+	music_player.stream = music_streams[path]
+	music_path = path
+	music_player.play()
 
 func panel(rect: Rect2) -> PanelContainer:
 	var p := PanelContainer.new()
@@ -274,6 +295,7 @@ func install_battle(next_engine):
 		if campaign_mode and campaign != null and campaign.state == "cemetery": show_cemetery()
 		return
 	engine = next_engine
+	play_music(BATTLE_BGM)
 	Policy.cached_steps.clear()
 	if flow != null: flow.hide()
 	restart_button.text = engine.setup.name + "　菜单 ▾"
@@ -406,7 +428,7 @@ func refresh():
 					add_action("%s · %dAP\n%s" % [option[1],cost,option[2]],kind,engine.can_command(u,kind),"需要 %d AP" % cost)
 			var normal_text: String = "%s · %d%s\n" % [d.normal_name,d.normal_cost,"AP"]
 			match d.normal:
-				"SWEEP": normal_text = "横扫 · 20AP\n周围8格各%d伤害，含友伤" % d.damage
+				"SWEEP": normal_text = "横扫 · %dAP\n周围8格各%d伤害，含友伤" % [d.normal_cost,d.damage]
 				"BRACE": normal_text = "架镰 · 10点\n先击八邻格一名单位：1基础伤害\n点自身可空放；移动触发%d基础伤害\n移动解除" % d.damage
 				"BLESSING": normal_text += "9×9内一名友军（可选自己）\n最大生命与基础伤害各+%d，持续一轮" % d.damage
 				"SLASH", "SCRATCH": normal_text += "十字一格单体 · 基础伤害×1"
@@ -420,6 +442,10 @@ func refresh():
 				"SHOOT": normal_text = "速射 · %d%s\n八方向直线5格 · %d基础伤害\n障碍阻挡；命中首个单位，含友伤" % [d.normal_cost,"AP",d.damage]
 				_: normal_text = "护卫 · 5AP\n承受八邻格友军伤害\n移动解除"
 			add_action(normal_text,d.normal,has_kind(d.normal),"资源不足／无目标／当前状态不可用")
+			for kind in d.get("extra_actions",{}):
+				var extra: Dictionary = d.extra_actions[kind]
+				var description := "十字一格单体 · 基础伤害×2（%d伤害）" % (d.damage*2) if kind == "CLEAVE" else "替十字相邻一名友军承伤\n持续至下次己方回合开始，移动解除"
+				add_action("%s · %dAP\n%s" % [extra.name,extra.cost,description],kind,has_kind(kind),"资源不足／无合法目标／当前状态不可用")
 			var special_text: String = "%s · %d点\n" % [d.special_name,d.special_cost]
 			match d.special:
 				"GNAW": special_text += "十字一格 · %d伤害，按实际扣血量恢复自身生命（不超过上限）" % d.damage
@@ -465,7 +491,7 @@ func request_action(a: Dictionary):
 	if not engine.player_turn(): return
 	if a.has("actor") and engine.unit(a.actor).get("autonomous",false): return
 	if not engine.validate(a): return
-	if a.has("target") and a.kind != "BLESSING" and not skip_warning:
+	if a.has("target") and a.kind not in ["BLESSING","GUARD_ALLY"] and not skip_warning:
 		var target: Dictionary = engine.unit(a.target)
 		if a.kind in ["SHOOT","WEAK_SHOT","STONE","HAMSTRING","SNIPE"]:
 			target = engine.shot_target(engine.unit(a.actor),Rules.cell(target.position))
@@ -629,7 +655,7 @@ func _unhandled_input(event):
 		if event.button_index == MOUSE_BUTTON_LEFT and mode == "SWEEP":
 			if Rules.adjacent8(Rules.cell(selected_unit().position),p): request_action({"actor":selected,"kind":"SWEEP"})
 			return
-		if event.button_index == MOUSE_BUTTON_LEFT and mode in ["CLEAVE","DISARM","BASH","CHOP","SHOOT","FRENZY","WEAK_SHOT","SLASH","SCRATCH","GNAW","THRUST","CARVE","STONE","HAMSTRING","SNIPE","CRUSH_ADVANCE","SMASH","LACERATE","BLOODLETTING","BITE","EXECUTION","BLESSING"]:
+		if event.button_index == MOUSE_BUTTON_LEFT and mode in ["GUARD_ALLY","CLEAVE","DISARM","BASH","CHOP","SHOOT","FRENZY","WEAK_SHOT","SLASH","SCRATCH","GNAW","THRUST","CARVE","STONE","HAMSTRING","SNIPE","CRUSH_ADVANCE","SMASH","LACERATE","BLOODLETTING","BITE","EXECUTION","BLESSING"]:
 			if not target.is_empty(): request_action({"actor":selected,"kind":mode,"target":target.id})
 			return
 	if event.button_index == MOUSE_BUTTON_LEFT:
@@ -676,7 +702,12 @@ func _draw():
 			var cells := around(Rules.cell(u.position),true)
 			for p in cells: draw_rect(Rect2(screen(p),Vector2.ONE*SIZE),Color(1,0.1,0.2,0.15))
 			outline(cells,RED,2.5)
-		if u.protecting: outline(around(Rules.cell(u.position),true),Color(0.95,0.98,1),3.0)
+		if u.protecting:
+			if u.get("protect_target","") != "":
+				for ally in shown.units:
+					if ally.id == u.protect_target and ally.alive and Rules.adjacent4(Rules.cell(u.position),Rules.cell(ally.position)):
+						outline([Rules.cell(ally.position)],Color(0.95,0.98,1),3.0)
+			else: outline(around(Rules.cell(u.position),true),Color(0.95,0.98,1),3.0)
 	var command: Dictionary = shown.get("hollow_command",{})
 	if command.has("cell"):
 		var marker := Rect2(screen(Rules.cell(command.cell))+Vector2(5,5),Vector2.ONE*(SIZE-10))
@@ -687,13 +718,13 @@ func _draw():
 			if reachable.has(hover): draw_rect(Rect2(screen(hover),Vector2.ONE*SIZE),Color(0.2,0.6,1,0.4))
 		elif mode in ["ORDER_ATTACK","ORDER_DEFEND"] and engine.inside(hover):
 			draw_rect(Rect2(screen(hover),Vector2.ONE*SIZE),Color(RED if mode == "ORDER_ATTACK" else BLUE,0.45))
-		elif mode in ["SLAUGHTER", "SWEEP", "CLEAVE", "DISARM", "BASH", "BRACE", "CHOP", "SHOOT", "FRENZY", "WEAK_SHOT", "SLASH", "SCRATCH", "GNAW", "THRUST", "CARVE", "STONE","HAMSTRING","SNIPE","CRUSH_ADVANCE","SMASH","LACERATE","BLOODLETTING","BITE","EXECUTION","BLESSING"]:
+		elif mode in ["GUARD_ALLY", "SLAUGHTER", "SWEEP", "CLEAVE", "DISARM", "BASH", "BRACE", "CHOP", "SHOOT", "FRENZY", "WEAK_SHOT", "SLASH", "SCRATCH", "GNAW", "THRUST", "CARVE", "STONE","HAMSTRING","SNIPE","CRUSH_ADVANCE","SMASH","LACERATE","BLOODLETTING","BITE","EXECUTION","BLESSING"]:
 			var range_cells: Array = []
 			for y in engine.height:
 				for x in engine.width:
 					var p := Vector2i(x,y)
 					if engine.attack_range(selected_unit(),p,mode == engine.definitions[selected_unit().type].special,mode): range_cells.append(p)
-			var range_color := BLUE if mode == "BLESSING" else RED
+			var range_color := BLUE if mode in ["BLESSING","GUARD_ALLY"] else RED
 			outline(range_cells,range_color)
 			if hover in range_cells:
 				var preview: Array = range_cells if mode == "SWEEP" else [hover]
@@ -849,6 +880,7 @@ func rock_style() -> StyleBoxFlat:
 
 func show_main_menu():
 	if busy: return
+	play_music(MENU_BGM)
 	flow.reset("EXILED NECROMANCER / 流放死亡法师", "她已死去，却仍与你同行。", "率领亡灵穿过荒野，让倒下的敌人成为新的随从。")
 	var columns = flow.row()
 	var route = flow.card("路线一 · 荒野", "10个节点，按阶段随机遭遇。\n由苍白夫人与3名无主僵尸出发。",columns)
@@ -876,6 +908,7 @@ func resume_campaign():
 	else: show_camp()
 
 func show_tests():
+	play_music(MENU_BGM)
 	flow.reset("测试关卡", "独立战斗", "测试关卡与路线一的资源、队伍互不影响。")
 	var columns = flow.row()
 	var first = flow.card("荒野遭遇", "缚灵亡骸禁卫\n对阵2钩镰兵、1盾兵",columns)
@@ -887,6 +920,8 @@ func show_tests():
 	flow.button("test3","开始测试三",func(): start_test(3),third)
 	var fourth = flow.card("流民与拾荒者", "缚灵苍白夫人、8无主僵尸\n对阵4流民、4拾荒者",more_tests)
 	flow.button("test4","开始测试四",func(): start_test(4),fourth)
+	var fifth = flow.card("禁卫与强盗", "缚灵苍白夫人、亡骸禁卫\n无主：2僵尸、2拾荒者、2劫掠者\n对阵6劫掠者、2伏击者、2流民",flow.row())
+	flow.button("test5","开始测试五",func(): start_test(5),fifth)
 	flow.button("back","返回主菜单",show_main_menu)
 
 func start_test(destination: int):
@@ -895,12 +930,14 @@ func start_test(destination: int):
 	restart()
 
 func show_rewards():
+	play_music(ACT1_BGM)
 	flow.reset("路线一 / 战斗胜利", "战斗结算", "存活的随从可以继续作战。")
 	flow.route_progress(campaign.completed,campaign.stage)
 	flow.button("confirm_rewards","继续",func():
 		if campaign.confirm_rewards(): show_camp())
 
 func show_cemetery():
+	play_music(ACT1_BGM)
 	level = 100 + campaign.stage
 	if not campaign.cemetery_pending.is_empty():
 		show_ritual_offers()
@@ -949,6 +986,7 @@ func show_ritual_offers():
 	flow.button("main","返回主菜单",show_main_menu)
 
 func show_camp():
+	play_music(ACT1_BGM)
 	flow.reset("路线一 / 战后营地", "整顿队伍", "下一关开始时，存活单位回满生命。")
 	flow.route_progress(campaign.completed,campaign.stage+1 if campaign.stage < Campaign.LAST_STAGE else 0)
 	var columns = flow.row()
@@ -1004,6 +1042,8 @@ func show_team(id: String = ""):
 		var revived: bool = chosen.has("revived_damage")
 		var hollow: bool = chosen.type.begins_with("hollow_") and not revived
 		var info = flow.card(follower_label(chosen),"生命 %d/%d\n基础伤害 %d\n%s\n普通动作：%s · %d%s" % [chosen.hp,chosen.max_hp,d.damage,"%s：自动行动，独立%dAP" % [Rules.follower_prefix(chosen),d.ap] if hollow or revived else "缚灵：玩家操控，独立%dAP" % d.ap,d.normal_name,d.normal_cost,"AP"],columns)
+		for kind in d.get("extra_actions",{}):
+			flow.label("普通动作：%s · %dAP" % [d.extra_actions[kind].name,d.extra_actions[kind].cost],16,Color("dca990"),info)
 		if revived: flow.label("复生 · 自动行动，阵亡不留下尸体。",16,Color("dca990"),info)
 		elif hollow: flow.label("无主 · 不可操控。收编需在墓地使用献祭仪式，随机抽选候选。",16,Color("dca990"),info)
 		else: flow.label("已缚灵 · 可操控",18,Color("8ccdb0"),info)
@@ -1020,6 +1060,7 @@ func retry_current():
 	else: restart()
 
 func show_defeat():
+	play_music(ACT1_BGM)
 	flow.reset("路线一 / 战败", "旅途在此中断", "可重试本关，恢复本关开战时的队伍；不会重复获得战后奖励。")
 	flow.button("retry","重试本关",retry_current)
 	flow.button("main","返回主菜单",show_main_menu)

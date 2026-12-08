@@ -1,16 +1,20 @@
 {
   "revenant": {
-    "hp": 40,
-    "ap": 30,
-    "speed": 0,
-    "damage": 10,
+    "hp": 20,
+    "ap": 6,
+    "speed": 3,
+    "damage": 5,
     "role": "缚灵仆役",
     "normal": "SWEEP",
     "normal_name": "横扫",
-    "normal_cost": 20,
-    "special": "CLEAVE",
-    "special_name": "竖批",
-    "special_cost": 10,
+    "normal_cost": 8,
+    "extra_actions": {
+      "CLEAVE": {"name": "竖劈", "cost": 4},
+      "GUARD_ALLY": {"name": "护住", "cost": 1}
+    },
+    "special": "",
+    "special_name": "",
+    "special_cost": 0,
     "name": "缚灵－亡骸禁卫"
   },
   "hook": {

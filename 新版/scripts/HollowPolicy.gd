@@ -7,8 +7,12 @@ static func choose_action(e) -> Dictionary:
 	var end := {"actor":id,"kind":"END_AUTO"}
 	var actor: Dictionary = e.unit(id)
 	if actor.is_empty() or not e.can_act(actor): return end
-	if Rules.is_hollow(actor) and e.units.any(func(u): return u.alive and u.team == actor.team and u.type == "pale_lady" and not u.has("revived_damage")):
-		return end if e.hollow_command.is_empty() else follow_command(e,actor,end)
+	if e.units.any(func(u): return u.alive and u.team == actor.team and u.type == "pale_lady" and not u.has("revived_damage")):
+		if Rules.is_hollow(actor):
+			return end if e.hollow_command.is_empty() else follow_command(e,actor,end)
+		# Newly raised followers inherit the current attack order on their first turn.
+		if actor.has("revived_damage") and e.hollow_command.get("kind","") == "ORDER_ATTACK":
+			return follow_command(e,actor,end)
 	var clearing := Clearing.choose(e,id)
 	if not clearing.is_empty(): return clearing
 	var enemies: Array = e.units.filter(func(u): return u.alive and not u.corpse and u.team == "human")
@@ -37,7 +41,9 @@ static func choose_action(e) -> Dictionary:
 			if enemies.any(func(enemy): return e.clear_shot(probe,enemy)):
 				firing_path = firing_paths[p]
 		if not firing_path.is_empty(): return {"actor":id,"kind":"MOVE","cell":firing_path[0]}
-	for kind in [e.definitions[actor.type].special,e.definitions[actor.type].normal]:
+	var attack_kinds: Array = [e.definitions[actor.type].special,e.definitions[actor.type].normal]
+	if e.definitions[actor.type].get("extra_actions",{}).has("CLEAVE"): attack_kinds.push_front("CLEAVE")
+	for kind in attack_kinds:
 		for a in legal:
 			if not ranged and a.kind == kind and kind != "BLESSING" and a.get("target", "") == target.id: return a
 			if a.kind == kind and kind == "SLAUGHTER" and Rules.cell(target.position) in e.slaughter_cells(actor,Rules.cell(a.cell)): return a
@@ -86,8 +92,8 @@ static func follow_command(e, actor: Dictionary, end: Dictionary) -> Dictionary:
 	var legal: Array = e.actions(actor.id,false)
 	if attacking:
 		var designated: Dictionary = occupied.get(destination,{})
-		if not designated.is_empty() and designated.team == actor.team:
-			var attack := attack_blocker(e,actor,designated,legal)
+		if not designated.is_empty() and (designated.team == actor.team or designated.corpse):
+			var attack := attack_blocker(e,actor,designated,legal,designated.corpse)
 			if not attack.is_empty(): return attack
 		var enemies: Array = e.units.filter(func(u): return u.alive and not u.corpse and u.team != actor.team)
 		enemies.sort_custom(func(a,b): return distance(origin,Rules.cell(a.position)) < distance(origin,Rules.cell(b.position)))
@@ -98,7 +104,10 @@ static func follow_command(e, actor: Dictionary, end: Dictionary) -> Dictionary:
 		path = command_path(e,origin,destination,occupied,0)
 		if path == [origin]: return end
 	if path.is_empty(): path = command_path(e,origin,destination,occupied,1,attacking)
-	if path.is_empty(): path = command_path(e,origin,destination,occupied,2,attacking)
+	# Only permit clearing after a full-board search finds no corpse-free route.
+	# This is independent of remaining AP, so a long detour is still preferred.
+	var corpses_block_all_routes := path.is_empty()
+	if corpses_block_all_routes: path = command_path(e,origin,destination,occupied,2,attacking)
 	if path.is_empty() or path == [origin]: return end
 	var blocker: Dictionary = {}
 	for step in path:
@@ -106,7 +115,7 @@ static func follow_command(e, actor: Dictionary, end: Dictionary) -> Dictionary:
 			blocker = occupied[step]
 			break
 	if not blocker.is_empty():
-		var attack := attack_blocker(e,actor,blocker,legal)
+		var attack := attack_blocker(e,actor,blocker,legal,corpses_block_all_routes)
 		if not attack.is_empty(): return attack
 	var move := {"actor":actor.id,"kind":"MOVE","cell":Rules.packed(path[0])}
 	return move if e.validate(move) else end
@@ -122,7 +131,7 @@ static func spacing(cell: Vector2i, peers: Array) -> int:
 static func command_path(e, origin: Vector2i, destination: Vector2i, occupied: Dictionary, blockers: int, attack_friendly_destination := false) -> Array:
 	var goals := [destination]
 	var target: Dictionary = occupied.get(destination,{})
-	if e.obstacles.has(Rules.packed(destination)) or (not attack_friendly_destination and not target.is_empty() and target.team == "undead"):
+	if e.obstacles.has(Rules.packed(destination)) or (not attack_friendly_destination and not target.is_empty() and (target.team == "undead" or target.corpse)):
 		goals = []
 		for direction in Rules.DIRS:
 			goals.append(destination+direction)
@@ -148,11 +157,14 @@ static func command_path(e, origin: Vector2i, destination: Vector2i, occupied: D
 			queue.append(next)
 	return []
 
-static func attack_blocker(e, actor: Dictionary, blocker: Dictionary, legal: Array) -> Dictionary:
+static func attack_blocker(e, actor: Dictionary, blocker: Dictionary, legal: Array, allow_corpse := false) -> Dictionary:
+	if blocker.corpse and not allow_corpse: return {}
 	var d: Dictionary = e.unit_definition(actor)
 	var origin := Rules.cell(actor.position)
 	var target := Rules.cell(blocker.position)
-	for kind in [d.special,d.normal]:
+	var attack_kinds: Array = [d.special,d.normal]
+	if d.get("extra_actions",{}).has("CLEAVE"): attack_kinds.push_front("CLEAVE")
+	for kind in attack_kinds:
 		for action in legal:
 			if action.kind != kind: continue
 			if action.get("target","") == blocker.id and (not d.has("ranged_range") or e.clear_shot(actor,blocker)): return action

@@ -189,6 +189,7 @@ func surrounded(actor: Dictionary, target: Dictionary, allow_friendly := false) 
 func attack_range(u: Dictionary, p: Vector2i, special: bool = false, kind: String = "") -> bool:
 	var origin := cell(u.position)
 	if kind == "": kind = definitions[u.type].special if special else definitions[u.type].normal
+	if kind in ["CLEAVE","GUARD_ALLY"]: return adjacent4(origin,p)
 	if kind == "BLESSING":
 		var delta := (p-origin).abs()
 		return maxi(delta.x,delta.y) <= 4
@@ -276,6 +277,13 @@ func actions(id: String, include_moves: bool = true) -> Array:
 			for target in units:
 				if target.alive and target.id != id and attack_range(u,cell(target.position)):
 					result.append({"actor":id,"kind":d.normal,"target":target.id})
+	for kind in d.get("extra_actions",{}):
+		if resource(u) < int(d.extra_actions[kind].cost): continue
+		if kind == "CLEAVE" and u.disarmed: continue
+		for target in units:
+			if not target.alive or target.id == id or not adjacent4(cell(u.position),cell(target.position)): continue
+			if kind == "GUARD_ALLY" and (target.corpse or target.team != u.team or (u.protecting and u.get("protect_target","") == target.id)): continue
+			result.append({"actor":id,"kind":kind,"target":target.id})
 	if resource(u) >= int(d.special_cost):
 		for target in special_targets(id): result.append({"actor":id, "kind":d.special, "target":target})
 	return result
@@ -338,6 +346,15 @@ func execute(a: Dictionary) -> Array:
 		var u := unit(a.actor)
 		var d: Dictionary = unit_definition(u)
 		match a.kind:
+			"GUARD_ALLY":
+				spend(u,int(d.extra_actions.GUARD_ALLY.cost))
+				u.protecting = true
+				u.protect_target = a.target
+				emit("stance","%s 护住 %s，持续至下次所属阵营回合开始，移动解除" % [log_unit(u),log_unit(unit(a.target))],{"actor":u.id,"target":a.target})
+			"CLEAVE":
+				spend(u,int(d.extra_actions.CLEAVE.cost))
+				emit("attack","%s 使用竖劈" % log_unit(u),{"actor":u.id,"targets":[a.target]})
+				hit(u,unit(a.target),int(d.damage)*2,"竖劈")
 			"SCATTER","ORDER_ATTACK","ORDER_DEFEND":
 				spend(u,int(d.command_costs[a.kind]))
 				hollow_command = a.duplicate(true)
@@ -431,7 +448,7 @@ func execute(a: Dictionary) -> Array:
 				spend(u, int(d.special_cost))
 				var target := unit(a.target)
 				emit("attack", "%s 使用%s" % [log_unit(u), d.special_name], {"actor":u.id, "targets":[target.id]})
-				hit(u, target, int(d.damage) * (2 if a.kind == "CLEAVE" else 1), d.special_name)
+				hit(u, target, int(d.damage), d.special_name)
 				if target.alive and not target.corpse and winner == "":
 					if a.kind == "DISARM": target.disarmed = true
 					if a.kind == "BASH": target.stunned = true
@@ -518,7 +535,10 @@ static func unity_bonus(source: Dictionary, battlefield_units: Array) -> int:
 func protector(target: Dictionary) -> Dictionary:
 	if target.corpse or target.protecting: return {}
 	for u in units:
-		if u.alive and not u.corpse and u.team == target.team and u.protecting and not u.stunned and adjacent8(cell(u.position), cell(target.position)): return u
+		if not u.alive or u.corpse or u.team != target.team or not u.protecting or u.stunned: continue
+		if u.get("protect_target","") != "":
+			if u.protect_target == target.id and adjacent4(cell(u.position),cell(target.position)): return u
+		elif adjacent8(cell(u.position),cell(target.position)): return u
 	return {}
 
 func hit(source: Dictionary, target: Dictionary, base_damage: int, reason: String, independent: bool = false, flat_damage: int = 0):
@@ -526,7 +546,7 @@ func hit(source: Dictionary, target: Dictionary, base_damage: int, reason: Strin
 	var trait_bonus := bonus(source)
 	var printed_base := base_damage
 	var raw_base := int(unit_definition(source).damage)
-	var multiplier := 2 if reason in ["弱点射击","竖批","重砸","行刑","突刺"] else 1
+	var multiplier := 2 if reason in ["弱点射击","竖劈","重砸","行刑","突刺"] else 1
 	if not independent and reason != "架镰先击" and int(source.get("bruises",0)) > 0: base_damage = maxi(0,raw_base-int(source.get("bruises",0))) * multiplier
 	var amount := base_damage + trait_bonus
 	var unit_damage := int(unit_definition(source).damage)
@@ -626,7 +646,7 @@ func clear_blessing(u: Dictionary):
 	emit("status","%s 的冥祝已消退" % log_unit(u),{"target":u.id})
 
 func reduced_stat(original: int) -> int:
-	return maxi(1,original-rng.randi_range(1,maxi(1,original-1)))
+	return maxi(1,ceili(float(original)/2.0))
 
 func revive_corpses():
 	for corpse in units.duplicate():

@@ -8,6 +8,8 @@ const Hollow = preload("res://scripts/HollowPolicy.gd")
 func _initialize():
 	var c = Campaign.new()
 	var battle = c.start_new(42)
+	assert(battle.reduced_stat(20) == 10 and battle.reduced_stat(5) == 3)
+	assert(battle.reduced_stat(1) == 1 and battle.reduced_stat(0) == 1)
 	var friend: Dictionary = battle.unit("zombie_0")
 	var enemy: Dictionary = battle.unit(battle.human_order[0])
 	var enemy_damage: int = battle.unit_definition(enemy).damage
@@ -22,8 +24,6 @@ func _initialize():
 	for candidate in 100:
 		mirror.seed = candidate
 		if mirror.randf() >= 0.3: continue
-		mirror.randi_range(1,int(friend.max_hp)-1)
-		mirror.randi_range(1,3)
 		if mirror.randf() < 0.3:
 			success_seed = candidate
 			break
@@ -42,9 +42,9 @@ func _initialize():
 			var raised: Dictionary = rules.unit("revived_"+str(source.id))
 			assert(raised.alive and raised.autonomous and raised.team == "undead")
 			assert(raised.name.begins_with("复生－") and raised.position == source.position)
-			assert(raised.hp == raised.max_hp and raised.hp >= 1 and raised.hp < source.max_hp)
+			assert(raised.hp == raised.max_hp and raised.max_hp == maxi(1,ceili(float(source.max_hp)/2.0)))
 			var original: int = 4 if source.id == friend.id else enemy_damage
-			assert(raised.revived_damage >= 1 and raised.revived_damage <= maxi(1,original-1))
+			assert(raised.revived_damage == maxi(1,ceili(float(original)/2.0)))
 			assert(rules.undead_order.count(raised.id) == 1)
 	assert(battle.observation() == copy.observation())
 	var survivor_id := "revived_"+str(friend.id)
@@ -59,8 +59,40 @@ func _initialize():
 	var survivor: Dictionary = next.unit(survivor_id)
 	assert(survivor.autonomous and survivor.hp == stats.max_hp and survivor.revived_damage == stats.revived_damage)
 	test_revived_scavenger_carve()
-	print("Corpse revival: both teams, RNG replay, permanent rolls, no second corpse, and deployment passed")
+	test_revived_attack_order()
+	print("Corpse revival: half stats rounded up, both teams, RNG replay, persistence, commands and no second corpse passed")
 	quit()
+
+func test_revived_attack_order():
+	var battle = Rules.new(42,true,1,{"width":10,"height":6,"obstacles":[],"units":[
+		{"id":"lady","type":"pale_lady","team":"undead","position":[0,0]},
+		{"id":"fallen","type":"scavenger","team":"human","position":[4,2]},
+		{"id":"enemy","type":"scavenger","team":"human","position":[7,2]}
+	]})
+	# Order predates resurrection and points away from the nearest enemy.
+	battle.execute({"actor":"lady","kind":"ORDER_ATTACK","cell":[1,2]})
+	battle.die(battle.unit("fallen"))
+	var mirror := RandomNumberGenerator.new()
+	for candidate in 100:
+		mirror.seed = candidate
+		if mirror.randf() < 0.3:
+			battle.rng.seed = candidate
+			break
+	battle.execute({"actor":"lady","kind":"END_UNDEAD"})
+	battle.execute({"actor":"enemy","kind":"END_UNIT"})
+	battle.execute({"actor":"lady","kind":"END_UNDEAD"})
+	assert(battle.active_hollow() == "revived_fallen")
+	var action := Hollow.choose_action(battle)
+	assert(action == {"actor":"revived_fallen","kind":"MOVE","cell":[3,2]},"new recruit follows existing attack destination")
+	assert(battle.validate(action))
+	var copy = Planner.restore(battle.observation())
+	assert(Hollow.choose_action(copy) == action)
+	battle.unit("enemy").position = [4,3]
+	assert(Hollow.choose_action(battle) == {"actor":"revived_fallen","kind":"CARVE","target":"enemy"},"attack enemies encountered en route")
+	battle.unit("enemy").position = [7,2]
+	battle.die(battle.unit("lady"))
+	assert(battle.hollow_command.is_empty())
+	assert(Hollow.choose_action(battle).cell == [5,2],"resume autonomous pursuit after commander dies")
 
 func test_revived_scavenger_carve():
 	var battle = Rules.new(42,true,1,{"width":8,"height":6,"obstacles":[],"units":[
