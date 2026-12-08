@@ -11,6 +11,8 @@ func fixture(diagonal := false):
 	e.unit("hollow_hook").alive = false
 	e.unit("raider_1").alive = false
 	e.unit("ambusher_1").alive = false
+	e.unit("guard").hp = 20
+	e.unit("raider_0").hp = 10
 	e.phase = "human"
 	e.human_order = ["ambusher_0","raider_0"]
 	return e
@@ -60,9 +62,7 @@ func _initialize():
 	e.unit("ambusher_1").alive = true
 	e.unit("ambusher_1").position = [6,1]
 	e.unit("raider_0").position = [4,1]
-	assert(e.validate({"actor":"ambusher_0","kind":"WEAK_SHOT","target":"guard"}))
-	e.execute({"actor":"ambusher_0","kind":"WEAK_SHOT","target":"guard"})
-	assert(e.unit("guard").hp == 20 and e.unit("raider_0").hp == 6,"weak shot intercept, no surround bonus for friendly recipient")
+	assert(not e.validate({"actor":"ambusher_0","kind":"WEAK_SHOT","target":"guard"}),"encirclement shot still requires a clear line")
 	e = fixture()
 	var plan: Dictionary = Planner.new().plan(e.observation())
 	assert(plan.actions[0].kind == "MOVE","AI adjusts angle instead of firing through ally")

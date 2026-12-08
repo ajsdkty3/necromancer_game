@@ -1,0 +1,26 @@
+{
+  "name": "测试四 · 流民与拾荒者",
+  "width": 24,
+  "height": 10,
+  "seed": null,
+  "obstacles": [],
+  "units": [
+    {"id": "pale_lady", "name": "缚灵－苍白夫人", "type": "pale_lady", "team": "undead", "position": [3, 5], "autonomous": false},
+    {"id": "zombie_0", "name": "无主－僵尸", "type": "hollow_zombie", "team": "undead", "position": [5, 1], "autonomous": true},
+    {"id": "zombie_1", "name": "无主－僵尸", "type": "hollow_zombie", "team": "undead", "position": [5, 2], "autonomous": true},
+    {"id": "zombie_2", "name": "无主－僵尸", "type": "hollow_zombie", "team": "undead", "position": [5, 3], "autonomous": true},
+    {"id": "zombie_3", "name": "无主－僵尸", "type": "hollow_zombie", "team": "undead", "position": [5, 4], "autonomous": true},
+    {"id": "zombie_4", "name": "无主－僵尸", "type": "hollow_zombie", "team": "undead", "position": [5, 5], "autonomous": true},
+    {"id": "zombie_5", "name": "无主－僵尸", "type": "hollow_zombie", "team": "undead", "position": [5, 6], "autonomous": true},
+    {"id": "zombie_6", "name": "无主－僵尸", "type": "hollow_zombie", "team": "undead", "position": [5, 7], "autonomous": true},
+    {"id": "zombie_7", "name": "无主－僵尸", "type": "hollow_zombie", "team": "undead", "position": [5, 8], "autonomous": true},
+    {"id": "vagrant_0", "name": "流民", "type": "vagrant", "team": "human", "faction": "bandit", "position": [13, 1]},
+    {"id": "vagrant_1", "name": "流民", "type": "vagrant", "team": "human", "faction": "bandit", "position": [13, 3]},
+    {"id": "vagrant_2", "name": "流民", "type": "vagrant", "team": "human", "faction": "bandit", "position": [13, 5]},
+    {"id": "vagrant_3", "name": "流民", "type": "vagrant", "team": "human", "faction": "bandit", "position": [13, 7]},
+    {"id": "scavenger_0", "name": "拾荒者", "type": "scavenger", "team": "human", "faction": "bandit", "position": [13, 2]},
+    {"id": "scavenger_1", "name": "拾荒者", "type": "scavenger", "team": "human", "faction": "bandit", "position": [13, 4]},
+    {"id": "scavenger_2", "name": "拾荒者", "type": "scavenger", "team": "human", "faction": "bandit", "position": [13, 6]},
+    {"id": "scavenger_3", "name": "拾荒者", "type": "scavenger", "team": "human", "faction": "bandit", "position": [13, 8]}
+  ]
+}

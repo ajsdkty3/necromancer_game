@@ -35,7 +35,6 @@ func run():
 	check(c.bind(bound_id),"free binding after sacrifice")
 	check(not c.bind(bound_id) and not c.begin_ritual("bind","h1"),"no double use")
 	var e = c.advance()
-	e.execute({"kind":"SKIP_DEATH_PACT"})
 	check(e.unit(sacrifice).is_empty() and e.unit("h0").is_empty(),"sacrifice persists into next battle")
 	check(e.unit(upgraded).damage_bonus == 1,"upgrade deployed")
 	var u: Dictionary = e.unit(upgraded)
@@ -72,11 +71,10 @@ func run():
 	c = fixture()
 	c.roster = c.roster.slice(0,3)
 	check(c.begin_ritual("damage","pale_lady") and c.finish_ritual("h0"),"upgrade hollow")
-	check(c.member_definition(c.roster[0]).damage == 2 and c.member_definition(c.roster[1]).damage == 1,"same-type isolation")
+	check(c.member_definition(c.roster[0]).damage == 3 and c.member_definition(c.roster[1]).damage == 2,"same-type isolation")
 	check(c.begin_ritual("bind","h1") and c.finish_ritual("h0"),"bind upgraded hollow")
 	check(c.member_definition(c.roster[0]).damage == 3,"binding keeps permanent bonus")
 	var upgraded_battle = c.advance()
-	upgraded_battle.execute({"kind":"SKIP_DEATH_PACT"})
 	var upgraded_unit: Dictionary = upgraded_battle.unit("h0")
 	upgraded_unit.position = [5,5]
 	var victim: Dictionary = upgraded_battle.units.filter(func(t): return t.team == "human" and not t.corpse)[0]

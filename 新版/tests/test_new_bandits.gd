@@ -89,6 +89,7 @@ func run():
 		e.unit("actor").team = "undead"
 		e.unit("actor").autonomous = true
 		e.unit("target").team = "human"
+		e.undead_order = ["actor","reserve"]
 		var hollow_action: Dictionary = Hollow.choose_action(e)
 		check(hollow_action.kind == e.definitions[e.unit("actor").type].normal and e.validate(hollow_action),"hollow attacks nearest target")
 	# UI exposes names, costs and directional selection; friends trigger the warning.
@@ -99,6 +100,7 @@ func run():
 	e.phase = "undead"
 	e.unit("actor").team = "undead"
 	e.unit("target").team = "human"
+	e.undead_order = ["actor","reserve"]
 	ally(e,"friend",[5,4],"undead")
 	scene.install_battle(e)
 	scene.selected = "actor"

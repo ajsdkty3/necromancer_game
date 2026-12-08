@@ -4,8 +4,6 @@
   "height": 10,
   "seed": null,
   "obstacles": [],
-  "revival_limit": 2,
-  "revival_prefix": "test3_raised",
   "units": [
     {
       "id": "knight",
@@ -16,8 +14,7 @@
         3,
         4
       ],
-      "autonomous": false,
-      "revived_follower": false
+      "autonomous": false
     },
     {
       "id": "zombie",
@@ -28,8 +25,7 @@
         3,
         6
       ],
-      "autonomous": false,
-      "revived_follower": false
+      "autonomous": false
     },
     {
       "id": "scavenger_ally_0",
@@ -40,8 +36,7 @@
         2,
         3
       ],
-      "autonomous": true,
-      "revived_follower": true
+      "autonomous": true
     },
     {
       "id": "scavenger_ally_1",
@@ -52,8 +47,7 @@
         2,
         5
       ],
-      "autonomous": true,
-      "revived_follower": true
+      "autonomous": true
     },
     {
       "id": "scavenger_ally_2",
@@ -64,8 +58,7 @@
         2,
         7
       ],
-      "autonomous": true,
-      "revived_follower": true
+      "autonomous": true
     },
     {
       "id": "butcher_0",

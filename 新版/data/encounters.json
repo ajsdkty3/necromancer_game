@@ -8,23 +8,20 @@
         "enemies": {
           "scavenger": 1,
           "vagrant": 1
-        },
-        "revival_limit": 2
+        }
       },
       {
         "id": "1_2_2",
         "enemies": {
           "scavenger": 3
-        },
-        "revival_limit": 2
+        }
       },
       {
         "id": "1_2_3",
         "enemies": {
           "vagrant": 1,
           "scavenger": 1
-        },
-        "revival_limit": 2
+        }
       }
     ]
   },
@@ -37,38 +34,33 @@
         "enemies": {
           "raider": 2,
           "scavenger": 4
-        },
-        "revival_limit": 2
+        }
       },
       {
         "id": "3_5_2",
         "enemies": {
           "raider": 4
-        },
-        "revival_limit": 1
+        }
       },
       {
         "id": "3_5_3",
         "enemies": {
           "raider": 3,
           "ambusher": 1
-        },
-        "revival_limit": 1
+        }
       },
       {
         "id": "3_5_4",
         "enemies": {
           "ambusher": 1,
           "vagrant": 3
-        },
-        "revival_limit": 2
+        }
       },
       {
         "id": "3_5_5",
         "enemies": {
           "dog": 5
-        },
-        "revival_limit": 2
+        }
       }
     ]
   },
@@ -82,16 +74,14 @@
           "raider": 1,
           "butcher": 1,
           "scavenger": 4
-        },
-        "revival_limit": 3
+        }
       },
       {
         "id": "6_8_2",
         "enemies": {
           "raider": 4,
           "ambusher": 4
-        },
-        "revival_limit": 2
+        }
       },
       {
         "id": "6_8_3",
@@ -99,15 +89,13 @@
           "dog": 2,
           "butcher": 1,
           "scavenger": 2
-        },
-        "revival_limit": 2
+        }
       },
       {
         "id": "6_8_4",
         "enemies": {
           "dog": 6
-        },
-        "revival_limit": 2
+        }
       },
       {
         "id": "6_8_5",
@@ -115,16 +103,14 @@
           "dog": 2,
           "ambusher": 2,
           "vagrant": 2
-        },
-        "revival_limit": 2
+        }
       },
       {
         "id": "6_8_6",
         "enemies": {
           "butcher": 2,
           "dog": 4
-        },
-        "revival_limit": 2
+        }
       }
     ]
   },
@@ -138,8 +124,7 @@
           "executioner": 1,
           "dog": 4,
           "butcher": 3
-        },
-        "revival_limit": 1
+        }
       },
       {
         "id": "9_10_2",
@@ -147,8 +132,7 @@
           "brute": 1,
           "raider": 3,
           "scavenger": 6
-        },
-        "revival_limit": 1
+        }
       },
       {
         "id": "9_10_3",
@@ -156,8 +140,7 @@
           "headhunter": 1,
           "ambusher": 3,
           "vagrant": 3
-        },
-        "revival_limit": 1
+        }
       }
     ]
   }

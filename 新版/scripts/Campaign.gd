@@ -9,9 +9,6 @@ var roster: Array = []
 var state := "idle" # battle / reward / camp / cemetery / defeated
 var cemetery_used: Dictionary = {}
 var cemetery_pending: Dictionary = {}
-var battle_recruits: Array = []
-var zombies_added := 0
-var serial := 0
 var checkpoint: Array = []
 var definitions: Dictionary
 var battle
@@ -31,7 +28,6 @@ func start_new(seed_value: int = -1):
 	battle_seeds.clear()
 	stage = 1
 	completed = 0
-	serial = 0
 	cemetery_used.clear()
 	cemetery_pending.clear()
 	var lady_hp := int(definitions.pale_lady.hp)
@@ -76,26 +72,24 @@ func launch():
 		var pool := pool_for(stage)
 		encounters[stage] = pool[route_rng.randi_range(0,pool.size()-1)].duplicate(true)
 	if not battle_seeds.has(stage): battle_seeds[stage] = route_rng.randi()
-	battle_recruits.clear()
-	zombies_added = 0
 	checkpoint = roster.duplicate(true)
 	var encounter := current_encounter()
 	var bound: Array = []
 	var automatic: Array = []
 	for member in roster:
-		if member.get("soul_remnant",false) or member.type.begins_with("hollow_"):
+		if member.type.begins_with("hollow_") or member.has("revived_damage"):
 			automatic.append(member)
 		else:
 			bound.append(member)
-	var rows := maxi(10,ceili(float(maxi(bound.size(),automatic.size()))/3))
+	var rows := maxi(10,maxi(bound.size(),ceili(float(automatic.size())/2)))
 	var entries: Array = []
 	for is_automatic in [false,true]:
 		var group: Array = automatic if is_automatic else bound
-		var slots := deployment_cells(5 if is_automatic else 2,rows,-1,group.size())
+		var slots := deployment_cells(5 if is_automatic else 3,rows,-1,group.size())
 		for i in group.size():
 			var member: Dictionary = group[i]
-			entries.append({"id":member.id,"name":definitions[member.type].name,"type":member.type,"team":"undead","position":slots[i],"autonomous":is_automatic,"damage_bonus":int(member.get("damage_bonus",0)),"soul_remnant":bool(member.get("soul_remnant",false)),"revived_follower":bool(member.get("revived_follower",false))})
-			if member.has("remnant_base_damage"): entries[-1]["remnant_base_damage"] = member.remnant_base_damage
+			entries.append({"id":member.id,"name":definitions[member.type].name,"type":member.type,"team":"undead","position":slots[i],"autonomous":is_automatic,"damage_bonus":int(member.get("damage_bonus",0))})
+			if member.has("revived_damage"): entries[-1].revived_damage = member.revived_damage
 	var enemy_count := 0
 	for value in encounter.enemies.values(): enemy_count += int(value)
 	var positions := deployment_cells(13,rows,1,enemy_count)
@@ -104,7 +98,7 @@ func launch():
 		for number in int(encounter.enemies[archetype]):
 			entries.append({"id":"%s_%d" % [archetype,number],"name":definitions[archetype].name,"type":archetype,"team":"human","faction":"bandit","position":positions[index]})
 			index += 1
-	var setup := {"name":"路线一 · 第%d节点 · %s" % [stage,encounter_label(encounter)],"width":24,"height":rows,"seed":battle_seeds[stage],"obstacles":[],"units":entries,"revival_limit":int(encounter.get("revival_limit",0)),"revival_prefix":"raised_stage_%d" % stage}
+	var setup := {"name":"路线一 · 第%d节点 · %s" % [stage,encounter_label(encounter)],"width":24,"height":rows,"seed":battle_seeds[stage],"obstacles":[],"units":entries}
 	battle = Rules.new(int(battle_seeds[stage]),true,1,setup)
 	for member in roster:
 		var unit: Dictionary = battle.unit(member.id)
@@ -120,18 +114,10 @@ func resolve(result) -> bool:
 		return true
 	roster.clear()
 	for u in result.units:
-		if not u.corpse and u.team == "undead" and not u.get("vanished",false):
-			roster.append({"id":u.id,"type":u.type,"hp":u.hp,"max_hp":u.max_hp,"damage_bonus":int(u.get("damage_bonus",0)),"soul_remnant":bool(u.get("soul_remnant",false)),"revived_follower":bool(u.get("revived_follower",false))})
-			if u.has("remnant_base_damage"): roster[-1]["remnant_base_damage"] = u.remnant_base_damage
-	var previous_ids: Array = checkpoint.map(func(m): return m.id)
-	battle_recruits = roster.filter(func(m): return m.id not in previous_ids).duplicate(true)
-	zombies_added = maxi(0,result.revival_limit-battle_recruits.size())
-	for i in zombies_added:
-		serial += 1
-		var health := int(definitions.hollow_zombie.hp)
-		var member := {"id":"revived_zombie_%d" % serial,"type":"hollow_zombie","hp":health,"max_hp":health,"revived_follower":true}
-		roster.append(member)
-		battle_recruits.append(member.duplicate(true))
+		if u.alive and not u.corpse and u.team == "undead":
+			var permanent_hp := int(u.max_hp)-int(u.get("blessing",0))
+			roster.append({"id":u.id,"type":u.type,"hp":mini(int(u.hp),permanent_hp),"max_hp":permanent_hp,"damage_bonus":int(u.get("damage_bonus",0))})
+			if u.has("revived_damage"): roster[-1].revived_damage = u.revived_damage
 	completed = stage
 	state = "reward"
 	return true
@@ -149,7 +135,7 @@ func ritual_used(kind: String) -> bool:
 
 func ritual_candidates(kind: String, sacrifice_id: String) -> Array:
 	if kind not in ["bind","damage"]: return []
-	return roster.filter(func(m): return m.id != sacrifice_id and (kind == "damage" or (not m.get("soul_remnant",false) and m.type.begins_with("hollow_") and definitions.has(m.type.replace("hollow_","bound_")))))
+	return roster.filter(func(m): return m.id != sacrifice_id and (kind == "damage" or (not m.has("revived_damage") and m.type.begins_with("hollow_") and definitions.has(m.type.replace("hollow_","bound_")))))
 
 func can_sacrifice(kind: String, id: String) -> bool:
 	return state == "cemetery" and stage in CEMETERY_STAGES and cemetery_pending.is_empty() and not ritual_used(kind) and roster.any(func(m): return m.id == id) and not ritual_candidates(kind,id).is_empty()

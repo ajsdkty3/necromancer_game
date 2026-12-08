@@ -32,23 +32,22 @@ func run():
 			var sample = forced(pool,encounter)
 			for archetype in encounter.enemies:
 				check(sample.battle.units.filter(func(u): return u.team == "human" and u.type == archetype).size() == int(encounter.enemies[archetype]),"exact enemy count")
-			check(sample.battle.revival_limit == int(encounter.revival_limit),"configured revival limit")
 			win(sample.battle)
 			check(sample.resolve(sample.battle),"victory settlement")
-			var expected_count: int = 4+int(encounter.revival_limit)
-			check(sample.roster.size() == expected_count and sample.zombies_added == int(encounter.revival_limit),"no battle revivals: fill quota with zombies")
+			var expected_count := 4
+			check(sample.roster.size() == expected_count,"victory preserves the surviving roster")
 			check(not sample.resolve(sample.battle) and sample.roster.size() == expected_count,"no repeated settlement")
 			check(sample.confirm_rewards() and not sample.confirm_rewards(),"acknowledge once")
 			var ids: Dictionary = {}
 			for member in sample.roster:
-				check(not ids.has(member.id),"unique revived IDs")
+				check(not ids.has(member.id),"unique follower IDs")
 				ids[member.id] = true
 			var next = sample.advance()
 			if sample.state == "cemetery": next = sample.advance()
 			if sample.stage == Campaign.LAST_STAGE and next == null: continue
 			for member in sample.roster.filter(func(m): return m.type.begins_with("hollow_")):
 				var u: Dictionary = next.unit(member.id)
-				check(u.autonomous and (u.revived_follower == (not str(u.id).begins_with("zombie_"))) and u.ap == sample.definitions[member.type].ap,"hollow control, death rule and AP")
+				check(u.autonomous and u.ap == sample.definitions[member.type].ap,"hollow control and AP")
 	check(total_configs == 17,"all pools tested")
 	# Ten-node progression, deterministic seeded encounters and stable retry.
 	for seed_value in [1,42,77]:
@@ -69,7 +68,7 @@ func run():
 			c.battle.unit("pale_lady").hp = 1
 			c.retry()
 			check(c.battle.setup == setup and c.battle.human_order == order,"retry no reroll")
-			check(c.battle.unit("pale_lady").hp == 10 and c.battle.unit("pale_lady").ap == 6,"full health and resources")
+			check(c.battle.unit("pale_lady").hp == 20 and c.battle.unit("pale_lady").ap == 6,"full health and resources")
 			for run in [c,same]:
 				win(run.battle)
 				run.resolve(run.battle)
@@ -99,12 +98,13 @@ func run():
 		positions[str(u.position)] = true
 		if u.team == "undead":
 			var x: int = u.position[0]
-			check((x >= 3 and x <= 5) if u.autonomous else (x >= 0 and x <= 2),"separate three-column deployment zones")
+			check((x == 4 or x == 5) if u.autonomous else x == 3,"two automatic columns and one controllable column")
 	var lost: String = c.roster[-1].id
 	next.die(next.unit(lost))
+	check(next.unit(lost+"_corpse").alive,"dead follower leaves a corpse")
 	win(next)
 	c.resolve(next)
-	check(c.roster.any(func(u): return u.id == lost and u.get("soul_remnant",false)),"first death retains follower with permanent mark")
+	check(c.roster.all(func(u): return u.id != lost),"dead follower does not return")
 	# Real menus share the selected encounter's rewards.
 	var scene = load("res://Battle.tscn").instantiate()
 	root.add_child(scene)
@@ -112,6 +112,40 @@ func run():
 	check(scene.flow.buttons.has("start"),"main menu")
 	scene.start_campaign()
 	check(scene.level == 101 and not scene.flow.visible,"start first node")
+	check(scene.engine.player_turn(),"dialogue is visible during player control")
+	var seed_rng := RandomNumberGenerator.new()
+	seed_rng.seed = 42
+	var speakers := [
+		{"id":"lady","type":"pale_lady","alive":true,"corpse":false,"team":"undead"},
+		{"id":"zombie","type":"hollow_zombie","alive":true,"corpse":false,"team":"undead"},
+		{"id":"scavenger_0","type":"scavenger","alive":true,"corpse":false,"team":"human"},
+		{"id":"scavenger_1","type":"scavenger","alive":true,"corpse":false,"team":"human"},
+		{"id":"vagrant","type":"vagrant","alive":true,"corpse":false,"team":"human"}
+	]
+	check("神后啊……那是死人！" in scene.OPENING_LINES.vagrant,"vagrant opening addresses the goddess")
+	var reference_rng := RandomNumberGenerator.new()
+	for seed_value in 20:
+		seed_rng.seed = seed_value
+		reference_rng.seed = seed_value
+		var lines := {}
+		for speaker in speakers:
+			var phrases: Array = scene.OPENING_LINES.get(speaker.type,[])
+			if not phrases.is_empty() and reference_rng.randf() < 0.2:
+				lines[speaker.id] = phrases[reference_rng.randi_range(0,phrases.size()-1)]
+		check(scene.pick_opening_dialogue(speakers,seed_rng) == lines,"each eligible unit rolls independently at 20 percent")
+	for speaker in speakers:
+		var phrases: Array = scene.DEATH_LINES.get(speaker.type,[])
+		for seed_value in 20:
+			seed_rng.seed = seed_value
+			reference_rng.seed = seed_value
+			var expected := ""
+			if not phrases.is_empty() and reference_rng.randf() < 0.2:
+				expected = phrases[reference_rng.randi_range(0,phrases.size()-1)]
+			check(scene.pick_death_line(speaker,seed_rng) == expected,"death dialogue uses an independent 20 percent roll")
+	var corpse: Dictionary = speakers[2].duplicate()
+	corpse.corpse = true
+	check(scene.pick_death_line(corpse,seed_rng).is_empty(),"destroyed corpses do not speak")
+	await process_frame
 	win(scene.engine)
 	scene.campaign.resolve(scene.engine)
 	scene.show_rewards()

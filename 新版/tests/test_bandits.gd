@@ -31,7 +31,7 @@ func _initialize():
 		check(d.ap == row[1] and d.damage == row[2] and d.normal_cost == row[3],"updated bandit balance")
 		var hollow: Dictionary = e.definitions["hollow_"+row[0]]
 		var bound: Dictionary = e.definitions["bound_"+row[0]]
-		check(hollow.ap == d.ap and hollow.damage == ceili(float(d.damage)/2),"hollow inherits AP and half damage")
+		check(hollow.ap == d.ap and hollow.damage == d.damage and hollow.hp == d.hp,"unbound inherits original AP, HP and damage")
 		check(bound.ap == 0 and bound.damage == d.damage,"bound uses shared resource and original damage")
 		check(hollow.normal_cost == d.normal_cost and bound.normal_cost == d.normal_cost,"variants inherit costs")
 	for level in [101,102,103,104]:
@@ -40,7 +40,7 @@ func _initialize():
 			if enemy.team != "human": continue
 			var delta: Vector2i = (Rules.cell(enemy.position)-Rules.cell(route.unit("pale_knight").position)).abs()
 			check(delta.x in [10,11,9] and delta.x+delta.y <= 13,"route deployment roughly ten cells apart")
-	check(e.unit("hollow_hook").hp == 5 and e.definitions.hollow_hook.damage == 2,"hollow one half rounded up")
+	check(e.unit("hollow_hook").hp == e.definitions.hook.hp and e.definitions.hollow_hook.damage == e.definitions.hook.damage,"unbound hook keeps original stats")
 	check(e.unit(e.human_order[0]).speed == 8 and e.unit(e.human_order[3]).speed == 7,"speed order")
 	e = fixture()
 	check(e.bonus(e.unit("raider_0")) == 0,"bandits do not gain human unity")

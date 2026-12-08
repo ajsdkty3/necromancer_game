@@ -43,8 +43,6 @@ var end_all_button: Button
 var wait_button: Button
 var end_button: Button
 var restart_button: Button
-var pact_panel: PanelContainer
-var pact_skip: Button
 var result_label: Label
 var hint: Label
 var warning: ConfirmationDialog
@@ -52,7 +50,70 @@ var warning_check: CheckBox
 var pending_action: Dictionary = {}
 var skip_warning := false
 var logs: Array = []
+const OPENING_SECONDS := 5.0
+const OPENING_LINES := {
+	"pale_lady": [
+		"夫君，又有新鲜的材料了。",
+		"这些躯壳看起来还算完整呢。",
+		"别害怕，死亡并不是你们的终点。",
+		"夫君，您看中了哪一具？",
+		"他们的心脏还在跳动……真令人怀念。"
+	],
+	"scavenger": [
+		"见鬼……那东西怎么还会动？",
+		"该死，这地方还能有这种东西？",
+		"怎么就摊上这种事了！",
+		"早知道今天就不出来了。",
+		"管它是死是活，捅上一刀再说！"
+	],
+	"vagrant": [
+		"不……别过来！",
+		"什么都没有，放过我吧……",
+		"神后啊……那是死人！",
+		"只是路过，真的只是路过！",
+		"为什么连死人都不肯放过我们……",
+		"不想死……还不想死……",
+		"究竟做错了什么……"
+	]
+}
 var elapsed := 0.0
+const DEATH_DIALOGUE_MS := 3000
+const DEATH_LINES := {
+	"pale_lady": [
+		"抱歉，夫君……让您失望了。",
+		"看来……这副躯壳已经到极限了。",
+		"夫君，请不要忘记唤醒我……",
+		"又要与您分别了吗……",
+		"死亡……还是这般令人厌倦。"
+	],
+	"scavenger": [
+		"好不容易……才活到今天……",
+		"终究还是……成了一堆破烂……",
+		"别碰我的包……"
+	],
+	"vagrant": [
+		"为什么……偏偏是我……",
+		"不要……不想变成那种东西……",
+		"神后啊……您听见了吗……"
+	]
+}
+var dialogue_rng := RandomNumberGenerator.new()
+const MORALE_LINES := {
+	"vagrant": {
+		"collapse": ["……祈祷是没有用的。","神后……我听不见您的声音。"],
+		"resilient": ["神后不语，那便由我自己作答！","来吧！我已没有什么可失去的了！"]
+	},
+	"scavenger": {
+		"collapse": ["那张脸……是我亲手埋的。","它们在等我……一直在等我……"],
+		"resilient": ["死亡又如何？我早就闻惯了它的臭味！","死人堆里长大的，哪有资格怕死！"]
+	}
+}
+var death_dialogue: Dictionary = {}
+var morale_dialogue: Dictionary = {}
+var last_morale_until := 0
+var last_death_until := 0
+var opening_dialogue: Dictionary = {}
+var opening_until := 0.0
 var buttons: Array = []
 var ai_plan_serial := -1
 var trait_glows: Dictionary = {}
@@ -137,19 +198,9 @@ func create_ui():
 	end_all_button.text = "结束所有单位行动"
 	end_all_button.position = Vector2(1180,694)
 	end_all_button.size = Vector2(248,52)
-	end_all_button.tooltip_text = "结束本轮己方所有剩余单位（包括等待中的单位、空洞和残魂），结算回合结束效果后进入敌方回合。"
+	end_all_button.tooltip_text = "结束本轮己方所有剩余单位（包括等待中的单位、无主），结算回合结束效果后进入敌方回合。"
 	end_all_button.pressed.connect(func(): request_action({"kind":"END_ALL"}))
 	hud.add_child(end_all_button)
-	pact_panel = panel(Rect2(420,72,650,105))
-	var pact_col := VBoxContainer.new()
-	pact_panel.add_child(pact_col)
-	var pact_info := Label.new()
-	pact_info.text = "死契 · 每场一次，不消耗AP\n点击一名敌人：预留1个复生名额，死亡后立即成为空洞。"
-	pact_col.add_child(pact_info)
-	pact_skip = Button.new()
-	pact_skip.text = "跳过死契，开始战斗"
-	pact_skip.pressed.connect(func(): request_action({"kind":"SKIP_DEATH_PACT"}))
-	pact_col.add_child(pact_skip)
 	result_label = Label.new()
 	result_label.position = Vector2(530,95)
 	result_label.size = Vector2(430,65)
@@ -227,11 +278,32 @@ func install_battle(next_engine):
 	if flow != null: flow.hide()
 	restart_button.text = engine.setup.name + "　菜单 ▾"
 	shown = engine.observation()
+	death_dialogue.clear()
+	morale_dialogue.clear()
+	last_morale_until = 0
+	last_death_until = 0
+	dialogue_rng.randomize()
+	opening_dialogue = pick_opening_dialogue(shown.units,dialogue_rng)
+	opening_until = elapsed+OPENING_SECONDS
 	selected = ""
 	mode = ""
 	offset = Vector2(350,185)
 	logs = [engine.setup.name, "亡灵先手：每个单位独立使用AP，在所属阵营回合开始时恢复至自身上限。", "敌方顺序：" + " → ".join(engine.human_order.map(func(id): return Rules.log_unit(engine.unit(id)))), "架镰响应进入／区内移动／离开，移动先扣本步费用。"]
 	refresh()
+
+static func pick_opening_dialogue(units: Array, rng: RandomNumberGenerator) -> Dictionary:
+	var lines := {}
+	for u in units:
+		if not u.alive or u.corpse or not OPENING_LINES.has(u.type) or rng.randf() >= 0.2: continue
+		var phrases: Array = OPENING_LINES[u.type]
+		lines[u.id] = phrases[rng.randi_range(0,phrases.size()-1)]
+	return lines
+
+
+static func pick_death_line(unit: Dictionary, rng: RandomNumberGenerator) -> String:
+	if unit.is_empty() or unit.corpse or not DEATH_LINES.has(unit.type) or rng.randf() >= 0.2: return ""
+	var lines: Array = DEATH_LINES[unit.type]
+	return lines[rng.randi_range(0,lines.size()-1)]
 
 func selected_unit() -> Dictionary:
 	return engine.unit(selected)
@@ -276,10 +348,10 @@ func refresh():
 		selected = ""
 		mode = ""
 	status.text = "第%d回合 · %s\n每个单位独立AP · 回合开始恢复\n速度高者先行动；同速先上后下、同行先左后右（开局固定）\n%s" % [shown.round, "亡灵" if shown.phase == "undead" else enemy_faction_name(), "%s自动行动" % Rules.follower_prefix(engine.unit(engine.active_hollow())) if engine.active_hollow() != "" else ("动画播放中" if busy else "选择单位查看详情")]
-	if engine.revival_limit > 0: status.text += "\n本关复生 %d/%d · 死契预留%d" % [engine.revival_count,engine.revival_limit,engine.death_pact_reserved()]
-	pact_panel.visible = engine.death_pact_pending
-	pact_skip.disabled = busy
-	if engine.death_pact_pending: mode = "DEATH_PACT"
+	var command: Dictionary = shown.get("hollow_command",{})
+	if not command.is_empty():
+		var title: String = {"SCATTER":"分散","ORDER_ATTACK":"进攻","ORDER_DEFEND":"防御"}[command.kind]
+		status.text += "\n无主指令 · " + title
 	var active_id: String = engine.active_undead()
 	if active_id != "":
 		var current: Dictionary = engine.unit(active_id)
@@ -313,19 +385,30 @@ func refresh():
 				detail.text = "%s\nHP %d/%d · 基础伤害%d\n%s · 自动行动\n独立AP %d/%d（每回合恢复）\n尸阵：尸体计入包围敌人的友方占位" % [u.name,u.hp,u.max_hp,d.damage,Rules.follower_prefix(u),u.ap,u.max_ap]
 			if u.get("faction", "") == "bandit":
 				detail.text = "%s\nHP %d/%d · AP %d/%d\n强盗 · 速度%d · 基础伤害%d\n恃众凌弱：攻击被包围目标，基础伤害+1，再计算倍率与次数。" % [u.name,u.hp,u.max_hp,u.ap,u.max_ap,u.speed,d.damage]
-			if u.get("death_pact",false): detail.text += "\n死契：死亡后立即复生为空洞（已预留名额）"
+			if u.has("morale"):
+				detail.text += "\n士气 %d/%d" % [u.morale,u.max_morale]
+				if u.get("morale_collapsed",false): detail.text += " · 崩溃"
+			if int(u.get("blessing",0)) > 0: detail.text += "\n冥祝：最大生命与基础伤害各+%d" % u.blessing
 			if u.type == "pale_lady": detail.text += "\n主角已死去的妻子"
 			if int(u.get("wounds",0)) > 0: detail.text += "\n创伤%d层：回合结束受伤后减半" % u.wounds
-			if u.get("soul_remnant",false): detail.text += "\n残魂：生命与基础伤害已减半，自动行动；再次死亡永久消亡"
 			if int(u.get("bruises",0)) > 0: detail.text += "\n挫伤（不可叠加）：基础伤害降至%d" % maxi(0,int(d.damage)-1)
 			for pair in [["braced","架镰中"],["protecting","护卫中"],["disarmed","缴械：无法攻击"],["stunned","眩晕：无法行动"]]:
 				if u[pair[0]]: detail.text += "\n" + pair[1]
 			add_action("移动 · 每格1点", "MOVE", not reachable.is_empty(), "没有可达空格／无法行动")
+			if d.has("command_costs"):
+				for option in [
+					["SCATTER","分散","无主单位拉开间距"],
+					["ORDER_ATTACK","进攻","攻击沿途可命中的敌人，目标格友军也会被打"],
+					["ORDER_DEFEND","防御","选目标格，优先绕开敌人"]
+				]:
+					var kind: String = option[0]
+					var cost: int = d.command_costs[kind]
+					add_action("%s · %dAP\n%s" % [option[1],cost,option[2]],kind,engine.can_command(u,kind),"需要 %d AP" % cost)
 			var normal_text: String = "%s · %d%s\n" % [d.normal_name,d.normal_cost,"AP"]
 			match d.normal:
 				"SWEEP": normal_text = "横扫 · 20AP\n周围8格各%d伤害，含友伤" % d.damage
-				"BRACE": normal_text = "架镰 · 10点\n先击八邻格敌人：1基础伤害\n点自身可空放；移动触发%d基础伤害\n移动解除" % d.damage
-				"DEATH_EMBRACE": normal_text += "7×7范围内一名存活友军（可选自己）\n恢复%d生命，至多恢复到生命上限" % d.damage
+				"BRACE": normal_text = "架镰 · 10点\n先击八邻格一名单位：1基础伤害\n点自身可空放；移动触发%d基础伤害\n移动解除" % d.damage
+				"BLESSING": normal_text += "9×9内一名友军（可选自己）\n最大生命与基础伤害各+%d，持续一轮" % d.damage
 				"SLASH", "SCRATCH": normal_text += "十字一格单体 · 基础伤害×1"
 				"LACERATE", "BITE": normal_text += "十字一格 · 基础伤害×1＋1创伤"
 				"CRUSH_ADVANCE": normal_text += "十字一格 · 基础伤害×1，击退后跟进\n击退受阻：仅目标眩晕，不跟进"
@@ -336,19 +419,7 @@ func refresh():
 				"HAMSTRING": normal_text = "断筋 · %d%s\n八方向直线5格 · %d基础伤害＋1创伤\n障碍阻挡；命中首个单位，含友伤" % [d.normal_cost,"AP",d.damage]
 				"SHOOT": normal_text = "速射 · %d%s\n八方向直线5格 · %d基础伤害\n障碍阻挡；命中首个单位，含友伤" % [d.normal_cost,"AP",d.damage]
 				_: normal_text = "护卫 · 5AP\n承受八邻格友军伤害\n移动解除"
-			var normal_available := has_kind(d.normal)
-			var normal_reason := "资源不足／无目标／当前状态不可用"
-			if d.normal == "DEATH_EMBRACE" and not normal_available and engine.can_act(u):
-				if u.disarmed:
-					normal_reason = "已缴械"
-				elif engine.resource(u) < int(d.normal_cost):
-					normal_reason = "需要 %d AP，剩余 %d AP" % [d.normal_cost,engine.resource(u)]
-				else:
-					normal_reason = "7×7范围内没有可治疗的友军"
-				normal_text += "\n" + normal_reason
-			add_action(normal_text, d.normal, normal_available, normal_reason)
-			if d.get("secondary","") == "WITHER":
-				add_action("%s · %dAP\n9×9范围内单个敌人 · 施加3层创伤" % [d.secondary_name,d.secondary_cost], d.secondary, has_kind(d.secondary), "资源不足／无目标／当前状态不可用")
+			add_action(normal_text,d.normal,has_kind(d.normal),"资源不足／无目标／当前状态不可用")
 			var special_text: String = "%s · %d点\n" % [d.special_name,d.special_cost]
 			match d.special:
 				"GNAW": special_text += "十字一格 · %d伤害，按实际扣血量恢复自身生命（不超过上限）" % d.damage
@@ -386,18 +457,15 @@ func select_action(kind: String):
 	if busy or flow.visible or not engine.player_turn(): return
 	if kind != "" and (selected_unit().get("autonomous",false) or selected != engine.active_undead()): return
 	mode = kind
-	if kind == "PROTECT": request_action({"actor":selected,"kind":kind})
+	if kind in ["PROTECT","SCATTER"]: request_action({"actor":selected,"kind":kind})
 	queue_redraw()
 
 func request_action(a: Dictionary):
 	if busy or flow.visible or route_window.visible or warning.visible or engine.winner != "": return
-	if a.get("kind") in ["DEATH_PACT","SKIP_DEATH_PACT"]:
-		if engine.validate(a): run_action(a)
-		return
 	if not engine.player_turn(): return
 	if a.has("actor") and engine.unit(a.actor).get("autonomous",false): return
 	if not engine.validate(a): return
-	if a.has("target") and a.kind != "DEATH_EMBRACE" and not skip_warning:
+	if a.has("target") and a.kind != "BLESSING" and not skip_warning:
 		var target: Dictionary = engine.unit(a.target)
 		if a.kind in ["SHOOT","WEAK_SHOT","STONE","HAMSTRING","SNIPE"]:
 			target = engine.shot_target(engine.unit(a.actor),Rules.cell(target.position))
@@ -450,13 +518,26 @@ func run_action(a: Dictionary):
 					if u.id == id: attack_cells.append(Rules.cell(u.position))
 		elif e.kind == "damage": hit_effect = e.target
 		elif e.kind == "protected": protected_effect = e.target
+		elif e.kind == "morale":
+			var speaker: Dictionary = engine.unit(e.target)
+			var title := "士气崩溃" if e.result == "collapse" else "坚韧 · 恢复士气"
+			var pool: Array = MORALE_LINES.get(speaker.type,{}).get(e.result,[])
+			if not pool.is_empty() and dialogue_rng.randf() < 0.2:
+				title += "\n" + pool[dialogue_rng.randi_range(0,pool.size()-1)]
+			last_morale_until = Time.get_ticks_msec()+DEATH_DIALOGUE_MS
+			morale_dialogue[e.target] = {"line":title,"until":last_morale_until}
+		elif e.kind == "death":
+			var line := pick_death_line(engine.unit(e.target),dialogue_rng)
+			if line != "":
+				last_death_until = Time.get_ticks_msec()+DEATH_DIALOGUE_MS
+				death_dialogue[e.target] = {"line":line,"until":last_death_until}
 		shown = e.state
 		refresh()
 		var duration := 0.0
 		if e.kind == "move": duration = 0.16
 		elif e.kind in ["attack", "damage", "protected"]: duration = 0.24
 		elif e.kind == "stance": duration = 0.15
-		elif e.kind == "revival": duration = 0.45
+		elif e.kind == "revival": duration = 0.3
 		if duration > 0:
 			progress = 0
 			var tween := create_tween()
@@ -468,6 +549,11 @@ func run_action(a: Dictionary):
 	motion_id = ""
 	attack_cells.clear()
 	shown = engine.observation()
+	if campaign_mode and engine.winner != "":
+		var remaining := maxi(last_death_until,last_morale_until)-Time.get_ticks_msec()
+		if remaining > 0:
+			queue_redraw()
+			await get_tree().create_timer(remaining/1000.0).timeout
 	busy = false
 	if engine.phase != before_phase: selected = ""
 	refresh()
@@ -483,9 +569,6 @@ func _process(delta: float):
 		var direction := Vector2(float(Input.is_physical_key_pressed(KEY_D))-float(Input.is_physical_key_pressed(KEY_A)),float(Input.is_physical_key_pressed(KEY_S))-float(Input.is_physical_key_pressed(KEY_W)))
 		offset -= direction * delta * 380
 		clamp_camera()
-	if engine.death_pact_pending:
-		queue_redraw()
-		return
 	if engine.player_turn() and engine.unit(engine.active_undead()).stunned and not busy and not warning.visible and not route_window.visible:
 		run_action({"actor":engine.active_undead(),"kind":"END_UNDEAD"})
 	elif engine.active_hollow() != "" and not busy and not warning.visible and not route_window.visible:
@@ -519,7 +602,6 @@ func _unhandled_input(event):
 		dragging = event.pressed
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
-		if engine.death_pact_pending: return
 		if event.keycode == KEY_ESCAPE: mode = ""
 		var index: int = event.keycode - KEY_1
 		if event.keycode >= KEY_KP_1 and event.keycode <= KEY_KP_9: index = event.keycode - KEY_KP_1
@@ -530,14 +612,10 @@ func _unhandled_input(event):
 	var p := Vector2i(((click - offset) / SIZE).floor())
 	if not engine.inside(p): return
 	var target: Dictionary = engine.occupant(p)
-	if engine.death_pact_pending:
-		if event.button_index == MOUSE_BUTTON_LEFT and not target.is_empty():
-			request_action({"kind":"DEATH_PACT","target":target.id})
-		return
 	if engine.player_turn() and selected != "" and not selected_unit().get("autonomous",false):
 		if event.button_index == MOUSE_BUTTON_LEFT and mode == "BRACE":
 			var a := {"actor":selected,"kind":"BRACE"}
-			if not target.is_empty() and target.team != selected_unit().team and not target.corpse:
+			if not target.is_empty() and target.id != selected and not target.corpse:
 				a.target = target.id
 			elif p != Rules.cell(selected_unit().position): return
 			request_action(a)
@@ -545,13 +623,13 @@ func _unhandled_input(event):
 		if (event.button_index == MOUSE_BUTTON_RIGHT and mode in ["", "MOVE"]) or (event.button_index == MOUSE_BUTTON_LEFT and mode == "MOVE"):
 			request_action({"actor":selected,"kind":"MOVE","cell":Rules.packed(p)})
 			return
-		if event.button_index == MOUSE_BUTTON_LEFT and mode == "SLAUGHTER":
+		if event.button_index == MOUSE_BUTTON_LEFT and mode in ["SLAUGHTER","ORDER_ATTACK","ORDER_DEFEND"]:
 			request_action({"actor":selected,"kind":mode,"cell":Rules.packed(p)})
 			return
 		if event.button_index == MOUSE_BUTTON_LEFT and mode == "SWEEP":
 			if Rules.adjacent8(Rules.cell(selected_unit().position),p): request_action({"actor":selected,"kind":"SWEEP"})
 			return
-		if event.button_index == MOUSE_BUTTON_LEFT and mode in ["CLEAVE","DISARM","BASH","CHOP","SHOOT","FRENZY","WEAK_SHOT","SLASH","SCRATCH","GNAW","THRUST","CARVE","STONE","HAMSTRING","SNIPE","CRUSH_ADVANCE","SMASH","LACERATE","BLOODLETTING","BITE","EXECUTION","DEATH_EMBRACE","WITHER"]:
+		if event.button_index == MOUSE_BUTTON_LEFT and mode in ["CLEAVE","DISARM","BASH","CHOP","SHOOT","FRENZY","WEAK_SHOT","SLASH","SCRATCH","GNAW","THRUST","CARVE","STONE","HAMSTRING","SNIPE","CRUSH_ADVANCE","SMASH","LACERATE","BLOODLETTING","BITE","EXECUTION","BLESSING"]:
 			if not target.is_empty(): request_action({"actor":selected,"kind":mode,"target":target.id})
 			return
 	if event.button_index == MOUSE_BUTTON_LEFT:
@@ -599,22 +677,23 @@ func _draw():
 			for p in cells: draw_rect(Rect2(screen(p),Vector2.ONE*SIZE),Color(1,0.1,0.2,0.15))
 			outline(cells,RED,2.5)
 		if u.protecting: outline(around(Rules.cell(u.position),true),Color(0.95,0.98,1),3.0)
-	if not busy and engine.death_pact_pending:
-		for id in engine.death_pact_targets():
-			var p := Rules.cell(engine.unit(id).position)
-			draw_rect(Rect2(screen(p),Vector2.ONE*SIZE),Color("bc8aee"),false,3)
-			if p == hover: draw_rect(Rect2(screen(p),Vector2.ONE*SIZE),Color(0.7,0.4,0.95,0.3))
+	var command: Dictionary = shown.get("hollow_command",{})
+	if command.has("cell"):
+		var marker := Rect2(screen(Rules.cell(command.cell))+Vector2(5,5),Vector2.ONE*(SIZE-10))
+		draw_rect(marker,RED if command.kind == "ORDER_ATTACK" else BLUE,false,4.0)
 	if not busy and selected != "" and engine.winner == "":
 		if mode in ["", "MOVE"]:
 			outline(reachable.keys(),BLUE)
 			if reachable.has(hover): draw_rect(Rect2(screen(hover),Vector2.ONE*SIZE),Color(0.2,0.6,1,0.4))
-		elif mode in ["SLAUGHTER", "SWEEP", "CLEAVE", "DISARM", "BASH", "BRACE", "CHOP", "SHOOT", "FRENZY", "WEAK_SHOT", "SLASH", "SCRATCH", "GNAW", "THRUST", "CARVE", "STONE","HAMSTRING","SNIPE","CRUSH_ADVANCE","SMASH","LACERATE","BLOODLETTING","BITE","EXECUTION","DEATH_EMBRACE","WITHER"]:
+		elif mode in ["ORDER_ATTACK","ORDER_DEFEND"] and engine.inside(hover):
+			draw_rect(Rect2(screen(hover),Vector2.ONE*SIZE),Color(RED if mode == "ORDER_ATTACK" else BLUE,0.45))
+		elif mode in ["SLAUGHTER", "SWEEP", "CLEAVE", "DISARM", "BASH", "BRACE", "CHOP", "SHOOT", "FRENZY", "WEAK_SHOT", "SLASH", "SCRATCH", "GNAW", "THRUST", "CARVE", "STONE","HAMSTRING","SNIPE","CRUSH_ADVANCE","SMASH","LACERATE","BLOODLETTING","BITE","EXECUTION","BLESSING"]:
 			var range_cells: Array = []
 			for y in engine.height:
 				for x in engine.width:
 					var p := Vector2i(x,y)
 					if engine.attack_range(selected_unit(),p,mode == engine.definitions[selected_unit().type].special,mode): range_cells.append(p)
-			var range_color := BLUE if mode == "DEATH_EMBRACE" else RED
+			var range_color := BLUE if mode == "BLESSING" else RED
 			outline(range_cells,range_color)
 			if hover in range_cells:
 				var preview: Array = range_cells if mode == "SWEEP" else [hover]
@@ -631,52 +710,91 @@ func _draw():
 		center.y -= 8
 		if u.id == actor_effect: center.y -= sin(progress*PI*2)*7*WORLD_SCALE
 		if u.id == hit_effect: center.x += sin(progress*PI*6)*4*WORLD_SCALE
+		var collapsed: bool = u.get("morale_collapsed",false)
 		var color := Color(0.49,0.88,0.85) if u.team == "undead" else Color(0.95,0.75,0.39)
-		if u.get("soul_remnant",false): color = Color("cbd0d5")
 		if u.corpse: color = Color(0.6,0.63,0.65)
+		if collapsed: color = Color("f3f1e9")
 		if u.id == hit_effect: color = RED
 		if u.id == protected_effect: color = Color.WHITE
 		# 柔和的多层径向光晕，随事件快照更新，不再使用特性描边。
-		if trait_glows.has(u.id):
+		if not collapsed and trait_glows.has(u.id):
 			var glow: Color = trait_glows[u.id]
 			var unity := glow.g > glow.r
 			var pulse := 0.85 + 0.15 * sin(elapsed * 3.0)
 			for layer in range(12):
 				var radius := (40.0 if unity else 35.0) - layer * (1.5 if unity else 1.15)
 				draw_circle(center,radius*WORLD_SCALE,Color(glow.r,glow.g,glow.b,(0.065 if unity else 0.025)*pulse))
-		draw_circle(center,33,Color("43494f") if u.get("soul_remnant",false) and not u.corpse else Color(0.04,0.075,0.09))
-		if trait_glows.has(u.id):
+		draw_circle(center,33,Color("d8dbd5") if collapsed else Color(0.04,0.075,0.09))
+		if not collapsed and trait_glows.has(u.id):
 			var glow: Color = trait_glows[u.id]
 			draw_circle(center,31.5,Color(glow.r,glow.g,glow.b,0.22 if glow.g > glow.r else 0.12))
 		draw_arc(center,33,0,TAU,48,color,2.1,true)
 		if u.id == selected: draw_arc(center,36,0,TAU,48,Color(0.8,0.93,1.0),3.0,true)
-		var name_text: String = "尸体" if u.corpse else ("禁卫" if u.type == "revenant" else str(u.name).replace("缚灵－", "").replace("空洞－", "").replace("残魂－", ""))
+		var name_text: String = "尸体" if u.corpse else ("禁卫" if u.type == "revenant" else str(u.name).replace("缚灵－", "").replace("无主－", "").replace("复生－", ""))
 		var name_size := 21
 		while name_size > 12 and font.get_string_size(name_text,HORIZONTAL_ALIGNMENT_LEFT,-1,name_size).x > 70: name_size -= 1
 		if u.team == "undead" and not u.corpse:
 			var role_text := Rules.follower_prefix(u)
-			var role_color := Color("e0e2e4") if role_text == "残魂" else Color("9cb9b5")
+			var role_color := Color("9cb9b5")
 			draw_string(font,center+Vector2(-font.get_string_size(role_text,HORIZONTAL_ALIGNMENT_LEFT,-1,11).x/2,-21),role_text,HORIZONTAL_ALIGNMENT_LEFT,-1,11,role_color)
 			if role_text == "缚灵":
 				draw_circle(center+Vector2(25,-24),6.5,Color("182329"))
 				draw_circle(center+Vector2(25,-24),4.5,Color("ff4e57"))
 		var width_text := font.get_string_size(name_text,HORIZONTAL_ALIGNMENT_LEFT,-1,name_size).x
-		draw_string(font,center+Vector2(-width_text/2,0),name_text,HORIZONTAL_ALIGNMENT_LEFT,-1,name_size,color)
+		var ink := Color("252a2b") if collapsed else color
+		draw_string(font,center+Vector2(-width_text/2,0),name_text,HORIZONTAL_ALIGNMENT_LEFT,-1,name_size,ink)
 		var hp_text := "%d/%d" % [u.hp,u.max_hp]
-		draw_string(font,center+Vector2(-font.get_string_size(hp_text,HORIZONTAL_ALIGNMENT_LEFT,-1,19).x/2,18),hp_text,HORIZONTAL_ALIGNMENT_LEFT,-1,19,Color.WHITE if not u.corpse else color)
+		draw_string(font,center+Vector2(-font.get_string_size(hp_text,HORIZONTAL_ALIGNMENT_LEFT,-1,19).x/2,18),hp_text,HORIZONTAL_ALIGNMENT_LEFT,-1,19,ink if collapsed or u.corpse else Color.WHITE)
 		if not u.corpse:
-			if u.get("death_pact",false):
-				draw_circle(center+Vector2(-25,-24),7,Color("302039"))
-				draw_string(font,center+Vector2(-30,-19),"契",HORIZONTAL_ALIGNMENT_LEFT,-1,13,Color("ddadff"))
 			if u.braced or u.protecting:
 				var tag := "架镰" if u.braced else "护卫"
 				draw_string(font,center+Vector2(-18,-35),tag,HORIZONTAL_ALIGNMENT_LEFT,-1,18,Color.WHITE)
 			draw_status_icons(u,center+Vector2(0,31))
+	if elapsed < opening_until or Time.get_ticks_msec() < maxi(last_death_until,last_morale_until): draw_battle_dialogue(font)
 	if not busy and mode in ["", "MOVE"] and reachable.has(hover):
 		var text := "%d%s" % [reachable[hover].size(), "AP"]
 		var cursor := get_global_mouse_position()+Vector2(16,-20)
 		draw_rect(Rect2(cursor-Vector2(5,19),Vector2(110,28)),Color(0.02,0.04,0.06,0.95))
 		draw_string(font,cursor,text,HORIZONTAL_ALIGNMENT_LEFT,-1,17,Color.WHITE)
+
+func draw_battle_dialogue(font: Font):
+	const FONT_SIZE := 18
+	var viewport := get_viewport_rect()
+	var painted: Array[Rect2] = []
+	var now := Time.get_ticks_msec()
+	for u in shown.units:
+		var line := ""
+		var opacity := 0.0
+		var speech: Dictionary = death_dialogue.get(u.id,{}) if not u.alive else {}
+		if speech.is_empty(): speech = morale_dialogue.get(u.id,{})
+		if not speech.is_empty() and now < int(speech.until):
+			line = speech.line
+			opacity = clampf((int(speech.until)-now)/400.0,0.0,1.0)
+		elif u.alive and elapsed < opening_until and shown.winner == "" and opening_dialogue.has(u.id):
+			line = opening_dialogue[u.id]
+			opacity = clampf((opening_until-elapsed)*2.5,0.0,1.0)
+		else:
+			continue
+		var anchor := screen(Rules.cell(u.position)) + Vector2(SIZE/2,0)
+		if u.id == motion_id: anchor = offset + motion_from.lerp(motion_to,progress)*SIZE + Vector2(SIZE/2,0)
+		if not viewport.grow(24).has_point(anchor): continue
+		var rows := line.split("\n")
+		var width := 0.0
+		for row in rows:
+			width = maxf(width,font.get_string_size(row,HORIZONTAL_ALIGNMENT_LEFT,-1,FONT_SIZE).x+24.0)
+		var height := 14.0+22.0*rows.size()
+		var box := Rect2(clampf(anchor.x-width/2,12.0,maxf(12.0,viewport.end.x-width-12.0)),maxf(8.0,anchor.y-height-12.0),width,height)
+		for other in painted:
+			if box.grow(3).intersects(other): box.position.y = other.position.y-box.size.y-6.0
+		if box.position.y < 8.0: box.position.y = anchor.y+16.0
+		painted.append(box)
+		var ink := Color("a5d5cb") if u.team == "undead" else Color("dbc295")
+		var tail_x := clampf(anchor.x,box.position.x+8.0,box.end.x-8.0)
+		draw_line(Vector2(tail_x,clampf(anchor.y,box.position.y,box.end.y)),anchor,Color(ink,opacity),1.5,true)
+		draw_rect(box,Color(0.048,0.085,0.09,0.96*opacity))
+		draw_rect(box,Color(ink,opacity),false,1.0)
+		for i in rows.size():
+			draw_string(font,box.position+Vector2(12,24+i*22),rows[i],HORIZONTAL_ALIGNMENT_LEFT,-1,FONT_SIZE,Color(0.96,0.97,0.94,opacity))
 
 static func negative_statuses(u: Dictionary) -> Array:
 	if not u.get("alive",false) or u.get("corpse",false): return []
@@ -733,7 +851,7 @@ func show_main_menu():
 	if busy: return
 	flow.reset("EXILED NECROMANCER / 流放死亡法师", "她已死去，却仍与你同行。", "率领亡灵穿过荒野，让倒下的敌人成为新的随从。")
 	var columns = flow.row()
-	var route = flow.card("路线一 · 荒野", "10个节点，按阶段随机遭遇。\n由苍白夫人与3名空洞僵尸出发；敌方尸体有机会复生，战后补齐随从，再继续前进。",columns)
+	var route = flow.card("路线一 · 荒野", "10个节点，按阶段随机遭遇。\n由苍白夫人与3名无主僵尸出发。",columns)
 	flow.button("start","开始游戏",start_campaign,route)
 	if campaign != null:
 		flow.button("continue","继续路线一",resume_campaign,route)
@@ -762,10 +880,13 @@ func show_tests():
 	var columns = flow.row()
 	var first = flow.card("荒野遭遇", "缚灵亡骸禁卫\n对阵2钩镰兵、1盾兵",columns)
 	flow.button("test1","开始测试一",func(): start_test(1),first)
-	var second = flow.card("强盗伏击", "缚灵亡骸禁卫、空洞钩镰兵\n对阵2劫掠者、2伏击者",columns)
+	var second = flow.card("强盗伏击", "缚灵亡骸禁卫、无主钩镰兵\n对阵2劫掠者、2伏击者",columns)
 	flow.button("test2","开始测试二",func(): start_test(2),second)
-	var third = flow.card("屠夫与恶犬", "缚灵苍白骑士、缚灵僵尸、3空洞拾荒者\n对阵2屠夫、4恶犬\n敌方尸体自动复生上限：2名",columns)
+	var more_tests = flow.row()
+	var third = flow.card("屠夫与恶犬", "缚灵苍白骑士、缚灵僵尸、3无主拾荒者\n对阵2屠夫、4恶犬",more_tests)
 	flow.button("test3","开始测试三",func(): start_test(3),third)
+	var fourth = flow.card("流民与拾荒者", "缚灵苍白夫人、8无主僵尸\n对阵4流民、4拾荒者",more_tests)
+	flow.button("test4","开始测试四",func(): start_test(4),fourth)
 	flow.button("back","返回主菜单",show_main_menu)
 
 func start_test(destination: int):
@@ -774,12 +895,8 @@ func start_test(destination: int):
 	restart()
 
 func show_rewards():
-	flow.reset("路线一 / 战斗胜利", "随从归队", "敌方尸体每个亡灵回合有30%概率复生为空洞；战后不足名额已用空洞僵尸补齐。")
+	flow.reset("路线一 / 战斗胜利", "战斗结算", "存活的随从可以继续作战。")
 	flow.route_progress(campaign.completed,campaign.stage)
-	flow.label("本关名额 %d · 战后补充僵尸 %d" % [campaign.battle.revival_limit,campaign.zombies_added],20)
-	for member in campaign.battle_recruits:
-		var d: Dictionary = campaign.member_definition(member)
-		flow.card(follower_label(member),"最大生命%d · 基础伤害%d · %dAP\n自动行动。首次阵亡化为半生命、半伤害的残魂归队，不留下尸体。" % [member.max_hp,d.damage,d.ap])
 	flow.button("confirm_rewards","继续",func():
 		if campaign.confirm_rewards(): show_camp())
 
@@ -794,7 +911,7 @@ func show_cemetery():
 	for kind in ["bind","damage"]:
 		var used: bool = campaign.ritual_used(kind)
 		var title := "收编" if kind == "bind" else "升级伤害"
-		var description := "献祭一名随从，从剩余空洞随从中随机抽取至多3名，选择1名收编为缚灵。" if kind == "bind" else "献祭一名随从，从剩余空洞或缚灵随从中随机抽取至多3名，选择1名永久基础伤害+1。"
+		var description := "献祭一名随从，从剩余无主随从中随机抽取至多3名，选择1名收编为缚灵。" if kind == "bind" else "献祭一名随从，从剩余无主或缚灵随从中随机抽取至多3名，选择1名永久基础伤害+1。"
 		var card = flow.card(title + (" · 已使用" if used else " · 剩余1次"),description,columns)
 		var available: bool = campaign.roster.any(func(m): return campaign.can_sacrifice(kind,m.id))
 		flow.button("ritual_"+kind,"选择献祭随从",show_sacrifice.bind(kind),card,not available)
@@ -832,13 +949,13 @@ func show_ritual_offers():
 	flow.button("main","返回主菜单",show_main_menu)
 
 func show_camp():
-	flow.reset("路线一 / 战后营地", "整顿队伍", "下一关开始时，存活单位回满生命；首次阵亡者化为残魂：生命上限和基础伤害减半，自动行动；再次阵亡会永久消亡。")
+	flow.reset("路线一 / 战后营地", "整顿队伍", "下一关开始时，存活单位回满生命。")
 	flow.route_progress(campaign.completed,campaign.stage+1 if campaign.stage < Campaign.LAST_STAGE else 0)
 	var columns = flow.row()
-	var team = flow.card("队伍 · %d名随从" % campaign.roster.size(), "仅第3、6、9节点墓地可以收编空洞。\n此处可查看队伍和单位详情。",columns)
+	var team = flow.card("队伍 · %d名随从" % campaign.roster.size(), "仅第3、6、9节点墓地可以收编无主。\n此处可查看队伍和单位详情。",columns)
 	flow.button("manage","管理队伍",show_team,team)
 	var next_text := "路线一的10个节点已完成。"
-	if campaign.stage < Campaign.LAST_STAGE: next_text = "第%d节点\n进入时从对应阶段的配置池随机抽取敌人与本关复生名额。" % (campaign.stage+1)
+	if campaign.stage < Campaign.LAST_STAGE: next_text = "第%d节点\n进入时从对应阶段的配置池随机抽取敌人。" % (campaign.stage+1)
 	if campaign.stage+1 in Campaign.CEMETERY_STAGES: next_text = "第%d节点 · 墓地\n在这里可献祭随从进行收编或升级伤害，无需战斗。" % (campaign.stage+1)
 	var next = flow.card("下一段旅程" if campaign.stage < Campaign.LAST_STAGE else "当前路线内容已完成",next_text,columns)
 	if campaign.stage < Campaign.LAST_STAGE: flow.button("advance","前往墓地" if campaign.stage+1 in Campaign.CEMETERY_STAGES else "前往第%d节点" % (campaign.stage+1),advance_campaign,next)
@@ -852,16 +969,15 @@ func advance_campaign():
 		install_battle(next)
 
 func follower_label(member: Dictionary) -> String:
-	var label: String = Rules.follower_name(member,str(campaign.definitions[member.type].name))
-	if int(member.hp) <= 0: label += "（下场归队）"
-	return label
+	return Rules.follower_name(member,str(campaign.definitions[member.type].name))
+
 
 func show_team(id: String = ""):
 	if campaign == null or not campaign_mode:
 		flow.reset("测试关卡", "队伍管理仅用于路线一", "测试战斗不生成永久队伍。")
 		flow.button("back","返回战斗",func(): flow.hide())
 		return
-	flow.reset("路线一 / 队伍管理", "亡者名册", "选择左侧兵牌查看详情。仅第3、6、9节点墓地可收编；空洞和残魂不受玩家控制。")
+	flow.reset("路线一 / 队伍管理", "亡者名册", "选择左侧兵牌查看详情。仅第3、6、9节点墓地可收编；无主不受玩家控制。")
 	var members: Array = campaign.roster
 	if campaign.state == "battle":
 		members = campaign.battle.units.filter(func(u): return u.alive and not u.corpse and u.team == "undead")
@@ -875,7 +991,7 @@ func show_team(id: String = ""):
 		if chosen.is_empty() or member.id == id: chosen = member
 		var d: Dictionary = campaign.definitions[member.type]
 		var member_id: String = member.id
-		var unit_button = flow.button("unit_"+member_id,"%s\n%d/%d HP · %s" % [follower_label(member),member.hp,member.max_hp,"自动" if member.get("soul_remnant",false) or member.type.begins_with("hollow_") else "可控"],func(): show_team(member_id),grid)
+		var unit_button = flow.button("unit_"+member_id,"%s\n%d/%d HP · %s" % [follower_label(member),member.hp,member.max_hp,"自动" if member.type.begins_with("hollow_") or member.has("revived_damage") else "可控"],func(): show_team(member_id),grid)
 		if member_id == id or (id == "" and member_id == members[0].id):
 			unit_button.add_theme_color_override("font_color",Color("e9d7a4"))
 			var selected_style := StyleBoxFlat.new()
@@ -885,13 +1001,12 @@ func show_team(id: String = ""):
 			unit_button.add_theme_stylebox_override("normal",selected_style)
 	if not chosen.is_empty():
 		var d: Dictionary = campaign.member_definition(chosen)
-		var remnant: bool = chosen.get("soul_remnant",false)
-		var hollow: bool = chosen.type.begins_with("hollow_") and not remnant
-		var info = flow.card(follower_label(chosen),"生命 %d/%d\n基础伤害 %d\n%s\n普通动作：%s · %d%s" % [chosen.hp,chosen.max_hp,d.damage,"%s：自动行动，独立%dAP" % [Rules.follower_prefix(chosen),d.ap] if hollow or remnant else "缚灵：玩家操控，独立%dAP" % d.ap,d.normal_name,d.normal_cost,"AP"],columns)
-		if chosen.get("revived_follower",false): flow.label("复生随从 · 阵亡不留下尸体。",16,Color("9faeae"),info)
-		if chosen.get("soul_remnant",false): flow.label("残魂 · 自动行动，生命上限和基础伤害已减半；再次死亡永久消亡。",16,Color("dca990"),info)
-		if hollow: flow.label("空洞 · 不可操控。收编需在墓地使用献祭仪式，随机抽选候选。",16,Color("dca990"),info)
-		elif not remnant: flow.label("已缚灵 · 可操控",18,Color("8ccdb0"),info)
+		var revived: bool = chosen.has("revived_damage")
+		var hollow: bool = chosen.type.begins_with("hollow_") and not revived
+		var info = flow.card(follower_label(chosen),"生命 %d/%d\n基础伤害 %d\n%s\n普通动作：%s · %d%s" % [chosen.hp,chosen.max_hp,d.damage,"%s：自动行动，独立%dAP" % [Rules.follower_prefix(chosen),d.ap] if hollow or revived else "缚灵：玩家操控，独立%dAP" % d.ap,d.normal_name,d.normal_cost,"AP"],columns)
+		if revived: flow.label("复生 · 自动行动，阵亡不留下尸体。",16,Color("dca990"),info)
+		elif hollow: flow.label("无主 · 不可操控。收编需在墓地使用献祭仪式，随机抽选候选。",16,Color("dca990"),info)
+		else: flow.label("已缚灵 · 可操控",18,Color("8ccdb0"),info)
 	flow.button("back","返回墓地" if campaign.state == "cemetery" else ("返回营地" if campaign.state == "camp" else "返回战斗"),func():
 		if campaign.state == "cemetery": show_cemetery()
 		elif campaign.state == "camp": show_camp()

@@ -1,55 +1,99 @@
 extends SceneTree
 
 const Campaign = preload("res://scripts/Campaign.gd")
+const Rules = preload("res://scripts/Rules.gd")
+const Hollow = preload("res://scripts/HollowPolicy.gd")
+const Planner = preload("res://scripts/TacticalPlanner.gd")
 
 func _initialize():
 	var campaign = Campaign.new()
 	var battle = campaign.start_new(42)
-	assert(campaign.roster.size() == 4)
-	assert(battle.undead_order.front() == "pale_lady")
+	assert(campaign.roster.size() == 4 and battle.undead_order[0] == "pale_lady")
 	var lady: Dictionary = battle.unit("pale_lady")
-	assert(lady.hp == 10 and lady.ap == 6 and lady.speed == 5 and not lady.autonomous)
-	assert(battle.unit_definition(lady).damage == 5 and lady.position[0] == 2)
+	assert(lady.hp == 20 and lady.ap == 6 and lady.speed == 5 and lady.position[0] == 3)
 	for i in 3:
 		var zombie: Dictionary = battle.unit("zombie_%d" % i)
-		assert(zombie.type == "hollow_zombie" and zombie.autonomous and zombie.position[0] == 5)
-	battle.execute({"kind":"SKIP_DEATH_PACT"})
-	lady.position = [5,5]
-	var enemy: Dictionary = battle.unit(battle.human_order[0])
-	enemy.position = [6,5]
+	lady.position = [2,2]
 	var ally: Dictionary = battle.unit("zombie_0")
-	ally.position = [9,8]
-	ally.hp = 1
-	battle.obstacles = [[6,6]]
-	var embrace := {"actor":lady.id,"kind":"DEATH_EMBRACE","target":ally.id}
-	assert(not battle.validate(embrace))
-	assert(not battle.validate({"actor":lady.id,"kind":"DEATH_EMBRACE","target":enemy.id}))
-	ally.position = [8,8]
-	assert(battle.validate(embrace))
-	battle.execute(embrace)
-	assert(ally.hp == ally.max_hp and lady.ap == 2)
-	assert(not battle.validate(embrace))
-	lady.ap = 6
-	lady.hp = 2
-	var self_heal := {"actor":lady.id,"kind":"DEATH_EMBRACE","target":lady.id}
-	assert(battle.validate(self_heal))
-	battle.execute(self_heal)
-	assert(lady.hp == 7 and lady.ap == 2)
-	var hp: int = enemy.hp
-	lady.ap = 6
-	var wither := {"actor":lady.id,"kind":"WITHER","target":enemy.id}
-	enemy.position = [10,9]
-	assert(not battle.validate(wither))
-	enemy.position = [9,9]
-	assert(not battle.surrounded(lady,enemy))
-	assert(battle.special_targets(lady.id).is_empty())
-	assert(battle.validate(wither))
-	battle.execute(wither)
-	assert(enemy.wounds == 3 and enemy.hp == hp and lady.ap == 2)
-	battle.execute({"kind":"END_UNDEAD","actor":lady.id})
-	while battle.phase == "undead":
-		battle.execute({"kind":"END_AUTO","actor":battle.active_hollow()})
-	battle.execute({"kind":"END_UNIT","actor":enemy.id})
-	assert(enemy.hp == maxi(0,hp-3))
-	print("Pale Lady: opening roster, square ranges, AP, healing cap, and ordinary Wither passed")
+	ally.position = [7,6]
+	ally.hp = 2
+	var blessing := {"actor":lady.id,"kind":"BLESSING","target":ally.id}
+	assert(not battle.validate(blessing))
+	assert(not battle.validate({"actor":lady.id,"kind":"BLESSING","target":battle.human_order[0]}))
+	ally.position = [6,6]
+	assert(battle.validate(blessing))
+	battle.execute(blessing)
+	assert(lady.ap == 1 and ally.hp == 7 and ally.max_hp == 15)
+	assert(battle.unit_definition(ally).damage == 9)
+	var copy = Planner.restore(battle.observation())
+	assert(copy.unit_definition(copy.unit(ally.id)).damage == 9)
+	battle.execute({"kind":"END_ALL"})
+	while battle.phase == "human":
+		battle.execute({"actor":battle.human_order[battle.human_index],"kind":"END_UNIT"})
+	assert(ally.hp == 7 and ally.max_hp == 10 and battle.unit_definition(ally).damage == 4)
+	battle.execute(blessing)
+	battle.die(ally)
+	assert(not ally.alive and ally.max_hp == 10 and battle.unit(ally.id+"_corpse").alive)
+	test_commands()
+	print("Pale Lady: roster, blessing, command costs, attack route, defensive detour, and scatter passed")
 	quit()
+
+func test_commands():
+	var entries := [
+		{"id":"lady","name":"lady","type":"pale_lady","team":"undead","position":[0,0]},
+		{"id":"zombie","name":"zombie","type":"hollow_zombie","team":"undead","position":[1,1],"autonomous":true},
+		{"id":"peer","name":"peer","type":"hollow_zombie","team":"undead","position":[0,1],"autonomous":true},
+		{"id":"enemy","name":"enemy","type":"scavenger","team":"human","position":[2,1]}
+	]
+	var waiting = Rules.new(42,true,1,{"width":8,"height":5,"units":entries,"obstacles":[]})
+	waiting.execute({"actor":"lady","kind":"END_UNDEAD"})
+	waiting.execute({"actor":"peer","kind":"END_AUTO"})
+	assert(waiting.active_hollow() == "zombie")
+	assert(Hollow.choose_action(waiting) == {"actor":"zombie","kind":"END_AUTO"})
+	waiting.die(waiting.unit("lady"))
+	assert(Hollow.choose_action(waiting) == {"actor":"zombie","kind":"SCRATCH","target":"enemy"})
+	for kind in ["ORDER_ATTACK","ORDER_DEFEND","SCATTER"]:
+		var e = Rules.new(42,true,1,{"width":8,"height":5,"units":entries,"obstacles":[]})
+		var command := {"actor":"lady","kind":kind}
+		if kind != "SCATTER":
+			command.cell = [8,1]
+			assert(not e.validate(command))
+			command.cell = [7,1]
+		var cost := 3 if kind == "ORDER_DEFEND" else 1
+		e.unit("lady").ap = cost-1
+		assert(not e.validate(command))
+		e.unit("lady").ap = cost
+		assert(e.validate(command))
+		e.execute(command)
+		assert(e.unit("lady").ap == 0 and Planner.restore(e.observation()).hollow_command == command)
+		e.execute({"actor":"lady","kind":"END_UNDEAD"})
+		e.execute({"actor":"peer","kind":"END_AUTO"})
+		assert(e.active_hollow() == "zombie")
+		var action := Hollow.choose_action(e)
+		assert(e.validate(action))
+		match kind:
+			"ORDER_ATTACK":
+				assert(action.kind == "SCRATCH" and action.target == "enemy")
+				e.unit("enemy").position = [1,2]
+				assert(Hollow.choose_action(e) == {"actor":"zombie","kind":"SCRATCH","target":"enemy"},"attack engages an enemy off the route")
+				e.unit("enemy").position = [2,1]
+				e.hollow_command.cell = [0,1]
+				action = Hollow.choose_action(e)
+				assert(action.kind == "SCRATCH" and action.target == "peer")
+				var hp: int = e.unit("peer").hp
+				e.execute(action)
+				assert(e.unit("peer").hp == hp-4)
+				e.unit("zombie").ap = 6
+			"ORDER_DEFEND":
+				assert(action.kind == "MOVE" and action.cell[1] != 1)
+				e.unit("enemy").position = [1,2]
+				assert(Hollow.choose_action(e) == {"actor":"zombie","kind":"MOVE","cell":[2,1]},"defense passes an enemy off the route")
+				e.unit("enemy").position = [2,1]
+				e.obstacles = [[1,0],[1,2]]
+				action = Hollow.choose_action(e)
+				assert(action.kind == "SCRATCH" and action.target == "enemy")
+			"SCATTER":
+				assert(action.kind == "MOVE" and action.cell[1] != 1)
+		e.die(e.unit("lady"))
+		assert(e.hollow_command.is_empty())
+		assert(Hollow.choose_action(e) == {"actor":"zombie","kind":"SCRATCH","target":"enemy"})

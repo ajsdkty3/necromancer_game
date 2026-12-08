@@ -72,11 +72,11 @@
     "ranged_range": 5
   },
   "hollow_hook": {
-    "hp": 10,
+    "hp": 20,
     "ap": 10,
     "speed": 5,
-    "damage": 2,
-    "role": "空洞仆役（自动行动）",
+    "damage": 3,
+    "role": "无主仆役（自动行动）",
     "normal": "BRACE",
     "normal_name": "架镰",
     "normal_cost": 10,
@@ -84,20 +84,18 @@
     "special": "DISARM",
     "special_name": "缴械",
     "special_cost": 5,
-    "name": "空洞－钩镰兵"
+    "name": "无主－钩镰兵"
   },
   "pale_lady": {
     "name": "缚灵－苍白夫人",
-    "hp": 10,
+    "hp": 20,
     "ap": 6,
     "speed": 5,
     "damage": 5,
-    "normal": "DEATH_EMBRACE",
-    "normal_name": "死拥",
-    "normal_cost": 4,
-    "secondary": "WITHER",
-    "secondary_name": "凋零",
-    "secondary_cost": 4,
+    "normal": "BLESSING",
+    "normal_name": "冥祝",
+    "normal_cost": 5,
+    "command_costs": {"SCATTER": 1, "ORDER_ATTACK": 1, "ORDER_DEFEND": 3},
     "special": "",
     "special_name": "",
     "special_cost": 0,
@@ -147,18 +145,18 @@
     "ranged_range": 3
   },
   "hollow_scavenger": {
-    "name": "空洞－拾荒者",
-    "hp": 5,
+    "name": "无主－拾荒者",
+    "hp": 10,
     "ap": 6,
     "speed": 4,
-    "damage": 1,
+    "damage": 2,
     "normal": "CARVE",
     "normal_name": "割肉",
     "normal_cost": 3,
     "special": "",
     "special_name": "",
     "special_cost": 0,
-    "role": "空洞仆役（自动行动）"
+    "role": "无主仆役（自动行动）"
   },
   "bound_scavenger": {
     "name": "缚灵－拾荒者",
@@ -175,18 +173,18 @@
     "role": "缚灵仆役"
   },
   "hollow_vagrant": {
-    "name": "空洞－流民",
-    "hp": 5,
+    "name": "无主－流民",
+    "hp": 10,
     "ap": 6,
     "speed": 3,
-    "damage": 1,
+    "damage": 2,
     "normal": "STONE",
     "normal_name": "飞石",
     "normal_cost": 4,
     "special": "",
     "special_name": "",
     "special_cost": 0,
-    "role": "空洞仆役（自动行动）",
+    "role": "无主仆役（自动行动）",
     "ranged_range": 3
   },
   "bound_vagrant": {
@@ -205,32 +203,32 @@
     "ranged_range": 3
   },
   "hollow_raider": {
-    "hp": 10,
+    "hp": 20,
     "ap": 6,
     "speed": 7,
-    "damage": 1,
-    "role": "空洞仆役（自动行动）",
+    "damage": 2,
+    "role": "无主仆役（自动行动）",
     "normal": "CHOP",
     "normal_name": "双劈",
     "normal_cost": 4,
     "special": "FRENZY",
     "special_name": "狂乱劈砍",
     "special_cost": 4,
-    "name": "空洞－劫掠者"
+    "name": "无主－劫掠者"
   },
   "hollow_ambusher": {
-    "hp": 5,
+    "hp": 10,
     "ap": 6,
     "speed": 8,
-    "damage": 1,
-    "role": "空洞仆役（自动行动）",
+    "damage": 2,
+    "role": "无主仆役（自动行动）",
     "normal": "SHOOT",
     "normal_name": "速射",
     "normal_cost": 5,
     "special": "WEAK_SHOT",
     "special_name": "弱点射击",
     "special_cost": 5,
-    "name": "空洞－伏击者",
+    "name": "无主－伏击者",
     "ranged_range": 5
   },
   "bound_ambusher": {
@@ -334,12 +332,12 @@
     "special_cost": 6
   },
   "hollow_brute": {
-    "name": "空洞－蛮汉",
-    "hp": 15,
+    "name": "无主－蛮汉",
+    "hp": 30,
     "ap": 6,
     "speed": 3,
-    "damage": 3,
-    "role": "空洞仆役（自动行动）",
+    "damage": 5,
+    "role": "无主仆役（自动行动）",
     "normal": "CRUSH_ADVANCE",
     "normal_name": "碾进",
     "normal_cost": 6,
@@ -362,12 +360,12 @@
     "special_cost": 6
   },
   "hollow_butcher": {
-    "name": "空洞－屠夫",
-    "hp": 10,
+    "name": "无主－屠夫",
+    "hp": 20,
     "ap": 6,
     "speed": 4,
-    "damage": 2,
-    "role": "空洞仆役（自动行动）",
+    "damage": 3,
+    "role": "无主仆役（自动行动）",
     "normal": "LACERATE",
     "normal_name": "割裂",
     "normal_cost": 5,
@@ -390,12 +388,12 @@
     "special_cost": 5
   },
   "hollow_dog": {
-    "name": "空洞－恶犬",
-    "hp": 5,
+    "name": "无主－恶犬",
+    "hp": 10,
     "ap": 9,
     "speed": 10,
     "damage": 1,
-    "role": "空洞仆役（自动行动）",
+    "role": "无主仆役（自动行动）",
     "normal": "BITE",
     "normal_name": "撕咬",
     "normal_cost": 3,
@@ -418,12 +416,12 @@
     "special_cost": 0
   },
   "hollow_executioner": {
-    "name": "空洞－刽子手",
-    "hp": 15,
+    "name": "无主－刽子手",
+    "hp": 30,
     "ap": 6,
     "speed": 3,
-    "damage": 1,
-    "role": "空洞仆役（自动行动）",
+    "damage": 2,
+    "role": "无主仆役（自动行动）",
     "normal": "SLAUGHTER",
     "normal_name": "屠戮",
     "normal_cost": 6,
@@ -446,12 +444,12 @@
     "special_cost": 6
   },
   "hollow_headhunter": {
-    "name": "空洞－猎命者",
-    "hp": 10,
+    "name": "无主－猎命者",
+    "hp": 20,
     "ap": 6,
     "speed": 9,
     "damage": 1,
-    "role": "空洞仆役（自动行动）",
+    "role": "无主仆役（自动行动）",
     "normal": "HAMSTRING",
     "normal_name": "断筋",
     "normal_cost": 5,
@@ -490,17 +488,17 @@
     "role": "缚灵仆役"
   },
   "hollow_zombie": {
-    "name": "空洞－僵尸",
-    "hp": 5,
+    "name": "无主－僵尸",
+    "hp": 10,
     "ap": 6,
     "speed": 3,
-    "damage": 2,
+    "damage": 4,
     "normal": "SCRATCH",
     "normal_name": "抓挠",
     "normal_cost": 4,
     "special": "GNAW",
     "special_name": "啃咬",
     "special_cost": 4,
-    "role": "空洞仆役（自动行动）"
+    "role": "无主仆役（自动行动）"
   }
 }

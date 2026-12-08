@@ -30,12 +30,7 @@ static func restore(o: Dictionary):
 	e.undead_index = int(o.get("undead_index",0))
 	e.rng.seed = int(o.rng_seed)
 	if o.has("rng_state"): e.rng.state = int(o.rng_state)
-	e.revival_limit = int(o.get("revival_limit",0))
-	e.revival_count = int(o.get("revival_count",0))
-	e.revival_last_round = int(o.get("revival_last_round",0))
-	e.revival_prefix = str(o.get("revival_prefix","raised"))
-	e.death_pact_pending = bool(o.get("death_pact_pending",false))
-	e.death_pact_target = str(o.get("death_pact_target",""))
+	e.hollow_command = o.get("hollow_command",{}).duplicate(true)
 	return e
 
 static func fork(e):
@@ -278,6 +273,7 @@ func select_ability(e, id: String, style: String) -> Dictionary:
 			rank = 3.0
 			if a.has("target"):
 				var target: Dictionary = e.unit(a.target)
+				if target.team == actor.team: continue
 				rank += 5.0 + 3.0 / maxf(1.0,float(target.hp))
 			if style == "support": rank += 35.0
 		if rank > top:

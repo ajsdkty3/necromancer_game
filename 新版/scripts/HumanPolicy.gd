@@ -81,7 +81,9 @@ static func fallback_action(o: Dictionary, legal: Array) -> Dictionary:
 	var stance := "PROTECT" if actor.type == "shield" else "BRACE"
 	var cast: Dictionary = {}
 	for a in legal:
-		if a.kind == stance and (cast.is_empty() or a.has("target")): cast = a
+		if a.kind != stance: continue
+		if a.has("target") and not enemies.any(func(enemy): return enemy.id == a.target): continue
+		if cast.is_empty() or a.has("target"): cast = a
 	var best := start
 	var best_score := position_score(start, actor, allies, enemies)
 	var reserve := int(o.definitions[actor.type].normal_cost) if stance == "PROTECT" and not cast.is_empty() else 0

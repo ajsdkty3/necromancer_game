@@ -8,7 +8,6 @@ func run():
 	c.roster[0].type = "pale_knight"
 	c.state = "camp"
 	var e = c.launch()
-	e.execute({"kind":"SKIP_DEATH_PACT"})
 	var actor: Dictionary = e.unit("pale_lady")
 	var target: Dictionary = e.units.filter(func(u): return u.team == "human")[0]
 	actor.position = [4,5]
@@ -25,6 +24,24 @@ func run():
 	assert(e.validate(attack),"three orthogonal allies enable encirclement")
 	e.execute(attack)
 	assert(actor.ap == 1)
+	var ally: Dictionary = e.unit("zombie_2")
+	target.position = [11,5]
+	ally.position = [5,5]
+	actor.ap = 6
+	attack.target = ally.id
+	assert(e.validate(attack),"surrounded friendly unit is a legal target")
+	e.execute(attack)
+	assert(not ally.alive and actor.ap == 1,"encirclement attack damages a friendly unit")
+
+	var brace = Rules.new(42,true,1,{"width":8,"height":6,"obstacles":[],"units":[
+		{"id":"hook","name":"hook","type":"hollow_hook","team":"undead","position":[2,2]},
+		{"id":"ally","name":"ally","type":"bound_zombie","team":"undead","position":[3,2]},
+		{"id":"enemy","name":"enemy","type":"scavenger","team":"human","position":[6,2]}
+	]})
+	var friendly_brace := {"actor":"hook","kind":"BRACE","target":"ally"}
+	assert(brace.validate(friendly_brace))
+	brace.execute(friendly_brace)
+	assert(brace.unit("ally").hp == 9 and brace.unit("hook").braced)
 	# Ranged encirclement must not hit an unencircled intervening unit.
 	e = Rules.new(42,true,1,{"name":"test","width":12,"height":10,"seed":42,"obstacles":[],"units":[
 		{"id":"archer","name":"archer","type":"bound_ambusher","team":"undead","position":[2,5]},
@@ -46,27 +63,22 @@ func run():
 	root.add_child(scene)
 	scene.set_process(false)
 	scene.start_campaign()
-	await scene.run_action({"kind":"SKIP_DEATH_PACT"})
-	assert(scene.buttons[2].text.contains("凋零 · 4AP"))
-	assert(scene.buttons[2].disabled)
-	assert(not scene.buttons[1].disabled)
-	var nearby: Dictionary = scene.engine.unit(scene.engine.human_order[0])
-	nearby.position = [6,5]
-	scene.refresh()
-	assert(not scene.buttons[2].disabled and not scene.buttons[1].disabled)
+	assert(scene.buttons[1].text.contains("分散 · 1AP"))
+	assert(scene.buttons[2].text.contains("进攻 · 1AP"))
+	assert(scene.buttons[3].text.contains("防御 · 3AP"))
+	assert(scene.buttons[4].text.contains("冥祝 · 5AP"))
 	var lady: Dictionary = scene.engine.unit("pale_lady")
-	lady.hp = 2
-	var target_cell := Rules.cell(lady.position)
-	scene.buttons[1].pressed.emit()
-	assert(scene.mode == "DEATH_EMBRACE")
+	var target_cell := Vector2i(10,5)
+	scene.buttons[2].pressed.emit()
+	assert(scene.mode == "ORDER_ATTACK")
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT
 	click.pressed = true
 	click.position = scene.screen(target_cell) + Vector2(26,26)
 	scene._unhandled_input(click)
 	while scene.busy: await process_frame
-	assert(lady.ap == 2 and lady.hp == 7)
-	assert(scene.buttons[1].text.contains("需要 4 AP，剩余 2 AP"))
+	assert(lady.ap == 5 and scene.engine.hollow_command.cell == [10,5])
+	assert(not scene.buttons[4].disabled)
 	scene.queue_free()
 	await process_frame
 	print("Encirclement actions: gating, cost rejection, ranged blocking and UI passed")

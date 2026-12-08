@@ -21,15 +21,14 @@ def action(d, slot="normal"):
     if not k:
         return "无"
     effects = {
-        "DEATH_EMBRACE": f"7×7内一名存活友军（可选自己），恢复{b}生命，不超过其生命上限",
-        "WITHER": "9×9内单个敌人，施加3层创伤",
+        "BLESSING": f"9×9内一名存活友军（可选自己），当前生命、最大生命和基础伤害各+{b}，至下一亡灵回合开始",
         "SLASH": f"十字1格单体，{b}伤害",
         "SCRATCH": f"十字1格单体，{b}伤害",
         "THRUST": f"十字1格单体，{b * 2}伤害",
         "GNAW": f"十字1格单体，{b}伤害；按实际扣血量治疗自己，不超过生命上限",
         "SWEEP": f"周围8格各{b}伤害，含友伤",
         "CLEAVE": f"十字1格单体，{b * 2}伤害",
-        "BRACE": f"八邻格敌人先受1基础伤害，可空放；主动步行进入、区内移动、离开，每步{b}基础伤害；可反复触发且不另扣AP，自身移动解除",
+        "BRACE": f"八邻格一名单位先受1基础伤害，可空放；主动步行进入、区内移动、离开，每步{b}基础伤害；可反复触发且不另扣AP，自身移动解除",
         "DISARM": f"十字1格，{b}伤害＋缴械一回合",
         "PROTECT": "八邻格友军所受伤害转给自己；不连锁，独立创伤伤害除外；自身移动解除",
         "BASH": f"十字1格，{b}伤害＋眩晕一回合",
@@ -53,14 +52,22 @@ def action(d, slot="normal"):
     if k in ["STONE", "SHOOT", "WEAK_SHOT", "HAMSTRING", "SNIPE"]:
         text += "；障碍挡弹，单位／尸体拦截"
     if slot == "special":
-        text += "；仅限被包围敌人"
+        text += "；仅限被包围单位"
         if k in ["SNIPE", "WEAK_SHOT"]:
             text += "，须无遮挡"
     return text
 
 
 def normal_actions(d):
-    return "；".join(action(d, slot) for slot in ("normal", "secondary") if slot in d)
+    if "command_costs" not in d:
+        return action(d)
+    costs = d["command_costs"]
+    return "；".join([
+        f"分散：{costs['SCATTER']}AP，无主拉开间距",
+        f"进攻：{costs['ORDER_ATTACK']}AP，无主向指定格推进并攻击沿途可命中的敌人；目标格友军也会被攻击",
+        f"防御：{costs['ORDER_DEFEND']}AP，无主向指定格推进并优先绕开敌人",
+        action(d),
+    ])
 
 
 def markdown_table(keys):
@@ -86,8 +93,6 @@ def export(date):
             ally = title == "己方"
             control = "自动" if not ally or key.startswith("hollow_") else "玩家"
             trait = "尸阵：尸体计入十字三格包围" if ally else ("众志成城：十字每名王国军友军使伤害+1" if key in ["hook", "shield"] else "恃众凌弱：目标被包围时基础伤害+1")
-            if ally:
-                trait += "；首次死亡化为残魂：生命上限与基础伤害在当时数值上减半向上取整，最低1；自动行动，再死永久消亡"
             sheet.append([d["name"], d["role"], control, d["hp"], d["speed"], d["ap"], d["damage"], "上下左右每格1AP", normal_actions(d), action(d, "special"), trait])
         end = sheet.max_row
         sheet.auto_filter.ref = f"A3:K{end}"
@@ -107,17 +112,6 @@ def export(date):
         sheet.row_dimensions[2].height = 36
         for row in range(4, end + 1):
             sheet.row_dimensions[row].height = 90
-        if title == "己方":
-            notes = [
-                "残魂不是固定兵种表：以该随从转化前的实际最大生命与永久基础伤害（含此前升级）减半一次，向上取整、最低1；不按敌方原型重新折算。AP、速度与技能费用不变。",
-                "例：缚灵苍白骑士15HP／5伤害→残魂8HP／3伤害；缚灵僵尸10／4→残魂5／2；空洞拾荒者5／1→残魂3／1。残魂替换原前缀，灰白显示；缚灵有红点，空洞青色。",
-                "尸体复生和战后补位获得的随从，死亡不留尸体；首次带残魂归队，再次死亡永久消亡。开局原有单位仍按原规则留尸体。",
-            ]
-            for note in notes:
-                sheet.append([note])
-                sheet.merge_cells(start_row=sheet.max_row,start_column=1,end_row=sheet.max_row,end_column=11)
-                sheet.cell(sheet.max_row,1).alignment=Alignment(wrap_text=True,vertical="top")
-                sheet.row_dimensions[sheet.max_row].height=42
         sheet.sheet_properties.pageSetUpPr.fitToPage = True
         sheet.page_setup.orientation = "landscape"
         sheet.page_setup.paperSize = sheet.PAPERSIZE_A3
