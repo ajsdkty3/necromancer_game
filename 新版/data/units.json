@@ -4,18 +4,21 @@
     "ap": 6,
     "speed": 3,
     "damage": 5,
-    "role": "缚灵仆役",
+    "role": "缚灵",
     "normal": "SWEEP",
     "normal_name": "横扫",
     "normal_cost": 8,
     "extra_actions": {
-      "CLEAVE": {"name": "竖劈", "cost": 4},
-      "GUARD_ALLY": {"name": "护住", "cost": 1}
+      "CLEAVE": {"name": "竖劈", "cost": 5},
+      "GUARD_ALLY": {"name": "护主", "cost": 1}
     },
     "special": "",
     "special_name": "",
     "special_cost": 0,
-    "name": "缚灵－亡骸禁卫"
+    "name": "亡骸禁卫",
+    "surround_upgrades": {
+      "CLEAVE": {"multiplier": 3, "description": "基础伤害×3"}
+    }
   },
   "hook": {
     "hp": 20,
@@ -47,7 +50,7 @@
     "name": "盾兵"
   },
   "raider": {
-    "hp": 20,
+    "hp": 10,
     "ap": 6,
     "speed": 7,
     "damage": 2,
@@ -55,13 +58,16 @@
     "normal": "CHOP",
     "normal_name": "双劈",
     "normal_cost": 4,
-    "special": "FRENZY",
-    "special_name": "狂乱劈砍",
-    "special_cost": 4,
-    "name": "劫掠者"
+    "special": "",
+    "special_name": "",
+    "special_cost": 0,
+    "name": "劫掠者",
+    "surround_upgrades": {
+      "CHOP": {"strikes": 3, "description": "攻击3次"}
+    }
   },
   "ambusher": {
-    "hp": 10,
+    "hp": 5,
     "ap": 6,
     "speed": 8,
     "damage": 2,
@@ -69,18 +75,21 @@
     "normal": "SHOOT",
     "normal_name": "速射",
     "normal_cost": 5,
-    "special": "WEAK_SHOT",
-    "special_name": "弱点射击",
-    "special_cost": 5,
+    "special": "",
+    "special_name": "",
+    "special_cost": 0,
     "name": "伏击者",
-    "ranged_range": 5
+    "ranged_range": 5,
+    "surround_upgrades": {
+      "SHOOT": {"multiplier": 2, "description": "基础伤害×2"}
+    }
   },
   "hollow_hook": {
-    "hp": 20,
+    "hp": 4,
     "ap": 10,
     "speed": 5,
-    "damage": 3,
-    "role": "无主仆役（自动行动）",
+    "damage": 1,
+    "role": "残魂（自动行动）",
     "normal": "BRACE",
     "normal_name": "架镰",
     "normal_cost": 10,
@@ -88,25 +97,25 @@
     "special": "DISARM",
     "special_name": "缴械",
     "special_cost": 5,
-    "name": "无主－钩镰兵"
+    "name": "钩镰兵"
   },
   "pale_lady": {
-    "name": "缚灵－苍白夫人",
+    "name": "苍白夫人",
     "hp": 20,
     "ap": 6,
-    "speed": 5,
+    "speed": 10,
     "damage": 5,
     "normal": "BLESSING",
     "normal_name": "冥祝",
     "normal_cost": 5,
-    "command_costs": {"SCATTER": 1, "ORDER_ATTACK": 1, "ORDER_DEFEND": 3},
+    "command_costs": {"SCATTER": 3, "ORDER_ATTACK": 3, "ORDER_DEFEND": 3},
     "special": "",
     "special_name": "",
     "special_cost": 0,
-    "role": "缚灵仆役"
+    "role": "缚灵"
   },
   "pale_knight": {
-    "name": "缚灵－苍白骑士",
+    "name": "苍白骑士",
     "hp": 15,
     "ap": 6,
     "speed": 5,
@@ -114,14 +123,17 @@
     "normal": "SLASH",
     "normal_name": "挥斩",
     "normal_cost": 4,
-    "special": "THRUST",
-    "special_name": "突刺",
-    "special_cost": 5,
-    "role": "缚灵仆役"
+    "special": "",
+    "special_name": "",
+    "special_cost": 0,
+    "role": "缚灵",
+    "surround_upgrades": {
+      "SLASH": {"multiplier": 2, "description": "基础伤害×2"}
+    }
   },
   "scavenger": {
     "name": "拾荒者",
-    "hp": 10,
+    "hp": 5,
     "ap": 6,
     "speed": 4,
     "damage": 2,
@@ -131,11 +143,14 @@
     "special": "",
     "special_name": "",
     "special_cost": 0,
-    "role": "强盗"
+    "role": "强盗",
+    "surround_upgrades": {
+      "CARVE": {"flat": 1, "description": "伤害＋1"}
+    }
   },
   "vagrant": {
     "name": "流民",
-    "hp": 10,
+    "hp": 5,
     "ap": 6,
     "speed": 3,
     "damage": 2,
@@ -146,11 +161,14 @@
     "special_name": "",
     "special_cost": 0,
     "role": "强盗",
-    "ranged_range": 3
+    "ranged_range": 3,
+    "surround_upgrades": {
+      "STONE": {"flat": 1, "description": "伤害＋1"}
+    }
   },
   "hollow_scavenger": {
-    "name": "无主－拾荒者",
-    "hp": 10,
+    "name": "拾荒者",
+    "hp": 5,
     "ap": 6,
     "speed": 4,
     "damage": 2,
@@ -160,11 +178,14 @@
     "special": "",
     "special_name": "",
     "special_cost": 0,
-    "role": "无主仆役（自动行动）"
+    "role": "仆役（自动行动）",
+    "surround_upgrades": {
+      "CARVE": {"flat": 1, "description": "伤害＋1"}
+    }
   },
   "bound_scavenger": {
-    "name": "缚灵－拾荒者",
-    "hp": 10,
+    "name": "拾荒者",
+    "hp": 5,
     "ap": 6,
     "speed": 4,
     "damage": 2,
@@ -174,11 +195,14 @@
     "special": "",
     "special_name": "",
     "special_cost": 0,
-    "role": "缚灵仆役"
+    "role": "缚灵",
+    "surround_upgrades": {
+      "CARVE": {"flat": 1, "description": "伤害＋1"}
+    }
   },
   "hollow_vagrant": {
-    "name": "无主－流民",
-    "hp": 10,
+    "name": "流民",
+    "hp": 5,
     "ap": 6,
     "speed": 3,
     "damage": 2,
@@ -188,12 +212,15 @@
     "special": "",
     "special_name": "",
     "special_cost": 0,
-    "role": "无主仆役（自动行动）",
-    "ranged_range": 3
+    "role": "仆役（自动行动）",
+    "ranged_range": 3,
+    "surround_upgrades": {
+      "STONE": {"flat": 1, "description": "伤害＋1"}
+    }
   },
   "bound_vagrant": {
-    "name": "缚灵－流民",
-    "hp": 10,
+    "name": "流民",
+    "hp": 5,
     "ap": 6,
     "speed": 3,
     "damage": 2,
@@ -203,99 +230,120 @@
     "special": "",
     "special_name": "",
     "special_cost": 0,
-    "role": "缚灵仆役",
-    "ranged_range": 3
+    "role": "缚灵",
+    "ranged_range": 3,
+    "surround_upgrades": {
+      "STONE": {"flat": 1, "description": "伤害＋1"}
+    }
   },
   "hollow_raider": {
-    "hp": 20,
+    "hp": 10,
     "ap": 6,
     "speed": 7,
     "damage": 2,
-    "role": "无主仆役（自动行动）",
+    "role": "仆役（自动行动）",
     "normal": "CHOP",
     "normal_name": "双劈",
     "normal_cost": 4,
-    "special": "FRENZY",
-    "special_name": "狂乱劈砍",
-    "special_cost": 4,
-    "name": "无主－劫掠者"
+    "special": "",
+    "special_name": "",
+    "special_cost": 0,
+    "name": "劫掠者",
+    "surround_upgrades": {
+      "CHOP": {"strikes": 3, "description": "攻击3次"}
+    }
   },
   "hollow_ambusher": {
-    "hp": 10,
+    "hp": 5,
     "ap": 6,
     "speed": 8,
     "damage": 2,
-    "role": "无主仆役（自动行动）",
+    "role": "仆役（自动行动）",
     "normal": "SHOOT",
     "normal_name": "速射",
     "normal_cost": 5,
-    "special": "WEAK_SHOT",
-    "special_name": "弱点射击",
-    "special_cost": 5,
-    "name": "无主－伏击者",
-    "ranged_range": 5
+    "special": "",
+    "special_name": "",
+    "special_cost": 0,
+    "name": "伏击者",
+    "ranged_range": 5,
+    "surround_upgrades": {
+      "SHOOT": {"multiplier": 2, "description": "基础伤害×2"}
+    }
   },
   "bound_ambusher": {
-    "hp": 10,
+    "hp": 5,
     "ap": 6,
     "speed": 8,
     "damage": 2,
-    "role": "缚灵仆役",
+    "role": "缚灵",
     "normal": "SHOOT",
     "normal_name": "速射",
     "normal_cost": 5,
-    "special": "WEAK_SHOT",
-    "special_name": "弱点射击",
-    "special_cost": 5,
-    "name": "缚灵－伏击者",
-    "ranged_range": 5
+    "special": "",
+    "special_name": "",
+    "special_cost": 0,
+    "name": "伏击者",
+    "ranged_range": 5,
+    "surround_upgrades": {
+      "SHOOT": {"multiplier": 2, "description": "基础伤害×2"}
+    }
   },
   "bound_raider": {
-    "hp": 20,
+    "hp": 10,
     "ap": 6,
     "speed": 7,
     "damage": 2,
-    "role": "缚灵仆役",
+    "role": "缚灵",
     "normal": "CHOP",
     "normal_name": "双劈",
     "normal_cost": 4,
-    "special": "FRENZY",
-    "special_name": "狂乱劈砍",
-    "special_cost": 4,
-    "name": "缚灵－劫掠者"
+    "special": "",
+    "special_name": "",
+    "special_cost": 0,
+    "name": "劫掠者",
+    "surround_upgrades": {
+      "CHOP": {"strikes": 3, "description": "攻击3次"}
+    }
   },
   "headhunter": {
     "name": "猎命者",
-    "hp": 20,
+    "hp": 10,
     "ap": 6,
     "speed": 9,
-    "damage": 1,
+    "damage": 2,
     "role": "强盗",
     "normal": "HAMSTRING",
     "normal_name": "断筋",
     "normal_cost": 5,
-    "special": "SNIPE",
-    "special_name": "狙杀",
-    "special_cost": 5,
-    "ranged_range": 5
+    "special": "",
+    "special_name": "",
+    "special_cost": 0,
+    "ranged_range": 5,
+    "surround_upgrades": {
+      "HAMSTRING": {"wounds": 6, "description": "施加6层创伤"}
+    }
   },
   "brute": {
     "name": "蛮汉",
-    "hp": 30,
+    "hp": 15,
     "ap": 6,
     "speed": 3,
     "damage": 5,
     "role": "强盗",
     "normal": "CRUSH_ADVANCE",
-    "normal_name": "碾进",
+    "normal_name": "重击",
     "normal_cost": 6,
-    "special": "SMASH",
-    "special_name": "重砸",
-    "special_cost": 6
+    "special": "",
+    "special_name": "",
+    "special_cost": 0,
+    "surround_upgrades": {
+      "CRUSH_ADVANCE": {"knockback": true, "description": "附加击退"}
+    }
   },
   "butcher": {
     "name": "屠夫",
-    "hp": 20,
+    "hp": 10,
     "ap": 6,
     "speed": 4,
     "damage": 3,
@@ -303,13 +351,16 @@
     "normal": "LACERATE",
     "normal_name": "割裂",
     "normal_cost": 5,
-    "special": "BLOODLETTING",
-    "special_name": "放血",
-    "special_cost": 5
+    "special": "",
+    "special_name": "",
+    "special_cost": 0,
+    "surround_upgrades": {
+      "LACERATE": {"wounds": 3, "description": "施加3层创伤"}
+    }
   },
   "dog": {
     "name": "恶犬",
-    "hp": 10,
+    "hp": 5,
     "ap": 9,
     "speed": 10,
     "damage": 1,
@@ -319,11 +370,14 @@
     "normal_cost": 3,
     "special": "",
     "special_name": "",
-    "special_cost": 0
+    "special_cost": 0,
+    "surround_upgrades": {
+      "BITE": {"flat": 1, "description": "伤害＋1"}
+    }
   },
   "executioner": {
     "name": "刽子手",
-    "hp": 30,
+    "hp": 15,
     "ap": 6,
     "speed": 3,
     "damage": 2,
@@ -331,154 +385,196 @@
     "normal": "SLAUGHTER",
     "normal_name": "屠戮",
     "normal_cost": 6,
-    "special": "EXECUTION",
-    "special_name": "行刑",
-    "special_cost": 6
+    "special": "",
+    "special_name": "",
+    "special_cost": 0,
+    "surround_upgrades": {
+      "EXECUTION": {"wound_damage": 2, "description": "附加目标创伤层数×2的伤害"}
+    },
+    "extra_actions": {
+      "EXECUTION": {"name": "行刑", "cost": 6}
+    }
   },
   "hollow_brute": {
-    "name": "无主－蛮汉",
-    "hp": 30,
+    "name": "蛮汉",
+    "hp": 15,
     "ap": 6,
     "speed": 3,
     "damage": 5,
-    "role": "无主仆役（自动行动）",
+    "role": "仆役（自动行动）",
     "normal": "CRUSH_ADVANCE",
-    "normal_name": "碾进",
+    "normal_name": "重击",
     "normal_cost": 6,
-    "special": "SMASH",
-    "special_name": "重砸",
-    "special_cost": 6
+    "special": "",
+    "special_name": "",
+    "special_cost": 0,
+    "surround_upgrades": {
+      "CRUSH_ADVANCE": {"knockback": true, "description": "附加击退"}
+    }
   },
   "bound_brute": {
-    "name": "缚灵－蛮汉",
-    "hp": 30,
+    "name": "蛮汉",
+    "hp": 15,
     "ap": 6,
     "speed": 3,
     "damage": 5,
-    "role": "缚灵仆役",
+    "role": "缚灵",
     "normal": "CRUSH_ADVANCE",
-    "normal_name": "碾进",
+    "normal_name": "重击",
     "normal_cost": 6,
-    "special": "SMASH",
-    "special_name": "重砸",
-    "special_cost": 6
+    "special": "",
+    "special_name": "",
+    "special_cost": 0,
+    "surround_upgrades": {
+      "CRUSH_ADVANCE": {"knockback": true, "description": "附加击退"}
+    }
   },
   "hollow_butcher": {
-    "name": "无主－屠夫",
-    "hp": 20,
+    "name": "屠夫",
+    "hp": 10,
     "ap": 6,
     "speed": 4,
     "damage": 3,
-    "role": "无主仆役（自动行动）",
+    "role": "仆役（自动行动）",
     "normal": "LACERATE",
     "normal_name": "割裂",
     "normal_cost": 5,
-    "special": "BLOODLETTING",
-    "special_name": "放血",
-    "special_cost": 5
+    "special": "",
+    "special_name": "",
+    "special_cost": 0,
+    "surround_upgrades": {
+      "LACERATE": {"wounds": 3, "description": "施加3层创伤"}
+    }
   },
   "bound_butcher": {
-    "name": "缚灵－屠夫",
-    "hp": 20,
+    "name": "屠夫",
+    "hp": 10,
     "ap": 6,
     "speed": 4,
     "damage": 3,
-    "role": "缚灵仆役",
+    "role": "缚灵",
     "normal": "LACERATE",
     "normal_name": "割裂",
     "normal_cost": 5,
-    "special": "BLOODLETTING",
-    "special_name": "放血",
-    "special_cost": 5
+    "special": "",
+    "special_name": "",
+    "special_cost": 0,
+    "surround_upgrades": {
+      "LACERATE": {"wounds": 3, "description": "施加3层创伤"}
+    }
   },
   "hollow_dog": {
-    "name": "无主－恶犬",
-    "hp": 10,
+    "name": "恶犬",
+    "hp": 5,
     "ap": 9,
     "speed": 10,
     "damage": 1,
-    "role": "无主仆役（自动行动）",
+    "role": "仆役（自动行动）",
     "normal": "BITE",
     "normal_name": "撕咬",
     "normal_cost": 3,
     "special": "",
     "special_name": "",
-    "special_cost": 0
+    "special_cost": 0,
+    "surround_upgrades": {
+      "BITE": {"flat": 1, "description": "伤害＋1"}
+    }
   },
   "bound_dog": {
-    "name": "缚灵－恶犬",
-    "hp": 10,
+    "name": "恶犬",
+    "hp": 5,
     "ap": 9,
     "speed": 10,
     "damage": 1,
-    "role": "缚灵仆役",
+    "role": "缚灵",
     "normal": "BITE",
     "normal_name": "撕咬",
     "normal_cost": 3,
     "special": "",
     "special_name": "",
-    "special_cost": 0
+    "special_cost": 0,
+    "surround_upgrades": {
+      "BITE": {"flat": 1, "description": "伤害＋1"}
+    }
   },
   "hollow_executioner": {
-    "name": "无主－刽子手",
-    "hp": 30,
+    "name": "刽子手",
+    "hp": 15,
     "ap": 6,
     "speed": 3,
     "damage": 2,
-    "role": "无主仆役（自动行动）",
+    "role": "仆役（自动行动）",
     "normal": "SLAUGHTER",
     "normal_name": "屠戮",
     "normal_cost": 6,
-    "special": "EXECUTION",
-    "special_name": "行刑",
-    "special_cost": 6
+    "special": "",
+    "special_name": "",
+    "special_cost": 0,
+    "surround_upgrades": {
+      "EXECUTION": {"wound_damage": 2, "description": "附加目标创伤层数×2的伤害"}
+    },
+    "extra_actions": {
+      "EXECUTION": {"name": "行刑", "cost": 6}
+    }
   },
   "bound_executioner": {
-    "name": "缚灵－刽子手",
-    "hp": 30,
+    "name": "刽子手",
+    "hp": 15,
     "ap": 6,
     "speed": 3,
     "damage": 2,
-    "role": "缚灵仆役",
+    "role": "缚灵",
     "normal": "SLAUGHTER",
     "normal_name": "屠戮",
     "normal_cost": 6,
-    "special": "EXECUTION",
-    "special_name": "行刑",
-    "special_cost": 6
+    "special": "",
+    "special_name": "",
+    "special_cost": 0,
+    "surround_upgrades": {
+      "EXECUTION": {"wound_damage": 2, "description": "附加目标创伤层数×2的伤害"}
+    },
+    "extra_actions": {
+      "EXECUTION": {"name": "行刑", "cost": 6}
+    }
   },
   "hollow_headhunter": {
-    "name": "无主－猎命者",
-    "hp": 20,
+    "name": "猎命者",
+    "hp": 10,
     "ap": 6,
     "speed": 9,
-    "damage": 1,
-    "role": "无主仆役（自动行动）",
+    "damage": 2,
+    "role": "仆役（自动行动）",
     "normal": "HAMSTRING",
     "normal_name": "断筋",
     "normal_cost": 5,
-    "special": "SNIPE",
-    "special_name": "狙杀",
-    "special_cost": 5,
-    "ranged_range": 5
+    "special": "",
+    "special_name": "",
+    "special_cost": 0,
+    "ranged_range": 5,
+    "surround_upgrades": {
+      "HAMSTRING": {"wounds": 6, "description": "施加6层创伤"}
+    }
   },
   "bound_headhunter": {
-    "name": "缚灵－猎命者",
-    "hp": 20,
+    "name": "猎命者",
+    "hp": 10,
     "ap": 6,
     "speed": 9,
-    "damage": 1,
-    "role": "缚灵仆役",
+    "damage": 2,
+    "role": "缚灵",
     "normal": "HAMSTRING",
     "normal_name": "断筋",
     "normal_cost": 5,
-    "special": "SNIPE",
-    "special_name": "狙杀",
-    "special_cost": 5,
-    "ranged_range": 5
+    "special": "",
+    "special_name": "",
+    "special_cost": 0,
+    "ranged_range": 5,
+    "surround_upgrades": {
+      "HAMSTRING": {"wounds": 6, "description": "施加6层创伤"}
+    }
   },
   "bound_zombie": {
-    "name": "缚灵－僵尸",
+    "name": "僵尸",
     "hp": 10,
     "ap": 6,
     "speed": 3,
@@ -486,13 +582,16 @@
     "normal": "SCRATCH",
     "normal_name": "抓挠",
     "normal_cost": 4,
-    "special": "GNAW",
-    "special_name": "啃咬",
-    "special_cost": 4,
-    "role": "缚灵仆役"
+    "special": "",
+    "special_name": "",
+    "special_cost": 0,
+    "role": "缚灵",
+    "surround_upgrades": {
+      "SCRATCH": {"flat": 1, "description": "伤害＋1"}
+    }
   },
   "hollow_zombie": {
-    "name": "无主－僵尸",
+    "name": "僵尸",
     "hp": 10,
     "ap": 6,
     "speed": 3,
@@ -500,9 +599,29 @@
     "normal": "SCRATCH",
     "normal_name": "抓挠",
     "normal_cost": 4,
-    "special": "GNAW",
-    "special_name": "啃咬",
-    "special_cost": 4,
-    "role": "无主仆役（自动行动）"
+    "special": "",
+    "special_name": "",
+    "special_cost": 0,
+    "role": "仆役（自动行动）",
+    "surround_upgrades": {
+      "SCRATCH": {"flat": 1, "description": "伤害＋1"}
+    }
+  },
+  "hollow_ghoul": {
+    "hp": 10,
+    "ap": 6,
+    "speed": 5,
+    "damage": 5,
+    "role": "仆役（自动行动）",
+    "normal": "REND",
+    "normal_name": "撕扯",
+    "normal_cost": 4,
+    "extra_actions": {
+      "DEVOUR": {"name": "吞噬", "cost": 4}
+    },
+    "special": "",
+    "special_name": "",
+    "special_cost": 0,
+    "name": "食尸鬼"
   }
 }

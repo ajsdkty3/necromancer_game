@@ -24,7 +24,7 @@ func _initialize():
 		for a in plan.actions:
 			assert(e.validate(a))
 			e.execute(a)
-		assert(e.unit("guard").hp == 38,"must preserve five AP for one shot")
+		assert(e.unit("guard").hp == 18,"must preserve five AP for one shot")
 		var delta: Vector2i = (Rules.cell(e.unit("guard").position)-Rules.cell(e.unit("ambusher_0").position)).abs()
 		assert(maxi(delta.x,delta.y) >= 2,"must not move into melee")
 	var close = fixture([6,5])
@@ -32,6 +32,6 @@ func _initialize():
 	for a in plan.actions: close.execute(a)
 	var gap: Vector2i = (Rules.cell(close.unit("guard").position)-Rules.cell(close.unit("ambusher_0").position)).abs()
 	assert(not Rules.adjacent4(Rules.cell(close.unit("guard").position),Rules.cell(close.unit("ambusher_0").position)),"adjacent shooter may sidestep to a diagonal firing angle")
-	assert(close.unit("guard").hp == 38,"reposition and shoot same turn")
+	assert(close.unit("guard").hp == 18,"reposition and shoot same turn")
 	print("Ranged AI: diagonal/axial shots, firing angles, AP reserve and spacing passed")
 	quit()

@@ -14,19 +14,19 @@ func fixture():
 func run():
 	var e = Rules.new(42,true,101)
 	assert(e.width == 24 and e.units.size() == 6)
-	assert(e.unit("pale_knight").hp == 30 and e.domination == 30)
+	assert(e.unit("pale_knight").hp == 15 and e.unit("pale_knight").ap == 6)
 	assert(e.human_order.size() == 5 and e.unit(e.human_order[3]).type == "vagrant" and e.unit(e.human_order[4]).type == "vagrant")
 	assert(e.special_targets("pale_knight").is_empty())
 	assert(e.unit("scavenger_0").position[0] - e.unit("pale_knight").position[0] == 10)
 	e = fixture()
 	assert(e.validate({"actor":"pale_knight","kind":"SLASH","target":"scavenger_0"}))
 	e.execute({"actor":"pale_knight","kind":"SLASH","target":"scavenger_0"})
-	assert(e.domination == 25 and e.unit("scavenger_0").hp == 5)
+	assert(e.unit("pale_knight").ap == 2 and not e.unit("scavenger_0").alive)
 	e = fixture()
 	e.phase = "human"
 	e.human_order = ["scavenger_0","scavenger_1","vagrant"]
 	e.execute({"actor":"scavenger_0","kind":"CARVE","target":"pale_knight"})
-	assert(e.unit("pale_knight").hp == 28 and e.unit("pale_knight").wounds == 1)
+	assert(e.unit("pale_knight").hp == 13 and e.unit("pale_knight").wounds == 1)
 	assert(e.unit("scavenger_0").ap == 3)
 	e.human_index = 2
 	e.unit("scavenger_0").position = [6,6]
@@ -38,7 +38,7 @@ func run():
 	assert(e.phase == "undead" and e.unit("pale_knight").bruise_active == 1)
 	e.unit("scavenger_0").position = [6,5]
 	e.execute({"actor":"pale_knight","kind":"SLASH","target":"scavenger_0"})
-	assert(e.unit("scavenger_0").hp == 6,"repeated bruises only reduce base damage by one")
+	assert(e.unit("scavenger_0").hp == 1,"repeated bruises only reduce base damage by one")
 	var prior := int(e.unit("pale_knight").hp)
 	e.execute({"kind":"END_TURN"})
 	assert(e.unit("pale_knight").hp == prior-1 and e.unit("pale_knight").wounds == 0)
@@ -50,18 +50,18 @@ func run():
 	e.unit("scavenger_1").protecting = true
 	e.phase = "human"
 	e.finish_unit(e.unit("scavenger_0"))
-	assert(e.unit("scavenger_0").hp == 7 and e.unit("scavenger_0").wounds == 1)
-	assert(e.unit("scavenger_1").hp == 10)
+	assert(e.unit("scavenger_0").hp == 2 and e.unit("scavenger_0").wounds == 1)
+	assert(e.unit("scavenger_1").hp == 5)
 	# 挫伤可使基础伤害归零，仍按独立状态规则处理。
 	e = fixture()
 	e.definitions.pale_knight.damage = 1
 	e.unit("pale_knight").bruises = 1
 	e.execute({"actor":"pale_knight","kind":"SLASH","target":"scavenger_0"})
-	assert(e.unit("scavenger_0").hp == 10)
-	# 突刺需要包围，消耗5支配力，造成双倍基础伤害。
+	assert(e.unit("scavenger_0").hp == 5)
+	# 挥斩在包围时自动造成双倍基础伤害。
 	e = fixture()
-	var thrust := {"actor":"pale_knight","kind":"THRUST","target":"scavenger_0"}
-	assert(not e.validate(thrust))
+	var slash := {"actor":"pale_knight","kind":"SLASH","target":"scavenger_0"}
+	assert(e.validate(slash) and e.special_targets("pale_knight").is_empty())
 	for position in [[6,4],[7,5]]:
 		var ally: Dictionary = e.unit("pale_knight").duplicate(true)
 		ally.id = str(position)
@@ -69,14 +69,15 @@ func run():
 		e.units.append(ally)
 	e.unit("pale_knight").hp = 10
 	e.unit("scavenger_0").hp = 15
-	assert(e.validate(thrust))
-	e.execute(thrust)
-	assert(e.unit("scavenger_0").hp == 5 and e.domination == 25)
+	assert(e.validate(slash))
+	e.execute(slash)
+	assert(e.unit("scavenger_0").hp == 5 and e.unit("pale_knight").ap == 2)
 	assert(e.unit("pale_knight").hp == 10)
 	e.unit("pale_knight").bruises = 1
+	e.unit("pale_knight").ap = 6
 	e.unit("scavenger_0").hp = 15
-	e.execute(thrust)
-	assert(e.unit("scavenger_0").hp == 7 and e.domination == 20)
+	e.execute(slash)
+	assert(e.unit("scavenger_0").hp == 7 and e.unit("pale_knight").ap == 2)
 	# 飞石同样在斜线上被障碍挡住。
 	e = fixture()
 	e.phase = "human"
@@ -84,7 +85,7 @@ func run():
 	e.unit("vagrant").position = [8,8]
 	e.obstacles = [[7,7]]
 	e.execute({"actor":"vagrant","kind":"STONE","target":"pale_knight"})
-	assert(e.unit("pale_knight").hp == 30 and e.unit("pale_knight").bruises == 0)
+	assert(e.unit("pale_knight").hp == 15 and e.unit("pale_knight").bruises == 0)
 	# 新敌人的完整回合可推进且动作合法。
 	e = Rules.new(42,true,101)
 	for turn in 4:
@@ -98,25 +99,17 @@ func run():
 			e.execute(action)
 			count += 1
 		assert(count < 35)
-	assert(e.unit("pale_knight").hp < 30)
+	assert(e.unit("pale_knight").hp < 15)
 	var scene = load("res://Battle.tscn").instantiate()
 	root.add_child(scene)
 	scene.set_process(false)
-	assert(scene.route_buttons.size() == 10)
-	assert(not scene.route_buttons[0].disabled)
-	assert(not scene.route_buttons[1].disabled)
-	assert(not scene.route_buttons[2].disabled)
-	assert(not scene.route_buttons[3].disabled)
-	for button in scene.route_buttons: assert(not button.disabled)
-	scene.route_buttons[0].pressed.emit()
-	assert(scene.level == 101 and scene.engine.units.size() >= 6)
 	scene.campaign_mode = false
 	scene.install_battle(Rules.new(42,true,101))
 	scene.selected = "pale_knight"
 	scene.refresh()
-	assert(scene.buttons.size() == 4 and scene.buttons[2].disabled)
-	assert(scene.buttons[1].text.contains("挥斩 · 5支配力"))
-	assert(scene.buttons[2].text.contains("突刺 · 5支配力"))
+	assert(scene.buttons.size() == 3)
+	assert(scene.buttons[1].text.contains("挥斩 · 4AP"))
+	assert(scene.buttons[1].text.contains("围杀自动强化"))
 	scene.selected = "scavenger_0"
 	scene.refresh()
 	assert(scene.buttons.size() == 3,"no advantage button for scavenger")

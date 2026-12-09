@@ -1,0 +1,82 @@
+{
+  "name": "第一关 · 荒野遭遇",
+  "width": 16,
+  "height": 10,
+  "seed": null,
+  "obstacles": [
+    [
+      6,
+      2
+    ],
+    [
+      7,
+      2
+    ],
+    [
+      6,
+      3
+    ],
+    [
+      9,
+      7
+    ],
+    [
+      10,
+      7
+    ],
+    [
+      10,
+      6
+    ],
+    [
+      4,
+      8
+    ],
+    [
+      12,
+      1
+    ]
+  ],
+  "units": [
+    {
+      "id": "guard",
+      "name": "亡骸禁卫",
+      "type": "revenant",
+      "team": "undead",
+      "position": [
+        3,
+        5
+      ]
+    },
+    {
+      "id": "hook_a",
+      "name": "钩镰兵",
+      "type": "hook",
+      "team": "human",
+      "position": [
+        11,
+        4
+      ]
+    },
+    {
+      "id": "hook_b",
+      "name": "钩镰兵",
+      "type": "hook",
+      "team": "human",
+      "position": [
+        11,
+        6
+      ]
+    },
+    {
+      "id": "shield",
+      "name": "盾兵",
+      "type": "shield",
+      "team": "human",
+      "position": [
+        12,
+        5
+      ]
+    }
+  ]
+}

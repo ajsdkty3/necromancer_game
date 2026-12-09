@@ -12,7 +12,7 @@ func check(condition: bool, message: String):
 		printerr("FAIL: " + message)
 
 func fixture():
-	var e = Rules.new(42)
+	var e = Rules.new(42,true,0)
 	e.obstacles = []
 	e.unit("guard").position = [4,4]
 	e.unit("hook_a").position = [5,4]

@@ -21,13 +21,15 @@ func _initialize():
 		var allies := ["undeadfast","undeadleft","undeadright","undeadbottom","hollow_fast","hollow_slow"]
 		var enemies := ["humanfast","humanleft","humanright","humanbottom"]
 		check(e.undead_order == allies and e.human_order == enemies,"speed then row then column, seed independent")
-		# Reverse positions, then wait and end turns: only WAIT changes this round.
+		# Moving units and rejected actions do not change the queue.
 		for team in ["undead","human"]:
 			var old: Array = e.unit(team+"left").position.duplicate()
 			e.unit(team+"left").position = e.unit(team+"bottom").position.duplicate()
 			e.unit(team+"bottom").position = old
-		e.execute({"actor":"undeadfast","kind":"WAIT"})
-		check(e.undead_order == ["undeadleft","undeadright","undeadbottom","undeadfast","hollow_fast","hollow_slow"],"wait moves to end of bound group without ceding to hollows")
+		var removed := {"actor":"undeadfast","kind":"WAIT"}
+		check(not e.validate(removed) and not e.actions("undeadfast").has(removed),"wait is unavailable")
+		e.execute(removed)
+		check(e.undead_order == allies and e.active_undead() == "undeadfast","removed action cannot reorder the turn")
 		e.execute({"kind":"END_ALL"})
 		while e.phase == "human": e.execute({"actor":e.human_order[e.human_index],"kind":"END_UNIT"})
 		check(e.round_number == 2 and e.undead_order == allies and e.human_order == enemies,"next round restores original order despite moved positions")

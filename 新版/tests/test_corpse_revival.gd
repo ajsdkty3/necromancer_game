@@ -12,9 +12,10 @@ func _initialize():
 	assert(battle.reduced_stat(1) == 1 and battle.reduced_stat(0) == 1)
 	var friend: Dictionary = battle.unit("zombie_0")
 	var enemy: Dictionary = battle.unit(battle.human_order[0])
-	var enemy_damage: int = battle.unit_definition(enemy).damage
 	battle.die(friend)
 	battle.die(enemy)
+	var second_friend: Dictionary = battle.unit("zombie_2")
+	battle.die(second_friend)
 	var broken: Dictionary = battle.unit("zombie_1")
 	battle.die(broken)
 	battle.die(battle.unit(broken.id+"_corpse"))
@@ -36,19 +37,18 @@ func _initialize():
 		while rules.phase == "human":
 			rules.execute({"kind":"END_UNIT","actor":rules.human_order[rules.human_index]})
 		assert(rules.phase == "undead" and rules.round_number == 2)
-		assert(not rules.unit(friend.id+"_corpse").alive and not rules.unit(enemy.id+"_corpse").alive)
-		assert(rules.unit("revived_"+broken.id).is_empty())
-		for source in [friend,enemy]:
+		assert(not rules.unit(friend.id+"_corpse").alive and rules.unit(enemy.id+"_corpse").alive)
+		assert(rules.unit("revived_"+broken.id).is_empty() and rules.unit("revived_"+enemy.id).is_empty())
+		for source in [friend,second_friend]:
 			var raised: Dictionary = rules.unit("revived_"+str(source.id))
 			assert(raised.alive and raised.autonomous and raised.team == "undead")
 			assert(raised.name.begins_with("复生－") and raised.position == source.position)
 			assert(raised.hp == raised.max_hp and raised.max_hp == maxi(1,ceili(float(source.max_hp)/2.0)))
-			var original: int = 4 if source.id == friend.id else enemy_damage
-			assert(raised.revived_damage == maxi(1,ceili(float(original)/2.0)))
+			assert(raised.revived_damage == 2)
 			assert(rules.undead_order.count(raised.id) == 1)
 	assert(battle.observation() == copy.observation())
 	var survivor_id := "revived_"+str(friend.id)
-	var fallen_id := "revived_"+str(enemy.id)
+	var fallen_id := "revived_"+str(second_friend.id)
 	battle.die(battle.unit(fallen_id))
 	assert(battle.unit(fallen_id+"_corpse").is_empty())
 	var stats: Dictionary = battle.unit(survivor_id).duplicate()
@@ -60,13 +60,13 @@ func _initialize():
 	assert(survivor.autonomous and survivor.hp == stats.max_hp and survivor.revived_damage == stats.revived_damage)
 	test_revived_scavenger_carve()
 	test_revived_attack_order()
-	print("Corpse revival: half stats rounded up, both teams, RNG replay, persistence, commands and no second corpse passed")
+	print("Corpse revival: half stats rounded up, allied corpses only, RNG replay, persistence, commands and no second corpse passed")
 	quit()
 
 func test_revived_attack_order():
 	var battle = Rules.new(42,true,1,{"width":10,"height":6,"obstacles":[],"units":[
 		{"id":"lady","type":"pale_lady","team":"undead","position":[0,0]},
-		{"id":"fallen","type":"scavenger","team":"human","position":[4,2]},
+		{"id":"fallen","type":"hollow_scavenger","team":"undead","position":[4,2],"autonomous":true},
 		{"id":"enemy","type":"scavenger","team":"human","position":[7,2]}
 	]})
 	# Order predates resurrection and points away from the nearest enemy.
@@ -97,7 +97,7 @@ func test_revived_attack_order():
 func test_revived_scavenger_carve():
 	var battle = Rules.new(42,true,1,{"width":8,"height":6,"obstacles":[],"units":[
 		{"id":"lady","type":"pale_lady","team":"undead","position":[0,0]},
-		{"id":"scavenger","type":"scavenger","team":"human","faction":"bandit","position":[3,2]},
+		{"id":"scavenger","type":"hollow_scavenger","team":"undead","position":[3,2],"autonomous":true},
 		{"id":"victim","type":"vagrant","team":"human","faction":"bandit","position":[4,2]}
 	]})
 	var victim: Dictionary = battle.unit("victim")

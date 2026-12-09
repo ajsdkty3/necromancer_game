@@ -40,7 +40,7 @@
   "units": [
     {
       "id": "guard",
-      "name": "缚灵－亡骸禁卫",
+      "name": "亡骸禁卫",
       "type": "revenant",
       "team": "undead",
       "position": [
@@ -50,7 +50,7 @@
     },
     {
       "id": "hollow_hook",
-      "name": "无主－钩镰兵",
+      "name": "钩镰兵",
       "type": "hollow_hook",
       "team": "undead",
       "position": [

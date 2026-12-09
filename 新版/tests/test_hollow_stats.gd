@@ -4,12 +4,12 @@ func _initialize():
 	var c = Campaign.new()
 	var checked := 0
 	for kind in c.definitions:
-		if not kind.begins_with("hollow_"): continue
+		if not kind.begins_with("hollow_") or kind == "hollow_ghoul": continue
 		var source: String = kind.trim_prefix("hollow_")
 		var base: Dictionary = c.definitions.get(source,c.definitions.get("bound_"+source,{}))
 		var hollow: Dictionary = c.definitions[kind]
-		assert(hollow.hp == base.hp,kind+" HP")
-		assert(hollow.damage == base.damage,kind+" damage")
+		assert(hollow.hp == (ceili(base.hp/5.0) if kind == "hollow_hook" else base.hp),kind+" HP")
+		assert(hollow.damage == (ceili(base.damage/5.0) if kind == "hollow_hook" else base.damage),kind+" damage")
 		checked += 1
 	c.start_new(42)
 	c.encounters[1] = c.encounter_pools[0].encounters[1].duplicate(true)

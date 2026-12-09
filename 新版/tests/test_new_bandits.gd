@@ -33,10 +33,11 @@ func _initialize(): call_deferred("run")
 func run():
 	var e = fixture("brute")
 	e.execute({"actor":"actor","kind":"CRUSH_ADVANCE","target":"target"})
-	check(e.unit("actor").position == [5,5] and e.unit("target").position == [6,5],"successful push and follow")
+	check(e.unit("actor").position == [4,5] and e.unit("target").position == [5,5],"ordinary hit does not push")
 	check(e.unit("actor").ap == 0 and e.unit("target").hp == 45,"crush damage and cost")
 	for blocker in ["rock","ally","enemy","edge"]:
 		e = fixture("brute")
+		surround(e)
 		if blocker == "rock": e.obstacles = [[6,5]]
 		elif blocker == "edge": e.width = 6
 		else: ally(e,"blocker",[6,5],"human" if blocker == "ally" else "undead")
@@ -51,11 +52,11 @@ func run():
 	e = fixture("brute")
 	surround(e)
 	e.unit("actor").bruises = 1
-	e.execute({"actor":"actor","kind":"SMASH","target":"target"})
-	check(e.unit("target").hp == 40,"smash (5-1+1)*2")
-	for row in [["butcher","LACERATE",1],["butcher","BLOODLETTING",3],["dog","BITE",1]]:
+	e.execute({"actor":"actor","kind":"CRUSH_ADVANCE","target":"target"})
+	check(e.unit("target").hp == 45 and e.unit("target").position == [6,5],"surrounded attack deals 5 and pushes")
+	for row in [["butcher","LACERATE",1],["butcher","LACERATE",3],["dog","BITE",1]]:
 		e = fixture(row[0])
-		if row[1] == "BLOODLETTING": surround(e)
+		if row[2] == 3: surround(e)
 		check(e.validate({"actor":"actor","kind":row[1],"target":"target"}),"new action legal")
 		e.execute({"actor":"actor","kind":row[1],"target":"target"})
 		check(e.unit("target").wounds == row[2],"correct wounds")
@@ -77,7 +78,7 @@ func run():
 	surround(e)
 	e.unit("target").wounds = 5
 	e.execute({"actor":"actor","kind":"EXECUTION","target":"target"})
-	check(e.unit("target").hp == 39,"execution (2+1)*2+5, wounds bonus once")
+	check(e.unit("target").hp == 34,"execution (2+1)*2+10, wounds bonus once")
 	# Each added archetype has a legal useful AI attack and a playable hollow variant.
 	for archetype in ["brute","butcher","dog","executioner"]:
 		e = fixture(archetype)
@@ -91,7 +92,7 @@ func run():
 		e.unit("target").team = "human"
 		e.undead_order = ["actor","reserve"]
 		var hollow_action: Dictionary = Hollow.choose_action(e)
-		check(hollow_action.kind == e.definitions[e.unit("actor").type].normal and e.validate(hollow_action),"hollow attacks nearest target")
+		check(hollow_action.kind in [e.definitions[e.unit("actor").type].normal,"EXECUTION"] and e.validate(hollow_action),"hollow attacks nearest target")
 	# UI exposes names, costs and directional selection; friends trigger the warning.
 	var scene = load("res://Battle.tscn").instantiate()
 	root.add_child(scene)

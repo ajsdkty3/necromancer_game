@@ -4,6 +4,7 @@ func run():
 	var scene = load("res://Battle.tscn").instantiate()
 	root.add_child(scene)
 	scene.set_process(false)
+	scene.start_test(0)
 	scene.engine.unit("hook_a").position = [5,5]
 	scene.engine.unit("hook_b").position = [6,5]
 	scene.shown = scene.engine.observation()

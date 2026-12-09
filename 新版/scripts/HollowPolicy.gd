@@ -21,16 +21,12 @@ static func choose_action(e) -> Dictionary:
 	enemies.sort_custom(func(a,b): return distance(origin,Rules.cell(a.position)) < distance(origin,Rules.cell(b.position)))
 	var target: Dictionary = enemies[0]
 	var legal: Array = e.actions(id,false)
+	for action in legal:
+		if action.kind == "DEVOUR": return action
 	var ranged := int(e.definitions[actor.type].get("ranged_range",0)) > 0
 	if ranged:
-		var targets: Array = enemies.filter(func(enemy): return e.clear_shot(actor,enemy))
-		if not targets.is_empty():
-			for kind in [e.definitions[actor.type].special,e.definitions[actor.type].normal]:
-				for enemy in targets:
-					for action in legal:
-						if action.kind == kind and action.get("target", "") == enemy.id: return action
-			# 已有可射击目标：即使AP不足或被缴械，也不继续贴近。
-			return end
+		var shot := ranged_engagement(e,actor,enemies,legal,end)
+		if not shot.is_empty(): return shot
 		# 选择最近的可射击位置，实际仅走一步，再观察新战场。
 		var firing_paths: Dictionary = e.paths(id)
 		var firing_path: Array = []
@@ -42,7 +38,8 @@ static func choose_action(e) -> Dictionary:
 				firing_path = firing_paths[p]
 		if not firing_path.is_empty(): return {"actor":id,"kind":"MOVE","cell":firing_path[0]}
 	var attack_kinds: Array = [e.definitions[actor.type].special,e.definitions[actor.type].normal]
-	if e.definitions[actor.type].get("extra_actions",{}).has("CLEAVE"): attack_kinds.push_front("CLEAVE")
+	for kind in ["CLEAVE","EXECUTION"]:
+		if e.definitions[actor.type].get("extra_actions",{}).has(kind): attack_kinds.push_front(kind)
 	for kind in attack_kinds:
 		for a in legal:
 			if not ranged and a.kind == kind and kind != "BLESSING" and a.get("target", "") == target.id: return a
@@ -91,15 +88,22 @@ static func follow_command(e, actor: Dictionary, end: Dictionary) -> Dictionary:
 	var attacking: bool = order.kind == "ORDER_ATTACK"
 	var legal: Array = e.actions(actor.id,false)
 	if attacking:
+		for action in legal:
+			if action.kind == "DEVOUR": return action
+	if attacking:
 		var designated: Dictionary = occupied.get(destination,{})
 		if not designated.is_empty() and (designated.team == actor.team or designated.corpse):
 			var attack := attack_blocker(e,actor,designated,legal,designated.corpse)
 			if not attack.is_empty(): return attack
 		var enemies: Array = e.units.filter(func(u): return u.alive and not u.corpse and u.team != actor.team)
 		enemies.sort_custom(func(a,b): return distance(origin,Rules.cell(a.position)) < distance(origin,Rules.cell(b.position)))
-		for enemy in enemies:
-			var attack := attack_blocker(e,actor,enemy,legal)
-			if not attack.is_empty(): return attack
+		if int(e.definitions[actor.type].get("ranged_range",0)) > 0:
+			var shot := ranged_engagement(e,actor,enemies,legal,end)
+			if not shot.is_empty(): return shot
+		else:
+			for enemy in enemies:
+				var attack := attack_blocker(e,actor,enemy,legal)
+				if not attack.is_empty(): return attack
 	else:
 		path = command_path(e,origin,destination,occupied,0)
 		if path == [origin]: return end
@@ -119,6 +123,43 @@ static func follow_command(e, actor: Dictionary, end: Dictionary) -> Dictionary:
 		if not attack.is_empty(): return attack
 	var move := {"actor":actor.id,"kind":"MOVE","cell":Rules.packed(path[0])}
 	return move if e.validate(move) else end
+
+static func ranged_engagement(e, actor: Dictionary, enemies: Array, legal: Array, end: Dictionary) -> Dictionary:
+	var targets: Array = enemies.filter(func(enemy): return e.clear_shot(actor,enemy))
+	if targets.is_empty(): return {}
+	var definition: Dictionary = e.definitions[actor.type]
+	for kind in [definition.special,definition.normal]:
+		for target in targets:
+			for action in legal:
+				if action.kind != kind or action.get("target","") != target.id: continue
+				var retreat := ranged_retreat(e,actor,target,int(definition.normal_cost))
+				return action if retreat.is_empty() else retreat
+	# A clear shot takes precedence over continuing the approach, even after firing.
+	return end
+
+static func ranged_retreat(e, actor: Dictionary, target: Dictionary, shot_cost: int) -> Dictionary:
+	var budget: int = e.resource(actor)-shot_cost
+	var origin := Rules.cell(actor.position)
+	var target_cell := Rules.cell(target.position)
+	var delta := (target_cell-origin).abs()
+	var best_range := maxi(delta.x,delta.y)
+	if budget <= 0 or best_range >= int(e.definitions[actor.type].ranged_range): return {}
+	var best := origin
+	var least_cost := budget+1
+	var paths: Dictionary = e.paths(actor.id)
+	var probe := actor.duplicate()
+	for point in paths:
+		var cost: int = paths[point].size()
+		if cost > budget: continue
+		delta = (target_cell-point).abs()
+		var reach := maxi(delta.x,delta.y)
+		if reach < best_range or (reach == best_range and (best == origin or cost >= least_cost)): continue
+		probe.position = Rules.packed(point)
+		if not e.clear_shot(probe,target): continue
+		best = point
+		best_range = reach
+		least_cost = cost
+	return {} if best == origin else {"actor":actor.id,"kind":"MOVE","cell":Rules.packed(best)}
 
 static func spacing(cell: Vector2i, peers: Array) -> int:
 	var score := 0
@@ -163,7 +204,8 @@ static func attack_blocker(e, actor: Dictionary, blocker: Dictionary, legal: Arr
 	var origin := Rules.cell(actor.position)
 	var target := Rules.cell(blocker.position)
 	var attack_kinds: Array = [d.special,d.normal]
-	if d.get("extra_actions",{}).has("CLEAVE"): attack_kinds.push_front("CLEAVE")
+	for kind in ["CLEAVE","EXECUTION","DEVOUR"]:
+		if d.get("extra_actions",{}).has(kind): attack_kinds.push_front(kind)
 	for kind in attack_kinds:
 		for action in legal:
 			if action.kind != kind: continue

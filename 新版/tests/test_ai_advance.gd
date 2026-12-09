@@ -5,7 +5,7 @@ const Policy = preload("res://scripts/HumanPolicy.gd")
 func _initialize():
 	var failures := 0
 	for seed_value in [77,42]:
-		var e = Rules.new(seed_value)
+		var e = Rules.new(seed_value,true,0)
 		var idle_turns := 0
 		var first_hit := 0
 		for turn in 10:

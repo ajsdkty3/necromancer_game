@@ -44,5 +44,21 @@ func _initialize():
 			e.units.append(friend)
 		var a: Dictionary = Hollow.choose_action(e)
 		assert(a.kind == "MOVE" and e.validate(a))
+	for commanded in [false,true]:
+		var e = fixture("hollow_ambusher",[7,2])
+		e.unit("hollow").position = [6,2]
+		e.unit("hollow").ap = 9
+		if commanded:
+			var leader: Dictionary = e.unit("hollow").duplicate(true)
+			leader.merge({"id":"lady","type":"pale_lady","autonomous":false,"position":[0,0]},true)
+			e.units.append(leader)
+			e.hollow_command = {"actor":"lady","kind":"ORDER_ATTACK","cell":[12,2]}
+		var retreat := Hollow.choose_action(e)
+		assert(retreat == {"actor":"hollow","kind":"MOVE","cell":[2,2]})
+		e.execute(retreat)
+		var shot := Hollow.choose_action(e)
+		assert(shot == {"actor":"hollow","kind":"SHOOT","target":"target"})
+		e.execute(shot)
+		assert(Hollow.choose_action(e).kind == "END_AUTO","after shooting, do not advance while still in range")
 	print("Ranged hollow: range stopping, diagonal shots, AP reserve, target selection and blockers passed")
 	quit()

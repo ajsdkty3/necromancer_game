@@ -7,7 +7,7 @@
   "units": [
     {
       "id": "pale_lady_0",
-      "name": "缚灵－苍白夫人",
+      "name": "苍白夫人",
       "type": "pale_lady",
       "team": "undead",
       "position": [
@@ -18,7 +18,7 @@
     },
     {
       "id": "revenant_0",
-      "name": "缚灵－亡骸禁卫",
+      "name": "亡骸禁卫",
       "type": "revenant",
       "team": "undead",
       "position": [
@@ -29,7 +29,7 @@
     },
     {
       "id": "hollow_zombie_0",
-      "name": "无主－僵尸",
+      "name": "僵尸",
       "type": "hollow_zombie",
       "team": "undead",
       "position": [
@@ -40,7 +40,7 @@
     },
     {
       "id": "hollow_zombie_1",
-      "name": "无主－僵尸",
+      "name": "僵尸",
       "type": "hollow_zombie",
       "team": "undead",
       "position": [
@@ -51,7 +51,7 @@
     },
     {
       "id": "hollow_scavenger_0",
-      "name": "无主－拾荒者",
+      "name": "拾荒者",
       "type": "hollow_scavenger",
       "team": "undead",
       "position": [
@@ -62,7 +62,7 @@
     },
     {
       "id": "hollow_scavenger_1",
-      "name": "无主－拾荒者",
+      "name": "拾荒者",
       "type": "hollow_scavenger",
       "team": "undead",
       "position": [
@@ -73,7 +73,7 @@
     },
     {
       "id": "hollow_raider_0",
-      "name": "无主－劫掠者",
+      "name": "劫掠者",
       "type": "hollow_raider",
       "team": "undead",
       "position": [
@@ -84,7 +84,7 @@
     },
     {
       "id": "hollow_raider_1",
-      "name": "无主－劫掠者",
+      "name": "劫掠者",
       "type": "hollow_raider",
       "team": "undead",
       "position": [

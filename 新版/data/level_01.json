@@ -1,82 +1,263 @@
 {
-  "name": "第一关 · 荒野遭遇",
-  "width": 16,
+  "name": "测试一 · 荒野远射阵",
+  "width": 24,
   "height": 10,
   "seed": null,
-  "obstacles": [
-    [
-      6,
-      2
-    ],
-    [
-      7,
-      2
-    ],
-    [
-      6,
-      3
-    ],
-    [
-      9,
-      7
-    ],
-    [
-      10,
-      7
-    ],
-    [
-      10,
-      6
-    ],
-    [
-      4,
-      8
-    ],
-    [
-      12,
-      1
-    ]
-  ],
+  "obstacles": [],
   "units": [
     {
+      "id": "pale_lady",
+      "name": "苍白夫人",
+      "type": "pale_lady",
+      "team": "undead",
+      "position": [
+        3,
+        4
+      ],
+      "autonomous": false
+    },
+    {
       "id": "guard",
-      "name": "缚灵－亡骸禁卫",
+      "name": "亡骸禁卫",
       "type": "revenant",
       "team": "undead",
       "position": [
         3,
         5
-      ]
+      ],
+      "autonomous": false
     },
     {
-      "id": "hook_a",
-      "name": "钩镰兵",
-      "type": "hook",
-      "team": "human",
+      "id": "hollow_dog_0",
+      "name": "恶犬",
+      "type": "hollow_dog",
+      "team": "undead",
       "position": [
-        11,
+        5,
+        1
+      ],
+      "autonomous": true
+    },
+    {
+      "id": "hollow_dog_1",
+      "name": "恶犬",
+      "type": "hollow_dog",
+      "team": "undead",
+      "position": [
+        5,
+        2
+      ],
+      "autonomous": true
+    },
+    {
+      "id": "hollow_ambusher_0",
+      "name": "伏击者",
+      "type": "hollow_ambusher",
+      "team": "undead",
+      "position": [
+        5,
+        3
+      ],
+      "autonomous": true
+    },
+    {
+      "id": "hollow_ambusher_1",
+      "name": "伏击者",
+      "type": "hollow_ambusher",
+      "team": "undead",
+      "position": [
+        5,
         4
-      ]
+      ],
+      "autonomous": true
     },
     {
-      "id": "hook_b",
-      "name": "钩镰兵",
-      "type": "hook",
-      "team": "human",
+      "id": "hollow_raider_0",
+      "name": "劫掠者",
+      "type": "hollow_raider",
+      "team": "undead",
       "position": [
-        11,
-        6
-      ]
-    },
-    {
-      "id": "shield",
-      "name": "盾兵",
-      "type": "shield",
-      "team": "human",
-      "position": [
-        12,
+        5,
         5
-      ]
+      ],
+      "autonomous": true
+    },
+    {
+      "id": "hollow_raider_1",
+      "name": "劫掠者",
+      "type": "hollow_raider",
+      "team": "undead",
+      "position": [
+        5,
+        6
+      ],
+      "autonomous": true
+    },
+    {
+      "id": "hollow_butcher_0",
+      "name": "屠夫",
+      "type": "hollow_butcher",
+      "team": "undead",
+      "position": [
+        5,
+        7
+      ],
+      "autonomous": true
+    },
+    {
+      "id": "hollow_butcher_1",
+      "name": "屠夫",
+      "type": "hollow_butcher",
+      "team": "undead",
+      "position": [
+        5,
+        8
+      ],
+      "autonomous": true
+    },
+    {
+      "id": "headhunter_0",
+      "name": "猎命者",
+      "type": "headhunter",
+      "team": "human",
+      "position": [
+        15,
+        1
+      ],
+      "faction": "bandit",
+      "autonomous": false
+    },
+    {
+      "id": "headhunter_1",
+      "name": "猎命者",
+      "type": "headhunter",
+      "team": "human",
+      "position": [
+        15,
+        2
+      ],
+      "faction": "bandit",
+      "autonomous": false
+    },
+    {
+      "id": "ambusher_0",
+      "name": "伏击者",
+      "type": "ambusher",
+      "team": "human",
+      "position": [
+        15,
+        3
+      ],
+      "faction": "bandit",
+      "autonomous": false
+    },
+    {
+      "id": "ambusher_1",
+      "name": "伏击者",
+      "type": "ambusher",
+      "team": "human",
+      "position": [
+        15,
+        4
+      ],
+      "faction": "bandit",
+      "autonomous": false
+    },
+    {
+      "id": "ambusher_2",
+      "name": "伏击者",
+      "type": "ambusher",
+      "team": "human",
+      "position": [
+        15,
+        5
+      ],
+      "faction": "bandit",
+      "autonomous": false
+    },
+    {
+      "id": "ambusher_3",
+      "name": "伏击者",
+      "type": "ambusher",
+      "team": "human",
+      "position": [
+        15,
+        6
+      ],
+      "faction": "bandit",
+      "autonomous": false
+    },
+    {
+      "id": "vagrant_0",
+      "name": "流民",
+      "type": "vagrant",
+      "team": "human",
+      "position": [
+        15,
+        7
+      ],
+      "faction": "bandit",
+      "autonomous": false
+    },
+    {
+      "id": "vagrant_1",
+      "name": "流民",
+      "type": "vagrant",
+      "team": "human",
+      "position": [
+        15,
+        8
+      ],
+      "faction": "bandit",
+      "autonomous": false
+    },
+    {
+      "id": "vagrant_2",
+      "name": "流民",
+      "type": "vagrant",
+      "team": "human",
+      "position": [
+        16,
+        1
+      ],
+      "faction": "bandit",
+      "autonomous": false
+    },
+    {
+      "id": "vagrant_3",
+      "name": "流民",
+      "type": "vagrant",
+      "team": "human",
+      "position": [
+        16,
+        2
+      ],
+      "faction": "bandit",
+      "autonomous": false
+    },
+    {
+      "id": "vagrant_4",
+      "name": "流民",
+      "type": "vagrant",
+      "team": "human",
+      "position": [
+        16,
+        3
+      ],
+      "faction": "bandit",
+      "autonomous": false
+    },
+    {
+      "id": "vagrant_5",
+      "name": "流民",
+      "type": "vagrant",
+      "team": "human",
+      "position": [
+        16,
+        4
+      ],
+      "faction": "bandit",
+      "autonomous": false
     }
   ]
 }

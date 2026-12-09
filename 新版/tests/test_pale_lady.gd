@@ -10,9 +10,10 @@ func _initialize():
 	var battle = campaign.start_new(42)
 	assert(campaign.roster.size() == 4 and battle.undead_order[0] == "pale_lady")
 	var lady: Dictionary = battle.unit("pale_lady")
-	assert(lady.hp == 20 and lady.ap == 6 and lady.speed == 5 and lady.position[0] == 3)
+	assert(lady.hp == 20 and lady.ap == 6 and lady.speed == 10 and lady.position[0] == 3)
 	for i in 3:
 		var zombie: Dictionary = battle.unit("zombie_%d" % i)
+		assert(zombie.type == "hollow_zombie" and zombie.hp == 10 and zombie.ap == 6 and zombie.speed == 3)
 	lady.position = [2,2]
 	var ally: Dictionary = battle.unit("zombie_0")
 	ally.position = [7,6]
@@ -59,7 +60,7 @@ func test_commands():
 			command.cell = [8,1]
 			assert(not e.validate(command))
 			command.cell = [7,1]
-		var cost := 3 if kind == "ORDER_DEFEND" else 1
+		var cost := 3
 		e.unit("lady").ap = cost-1
 		assert(not e.validate(command))
 		e.unit("lady").ap = cost

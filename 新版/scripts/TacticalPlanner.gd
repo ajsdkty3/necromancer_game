@@ -136,23 +136,26 @@ func ranged_endpoints(e, actor: Dictionary, paths: Dictionary) -> Array:
 	if current_shot and not actor.disarmed and int(actor.ap) >= attack_cost:
 		firing.append({"cell":start,"score":position_value(e,actor,start)})
 	var rated: Array = []
+	var next_turn_angles: Array = []
 	for p in paths:
 		var cost: int = paths[p].size()
 		# Only a brief melee disengagement is considered; other moves seek firing angles.
-		if engaged and cost > 2: continue
+		if engaged and current_shot and cost > 2: continue
 		var probe := actor.duplicate(true)
 		probe.position = Rules.packed(p)
 		var can_shoot := targets.any(func(target): return e.clear_shot(probe,target))
 		var rank := position_value(e,actor,p)-cost*0.5
 		var entry := {"cell":p,"score":rank}
-		if can_shoot and not actor.disarmed and int(actor.ap)-cost >= attack_cost:
-			firing.append(entry)
+		if can_shoot:
+			next_turn_angles.append(entry)
+			if not actor.disarmed and int(actor.ap)-cost >= attack_cost: firing.append(entry)
 		rated.append(entry)
 	# This is a candidate constraint, not merely a bonus that the final team
 	# score can override: an available shot must not be traded for fleeing.
 	if not firing.is_empty():
 		firing.sort_custom(func(a,b): return a.score > b.score)
 		return firing.slice(0,POSITION_LIMIT).map(func(entry): return entry.cell)
+	if not next_turn_angles.is_empty(): rated = next_turn_angles
 	rated.sort_custom(func(a,b): return a.score > b.score)
 	var result: Array = [start]
 	for entry in rated.slice(0,POSITION_LIMIT-1): result.append(entry.cell)
@@ -220,11 +223,19 @@ func unit_options(e) -> Array:
 			prefix.append(move)
 		for style in ["control","support"]:
 			var branch = fork(moved)
+			var has_clear_angle: bool = moved.winner == "" and moved.unit(id).alive and e.definitions[actor.type].has("ranged_range") and living(moved,"undead").any(func(target): return moved.clear_shot(moved.unit(id),target))
 			var sequence := prefix.duplicate(true)
+			var friendly_fire := false
+			var safe_attack := false
 			for action_index in 4:
 				if branch.winner != "" or not branch.unit(id).alive: break
 				var action := select_ability(branch,id,style)
 				if action.is_empty(): break
+				if is_attack(action):
+					var hits_friend := hits_ally(branch,branch.unit(id),action)
+					if safe_attack and hits_friend: break
+					friendly_fire = friendly_fire or hits_friend
+					safe_attack = safe_attack or not hits_friend
 				branch.execute(action)
 				sequence.append(action)
 			if branch.phase == "human" and branch.winner == "":
@@ -232,8 +243,27 @@ func unit_options(e) -> Array:
 				branch.execute(end)
 				sequence.append(end)
 			explored += 1
-			options.append({"state":branch,"actions":sequence,"score":evaluate(branch)})
+			options.append({"state":branch,"actions":sequence,"score":evaluate(branch),"friendly_fire":friendly_fire,"safe_attack":safe_attack,"clear_angle":has_clear_angle})
+	if actor.get("faction","") == "bandit":
+		if options.any(func(option): return option.safe_attack and not option.friendly_fire):
+			return options.filter(func(option): return not option.friendly_fire)
+		if options.any(func(option): return option.friendly_fire):
+			var safe_positions := options.filter(func(option): return option.clear_angle and not option.friendly_fire)
+			return safe_positions if not safe_positions.is_empty() else options.filter(func(option): return option.friendly_fire)
 	return options
+
+func is_attack(a: Dictionary) -> bool:
+	return a.kind in ["SLAUGHTER","CRUSH_ADVANCE","LACERATE","BITE","EXECUTION","CHOP","SHOOT","CARVE","STONE","HAMSTRING","DISARM","BASH"]
+
+func hits_ally(e, actor: Dictionary, a: Dictionary) -> bool:
+	if a.kind == "SLAUGHTER":
+		for p in e.slaughter_cells(actor,Rules.cell(a.cell)):
+			var target: Dictionary = e.occupant(p)
+			if not target.is_empty() and not target.corpse and target.team == actor.team: return true
+	elif e.definitions[actor.type].has("ranged_range"):
+		var target: Dictionary = e.shot_target(actor,Rules.cell(e.unit(a.target).position))
+		return not target.is_empty() and not target.corpse and target.team == actor.team
+	return false
 
 func select_ability(e, id: String, style: String) -> Dictionary:
 	var best: Dictionary = {}
@@ -251,12 +281,14 @@ func select_ability(e, id: String, style: String) -> Dictionary:
 				if target.team == actor.team: friends_hit += 1
 				else: enemies_hit += 1
 			if enemies_hit == 0: continue
-			rank = 20.0 + enemies_hit*25.0 - friends_hit*50.0
-		elif a.kind in ["CRUSH_ADVANCE","SMASH","LACERATE","BLOODLETTING","BITE","EXECUTION","CHOP","SHOOT","FRENZY","WEAK_SHOT","CARVE","STONE","HAMSTRING","SNIPE"]:
+			rank = 20.0 + enemies_hit*25.0 - (200.0 + friends_hit*50.0 if a.kind == "SLAUGHTER" and friends_hit > 0 else 0.0)
+		elif a.kind in ["CRUSH_ADVANCE","LACERATE","BITE","EXECUTION","CHOP","SHOOT","CARVE","STONE","HAMSTRING"]:
 			var target: Dictionary = e.unit(a.target)
 			if target.team == actor.team or target.corpse: continue
-			if a.kind in ["SHOOT","WEAK_SHOT","STONE","HAMSTRING","SNIPE"] and not e.clear_shot(actor,target): continue
-			rank = 20.0 + (12.0 if a.kind in ["FRENZY","WEAK_SHOT","SNIPE","SMASH","BLOODLETTING","EXECUTION"] else 0.0)
+			rank = 20.0 + (12.0 if e.surrounded(actor,target) or a.kind == "EXECUTION" else 0.0)
+			if e.definitions[actor.type].has("ranged_range") and not e.clear_shot(actor,target):
+				if not hits_ally(e,actor,a): continue
+				rank -= 250.0
 			if target.id == focus_id: rank += 100.0
 		elif a.kind in ["DISARM","BASH"]:
 			var target: Dictionary = e.unit(a.target)

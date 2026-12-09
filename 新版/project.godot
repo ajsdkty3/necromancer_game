@@ -12,7 +12,7 @@ config_version=5
 
 config/name="流放死亡法师"
 run/main_scene="res://Battle.tscn"
-config/features=PackedStringArray("4.6", "GL Compatibility")
+config/features=PackedStringArray("4.7", "GL Compatibility")
 
 [display]
 

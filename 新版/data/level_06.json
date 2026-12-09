@@ -1,0 +1,58 @@
+{
+  "name": "测试六 · 食尸鬼与强盗",
+  "width": 16,
+  "height": 10,
+  "seed": null,
+  "obstacles": [],
+  "units": [
+    {
+      "id": "pale_lady",
+      "type": "pale_lady",
+      "team": "undead",
+      "position": [
+        2,
+        4
+      ]
+    },
+    {
+      "id": "ghoul",
+      "type": "hollow_ghoul",
+      "team": "undead",
+      "position": [
+        4,
+        4
+      ],
+      "autonomous": true
+    },
+    {
+      "id": "scavenger",
+      "type": "scavenger",
+      "team": "human",
+      "position": [
+        10,
+        4
+      ],
+      "faction": "bandit"
+    },
+    {
+      "id": "vagrant",
+      "type": "vagrant",
+      "team": "human",
+      "position": [
+        11,
+        3
+      ],
+      "faction": "bandit"
+    },
+    {
+      "id": "butcher",
+      "type": "butcher",
+      "team": "human",
+      "position": [
+        11,
+        5
+      ],
+      "faction": "bandit"
+    }
+  ]
+}

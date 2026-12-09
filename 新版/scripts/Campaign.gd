@@ -1,11 +1,13 @@
 extends RefCounted
 ## 路线与队伍状态；战斗UI只提交结算、收编、前进请求。
+const FORMATION_COLUMNS := 16
 const LAST_STAGE := 10
 const CEMETERY_STAGES := [3,6,9]
 const Rules = preload("res://scripts/Rules.gd")
 var stage := 1
 var completed := 0
 var roster: Array = []
+var formation: Dictionary = {}
 var state := "idle" # battle / reward / camp / cemetery / defeated
 var cemetery_used: Dictionary = {}
 var cemetery_pending: Dictionary = {}
@@ -24,6 +26,7 @@ func _init():
 func start_new(seed_value: int = -1):
 	if seed_value < 0: route_rng.randomize()
 	else: route_rng.seed = seed_value
+	formation.clear()
 	encounters.clear()
 	battle_seeds.clear()
 	stage = 1
@@ -61,6 +64,54 @@ func deployment_cells(front: int, rows: int, toward: int, count: int) -> Array:
 			slots.append([front+column*toward,y])
 	return slots
 
+static func formation_row(member: Dictionary) -> int:
+	if member.has("revived_damage"): return -1
+	return 0 if str(member.type).begins_with("hollow_") else 1
+
+func formation_slots() -> Array:
+	var rows := [[],[]]
+	for row in rows:
+		row.resize(FORMATION_COLUMNS)
+		row.fill("")
+	for member in roster:
+		var row := formation_row(member)
+		var column := int(formation.get(member.id,-1))
+		if row >= 0 and column >= 0 and column < FORMATION_COLUMNS and rows[row][column] == "":
+			rows[row][column] = member.id
+	for member in roster:
+		var row := formation_row(member)
+		if row < 0 or member.id in rows[row]: continue
+		for slot in deployment_cells(0,FORMATION_COLUMNS,0,1):
+			if rows[row][slot[1]] == "":
+				rows[row][slot[1]] = member.id
+				break
+	return rows
+
+func formation_positions() -> Dictionary:
+	var positions := {}
+	var slots := formation_slots()
+	for row in 2:
+		for column in FORMATION_COLUMNS:
+			var id: String = slots[row][column]
+			if id != "": positions[id] = [5 if row == 0 else 3,column]
+	return positions
+
+func can_edit_formation() -> bool:
+	return state in ["camp","cemetery"] or (state == "battle" and battle != null and battle.history.is_empty() and battle.round_number == 1 and battle.winner == "")
+
+func move_formation_member(id: String, row: int, column: int) -> bool:
+	if not can_edit_formation() or row < 0 or row >= 2 or column < 0 or column >= FORMATION_COLUMNS: return false
+	var slots := formation_slots()
+	var previous: int = slots[row].find(id)
+	if id == "" or previous < 0 or previous == column: return false
+	slots[row][previous] = slots[row][column]
+	slots[row][column] = id
+	formation.clear()
+	for line in slots:
+		for i in line.size():
+			if line[i] != "": formation[line[i]] = i
+	return true
+
 func launch():
 	if state != "camp" or stage > LAST_STAGE or roster.is_empty(): return null
 	if stage in CEMETERY_STAGES:
@@ -81,15 +132,22 @@ func launch():
 			automatic.append(member)
 		else:
 			bound.append(member)
-	var rows := maxi(10,maxi(bound.size(),ceili(float(automatic.size())/2)))
+	var positions_by_id := formation_positions()
+	var rows := 10
+	for position in positions_by_id.values():
+		rows = maxi(rows,int(position[1])+1)
+	var reserve: Array = automatic.filter(func(m): return not positions_by_id.has(m.id))
+	var bound_reserve: Array = bound.filter(func(m): return not positions_by_id.has(m.id))
+	rows = maxi(rows,reserve.size())
+	if not bound_reserve.is_empty(): rows = maxi(rows,FORMATION_COLUMNS+bound_reserve.size())
+	var reserve_cells := deployment_cells(4,rows,-1,reserve.size())
+	for i in reserve.size(): positions_by_id[reserve[i].id] = reserve_cells[i]
+	for i in bound_reserve.size(): positions_by_id[bound_reserve[i].id] = [3,FORMATION_COLUMNS+i]
 	var entries: Array = []
-	for is_automatic in [false,true]:
-		var group: Array = automatic if is_automatic else bound
-		var slots := deployment_cells(5 if is_automatic else 3,rows,-1,group.size())
-		for i in group.size():
-			var member: Dictionary = group[i]
-			entries.append({"id":member.id,"name":definitions[member.type].name,"type":member.type,"team":"undead","position":slots[i],"autonomous":is_automatic,"damage_bonus":int(member.get("damage_bonus",0))})
-			if member.has("revived_damage"): entries[-1].revived_damage = member.revived_damage
+	for member in roster:
+		var is_automatic := formation_row(member) != 1
+		entries.append({"id":member.id,"name":definitions[member.type].name,"type":member.type,"team":"undead","position":positions_by_id[member.id],"autonomous":is_automatic,"damage_bonus":int(member.get("damage_bonus",0))})
+		if member.has("revived_damage"): entries[-1].revived_damage = member.revived_damage
 	var enemy_count := 0
 	for value in encounter.enemies.values(): enemy_count += int(value)
 	var positions := deployment_cells(13,rows,1,enemy_count)

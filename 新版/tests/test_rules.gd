@@ -11,7 +11,7 @@ func check(value: bool, message: String):
 		printerr("FAIL: " + message)
 
 func fixture():
-	var e = Rules.new()
+	var e = Rules.new(-1,true,0)
 	e.obstacles = []
 	e.unit("guard").position = [3,4]
 	e.unit("hook_a").position = [5,4]
@@ -39,37 +39,37 @@ func _initialize():
 	quit(1 if failures else 0)
 
 func initial_and_paths():
-	var e = Rules.new(99)
-	check(e.domination == 30 and e.cap == 30 and e.regen == 10,"domination configuration")
+	var e = Rules.new(99,true,0)
+	check(e.unit("guard").max_ap == 6,"independent AP configuration")
 	check(e.units.size() == 4 and e.unit("guard").hp == 20,"deployment")
-	check(e.unit("hook_a").hp == 10 and e.unit("hook_a").ap == 10,"hook stats")
-	check(e.unit("shield").hp == 15 and e.unit("shield").ap == 10,"shield stats")
+	check(e.unit("hook_a").hp == 20 and e.unit("hook_a").ap == 10,"hook stats")
+	check(e.unit("shield").hp == 30 and e.unit("shield").ap == 10,"shield stats")
 	check(e.human_order[2] == "shield","speed ordering")
 	check(e.obstacles.has([6,2]) and e.blocked(Vector2i(6,2)),"JSON obstacle coordinates normalized and blocked")
-	var same = Rules.new(99)
+	var same = Rules.new(99,true,0)
 	check(e.human_order == same.human_order,"seed reproducibility")
 	var orders: Dictionary = {}
 	for seed_value in 20:
-		var seeded = Rules.new(seed_value)
+		var seeded = Rules.new(seed_value,true,0)
 		orders[seeded.human_order[0]] = true
 	check(orders.size() == 1,"position-based ties do not change across seeds")
 	check(not Rules.adjacent4(Vector2i(0,0),Vector2i(1,1)),"no diagonal movement")
 	check(Rules.adjacent8(Vector2i(0,0),Vector2i(1,1)),"eight-cell attack exception")
 	e = fixture()
-	e.domination = 1
+	e.unit("guard").ap = 1
 	check(e.paths("guard").size() == 4,"one AP reaches four cells")
 	check(not e.validate({"actor":"guard","kind":"MOVE","cell":[4,5]}),"no diagonal shortcut with one AP")
 	e.obstacles = [[4,4]]
 	check(not e.paths("guard").has(Vector2i(4,4)),"obstacle blocked")
 	var hp_before: int = e.unit("guard").hp
 	e.execute({"actor":"guard","kind":"MOVE","cell":[4,4]})
-	check(e.domination == 1 and e.unit("guard").hp == hp_before,"invalid action has no cost")
+	check(e.unit("guard").ap == 1 and e.unit("guard").hp == hp_before,"invalid action has no cost")
 
 func brace_steps():
 	var e = fixture()
 	e.unit("hook_a").braced = true
 	var events: Array = e.execute({"actor":"guard","kind":"MOVE","cell":[4,4]})
-	check(e.unit("guard").hp == 17 and e.domination == 29,"enter brace costs one and damage three")
+	check(e.unit("guard").hp == 17 and e.unit("guard").ap == 5,"enter brace costs one and damage three")
 	var damage_event: Dictionary = events.filter(func(x): return x.kind == "damage")[0]
 	check(damage_event.state.units[0].position == [4,4],"entry damage at destination")
 	events = e.execute({"actor":"guard","kind":"MOVE","cell":[4,5]})
@@ -83,17 +83,15 @@ func brace_steps():
 	e.unit("guard").position = [4,4]
 	e.unit("guard").hp = 3
 	e.unit("hook_a").braced = true
-	e.domination = 10
 	e.execute({"actor":"guard","kind":"MOVE","cell":[2,4]})
 	check(not e.unit("guard").alive and e.unit("guard").position == [4,4],"lethal leaving stays old cell")
-	check(e.domination == 9,"only attempted step charged, no death refund")
+	check(e.unit("guard").ap == 5,"only attempted step charged, no death refund")
 	check(e.winner == "human","last undead defeat")
 	e = fixture()
 	e.unit("guard").hp = 3
 	e.unit("hook_a").braced = true
-	e.domination = 10
 	e.execute({"actor":"guard","kind":"MOVE","cell":[4,4]})
-	check(e.unit("guard").position == [4,4] and e.domination == 9,"lethal entry pays step and dies at new cell")
+	check(e.unit("guard").position == [4,4] and e.unit("guard").ap == 5,"lethal entry pays step and dies at new cell")
 	e = fixture()
 	e.unit("guard").position = [4,4]
 	e.unit("hook_b").position = [5,5]
@@ -102,7 +100,7 @@ func brace_steps():
 	events = e.execute({"actor":"guard","kind":"MOVE","cell":[3,4]})
 	check(count_events(events,"attack") == 2,"multiple bracers trigger in deployment order")
 	check(e.unit("guard").hp == 12,"human adjacent ally damage bonus retained")
-	# 没有控制区：未架矛的相邻敌人不会触发任何反击。
+	# 没有控制区：未架镰的相邻敌人不会触发任何反击。
 	e = fixture()
 	e.unit("guard").position = [4,4]
 	events = e.execute({"actor":"guard","kind":"MOVE","cell":[3,4]})
@@ -126,7 +124,7 @@ func brace_opening():
 	var attack := {"actor":"hook_a","kind":"BRACE","target":"guard"}
 	check(e.validate(attack),"opening strike can target diagonal enemy")
 	events = e.execute(attack)
-	check(e.unit("guard").hp == 18,"opening base one plus trait one, not movement damage")
+	check(e.unit("guard").hp == 18,"opening strike includes kingdom trait")
 	check(count_events(events,"damage") == 1,"activation causes exactly one opening hit")
 	var opening: Dictionary = events.filter(func(x): return x.kind == "damage")[0]
 	check(opening.base_damage == 1 and opening.message.contains("架镰先击"),"opening log and base damage explicit")
@@ -160,8 +158,8 @@ func guard_and_corpses():
 	e.unit("shield").position = [5,5]
 	e.unit("shield").protecting = true
 	e.hit(e.unit("guard"),e.unit("hook_a"),10,"test")
-	check(e.unit("hook_a").hp == 10 and e.unit("shield").hp == 5,"guard transfers full damage")
-	e.hit(e.unit("guard"),e.unit("shield"),10,"test")
+	check(e.unit("hook_a").hp == 20 and e.unit("shield").hp == 20,"guard transfers full damage")
+	e.hit(e.unit("guard"),e.unit("shield"),20,"test")
 	check(not e.unit("shield").alive and e.unit("shield_corpse").hp == 10,"human death produces ten HP corpse")
 	check(e.blocked(Vector2i(5,5)),"corpse blocks movement")
 	check(e.protector(e.unit("shield_corpse")).is_empty(),"corpse cannot be guarded")
@@ -172,9 +170,11 @@ func guard_and_corpses():
 	e.unit("guard").position = [4,4]
 	e.unit("shield").position = [5,5]
 	e.unit("shield").protecting = true
+	e.unit("guard").ap = 8
+	e.unit("shield").hp = 10
 	var events: Array = e.execute({"actor":"guard","kind":"SWEEP"})
-	check(e.domination == 10 and count_events(events,"damage") == 2,"sweep pays20 and both AoE hits resolve")
-	check(e.unit("hook_a").hp == 10 and not e.unit("shield").alive,"shield takes its own and transferred AoE hit")
+	check(e.unit("guard").ap == 0 and count_events(events,"damage") == 2,"sweep pays 8 AP and both AoE hits resolve")
+	check(e.unit("hook_a").hp == 20 and not e.unit("shield").alive,"shield takes its own and transferred AoE hit")
 	check(e.unit("shield_corpse").hp == 10,"new corpse not hit again by same sweep")
 	check(e.winner == "","corpses do not end fight while humans live")
 	e = fixture()
@@ -182,7 +182,7 @@ func guard_and_corpses():
 	e.human_index = 2
 	e.unit("shield").protecting = true
 	e.execute({"actor":"shield","kind":"MOVE","cell":[14,7]})
-	check(not e.unit("shield").protecting and e.unit("shield").ap == 9,"moving breaks guard")
+	check(not e.unit("shield").protecting and e.unit("shield").ap == 9,"moving clears shield stance")
 
 func advantages_and_status():
 	var e = fixture()
@@ -229,15 +229,15 @@ func advantages_and_status():
 	check(e.special_targets("hook_a").is_empty(),"corpse does not count toward surround")
 
 func turns_and_ai():
-	var e = Rules.new()
+	var e = Rules.new(-1,true,0)
 	var order: Array = e.human_order.duplicate()
-	e.domination = 8
+	e.unit("guard").ap = 1
 	e.execute({"kind":"END_TURN"})
 	end_humans(e)
-	check(e.domination == 18 and e.round_number == 2,"carry over plus ten")
+	check(e.unit("guard").ap == 6 and e.round_number == 2,"AP resets to the unit maximum")
 	check(e.human_order == order,"tie order remains fixed")
 	# 集成模拟：AI 只能提交合法动作，必须在有限步内交还回合。
-	e = Rules.new(77)
+	e = Rules.new(77,true,0)
 	for turn in 3:
 		if e.winner != "": break
 		e.execute({"kind":"END_TURN"})
@@ -253,6 +253,6 @@ func turns_and_ai():
 	check(Policy.distance(Rules.cell(e.unit("hook_a").position),Rules.cell(e.unit("guard").position)) < 8,"team advances instead of repeatedly bracing far away")
 	var state_text := JSON.stringify(e.observation())
 	check(JSON.parse_string(state_text) is Dictionary,"observation JSON serialization")
-	var replay = Rules.new(int(e.observation().rng_seed))
+	var replay = Rules.new(int(e.observation().rng_seed),true,0)
 	for action in JSON.parse_string(JSON.stringify(e.history)): replay.execute(action)
 	check(JSON.stringify(replay.observation()) == state_text,"seed and action history replay")

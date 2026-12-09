@@ -15,7 +15,7 @@ func _initialize():
 	assert(not e.surrounded(actor,target))
 	e.die(e.unit("vagrant"))
 	assert(e.surrounded(actor,target))
-	assert(e.validate({"actor":actor.id,"kind":"THRUST","target":target.id}))
+	assert(e.validate({"actor":actor.id,"kind":"SLASH","target":target.id}))
 	# Human actors cannot count corpses, even corpses of their own faction.
 	var human: Dictionary = e.unit("scavenger_2")
 	human.position = [4,4]
@@ -27,12 +27,12 @@ func _initialize():
 	corpse.position = [6,5]
 	e.die(corpse)
 	assert(not e.surrounded(actor,target))
-	# Hollow units use the same faction advantage check and choose their advantage.
+	# Hollow units use the same faction advantage check and upgrade their normal attack.
 	corpse.alive = true
 	actor.type = "hollow_raider"
 	actor.autonomous = true
 	actor.ap = 6
-	assert(Hollow.choose_action(e).kind == "FRENZY")
+	assert(Hollow.choose_action(e).kind == "CHOP")
 	# Neither autonomous nor bound undead return domination on death.
 	e.domination = 3
 	var reserve: Dictionary = actor.duplicate(true)
