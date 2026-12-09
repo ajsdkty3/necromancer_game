@@ -1,43 +1,21 @@
 {
-  "name": "第二关 · 强盗伏击",
-  "width": 16,
+  "name": "测试二 · 屠戮猎群",
+  "width": 24,
   "height": 10,
   "seed": null,
-  "obstacles": [
-    [
-      6,
-      2
-    ],
-    [
-      7,
-      2
-    ],
-    [
-      6,
-      3
-    ],
-    [
-      9,
-      7
-    ],
-    [
-      10,
-      7
-    ],
-    [
-      10,
-      6
-    ],
-    [
-      4,
-      8
-    ],
-    [
-      12,
-      1
-    ]
-  ],
+  "obstacles": [],
   "units": [
+    {
+      "id": "pale_lady",
+      "name": "苍白夫人",
+      "type": "pale_lady",
+      "team": "undead",
+      "position": [
+        3,
+        4
+      ],
+      "autonomous": false
+    },
     {
       "id": "guard",
       "name": "亡骸禁卫",
@@ -46,61 +24,255 @@
       "position": [
         3,
         5
-      ]
+      ],
+      "autonomous": false
     },
     {
-      "id": "hollow_hook",
-      "name": "钩镰兵",
-      "type": "hollow_hook",
+      "id": "hollow_dog_0",
+      "name": "恶犬",
+      "type": "hollow_dog",
       "team": "undead",
       "position": [
-        3,
+        5,
+        3
+      ],
+      "autonomous": true
+    },
+    {
+      "id": "hollow_dog_1",
+      "name": "恶犬",
+      "type": "hollow_dog",
+      "team": "undead",
+      "position": [
+        5,
         6
       ],
       "autonomous": true
     },
     {
-      "id": "raider_0",
-      "name": "劫掠者",
-      "type": "raider",
-      "team": "human",
-      "faction": "bandit",
-      "position": [
-        11,
-        3
-      ]
-    },
-    {
-      "id": "raider_1",
-      "name": "劫掠者",
-      "type": "raider",
-      "team": "human",
-      "faction": "bandit",
-      "position": [
-        11,
-        7
-      ]
-    },
-    {
-      "id": "ambusher_0",
+      "id": "hollow_ambusher_0",
       "name": "伏击者",
-      "type": "ambusher",
+      "type": "hollow_ambusher",
+      "team": "undead",
+      "position": [
+        5,
+        2
+      ],
+      "autonomous": true
+    },
+    {
+      "id": "hollow_ambusher_1",
+      "name": "伏击者",
+      "type": "hollow_ambusher",
+      "team": "undead",
+      "position": [
+        5,
+        7
+      ],
+      "autonomous": true
+    },
+    {
+      "id": "hollow_raider_0",
+      "name": "劫掠者",
+      "type": "hollow_raider",
+      "team": "undead",
+      "position": [
+        5,
+        1
+      ],
+      "autonomous": true
+    },
+    {
+      "id": "hollow_raider_1",
+      "name": "劫掠者",
+      "type": "hollow_raider",
+      "team": "undead",
+      "position": [
+        5,
+        8
+      ],
+      "autonomous": true
+    },
+    {
+      "id": "hollow_butcher_0",
+      "name": "屠夫",
+      "type": "hollow_butcher",
+      "team": "undead",
+      "position": [
+        5,
+        0
+      ],
+      "autonomous": true
+    },
+    {
+      "id": "hollow_butcher_1",
+      "name": "屠夫",
+      "type": "hollow_butcher",
+      "team": "undead",
+      "position": [
+        5,
+        9
+      ],
+      "autonomous": true
+    },
+    {
+      "id": "executioner_0",
+      "type": "executioner",
       "team": "human",
       "faction": "bandit",
       "position": [
-        12,
+        17,
+        4
+      ]
+    },
+    {
+      "id": "executioner_1",
+      "type": "executioner",
+      "team": "human",
+      "faction": "bandit",
+      "position": [
+        17,
+        5
+      ]
+    },
+    {
+      "id": "dog_0",
+      "type": "dog",
+      "team": "human",
+      "faction": "bandit",
+      "position": [
+        14,
+        0
+      ]
+    },
+    {
+      "id": "dog_1",
+      "type": "dog",
+      "team": "human",
+      "faction": "bandit",
+      "position": [
+        14,
+        1
+      ]
+    },
+    {
+      "id": "dog_2",
+      "type": "dog",
+      "team": "human",
+      "faction": "bandit",
+      "position": [
+        14,
         2
       ]
     },
     {
-      "id": "ambusher_1",
-      "name": "伏击者",
-      "type": "ambusher",
+      "id": "dog_3",
+      "type": "dog",
       "team": "human",
       "faction": "bandit",
       "position": [
-        12,
+        14,
+        3
+      ]
+    },
+    {
+      "id": "dog_4",
+      "type": "dog",
+      "team": "human",
+      "faction": "bandit",
+      "position": [
+        14,
+        6
+      ]
+    },
+    {
+      "id": "dog_5",
+      "type": "dog",
+      "team": "human",
+      "faction": "bandit",
+      "position": [
+        14,
+        7
+      ]
+    },
+    {
+      "id": "dog_6",
+      "type": "dog",
+      "team": "human",
+      "faction": "bandit",
+      "position": [
+        14,
         8
+      ]
+    },
+    {
+      "id": "dog_7",
+      "type": "dog",
+      "team": "human",
+      "faction": "bandit",
+      "position": [
+        14,
+        9
+      ]
+    },
+    {
+      "id": "butcher_0",
+      "type": "butcher",
+      "team": "human",
+      "faction": "bandit",
+      "position": [
+        16,
+        2
+      ]
+    },
+    {
+      "id": "butcher_1",
+      "type": "butcher",
+      "team": "human",
+      "faction": "bandit",
+      "position": [
+        16,
+        3
+      ]
+    },
+    {
+      "id": "butcher_2",
+      "type": "butcher",
+      "team": "human",
+      "faction": "bandit",
+      "position": [
+        16,
+        4
+      ]
+    },
+    {
+      "id": "butcher_3",
+      "type": "butcher",
+      "team": "human",
+      "faction": "bandit",
+      "position": [
+        16,
+        5
+      ]
+    },
+    {
+      "id": "butcher_4",
+      "type": "butcher",
+      "team": "human",
+      "faction": "bandit",
+      "position": [
+        16,
+        6
+      ]
+    },
+    {
+      "id": "butcher_5",
+      "type": "butcher",
+      "team": "human",
+      "faction": "bandit",
+      "position": [
+        16,
+        7
       ]
     }
   ]

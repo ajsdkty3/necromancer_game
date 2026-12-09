@@ -10,10 +10,7 @@
       "name": "pale_knight",
       "type": "pale_knight",
       "team": "undead",
-      "position": [
-        3,
-        4
-      ],
+      "position": [3, 4],
       "autonomous": false
     },
     {
@@ -21,10 +18,7 @@
       "name": "bound_zombie",
       "type": "bound_zombie",
       "team": "undead",
-      "position": [
-        3,
-        6
-      ],
+      "position": [3, 5],
       "autonomous": false
     },
     {
@@ -32,10 +26,7 @@
       "name": "hollow_scavenger",
       "type": "hollow_scavenger",
       "team": "undead",
-      "position": [
-        2,
-        3
-      ],
+      "position": [5, 3],
       "autonomous": true
     },
     {
@@ -43,10 +34,7 @@
       "name": "hollow_scavenger",
       "type": "hollow_scavenger",
       "team": "undead",
-      "position": [
-        2,
-        5
-      ],
+      "position": [5, 6],
       "autonomous": true
     },
     {
@@ -54,10 +42,7 @@
       "name": "hollow_scavenger",
       "type": "hollow_scavenger",
       "team": "undead",
-      "position": [
-        2,
-        7
-      ],
+      "position": [5, 2],
       "autonomous": true
     },
     {

@@ -44,9 +44,10 @@ func test_cleave_and_commands():
 	root.add_child(scene)
 	scene.set_process(false)
 	scene.start_campaign()
-	assert(scene.buttons[1].text.contains("分散 · 3AP"))
-	assert(scene.buttons[2].text.contains("进攻 · 3AP"))
-	assert(scene.buttons[3].text.contains("防御 · 3AP"))
+	scene.install_battle(preload("res://tests/fixtures/StartingBattle.gd").start(scene.campaign,42))
+	assert(scene.buttons[1].text.contains("分散 · 1AP"))
+	assert(scene.buttons[2].text.contains("进攻 · 1AP"))
+	assert(scene.buttons[3].text.contains("防御 · 1AP"))
 	assert(scene.buttons[4].text.contains("冥祝 · 5AP"))
 	scene.open_test_formation(6)
 	scene.start_test(6)
@@ -93,6 +94,7 @@ func test_ghoul():
 		entry("target","scavenger","human",[4,4],"bandit"),
 		entry("reserve","brute","human",[9,7],"bandit"),
 	])
+	e.unit("target").hp = 2
 	attack(e,"ghoul","REND","target")
 	e.unit("ghoul").ap = 6
 	e.unit("ghoul").hp = 2

@@ -9,7 +9,7 @@ func check(value: bool, label: String):
 		printerr("FAIL: " + label)
 
 func fixture():
-	var e = Rules.new(42,true,2)
+	var e = Rules.new(42,true,2,JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/legacy_bandits.json")))
 	e.obstacles.clear()
 	e.unit("guard").position = [5,5]
 	e.unit("guard").hp = 50
@@ -24,9 +24,9 @@ func fixture():
 	return e
 
 func _initialize():
-	var e = Rules.new(42,true,2)
+	var e = Rules.new(42,true,2,JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/legacy_bandits.json")))
 	check(e.units.size() == 6,"second level roster")
-	for row in [["scavenger",6,2,3],["vagrant",6,2,4],["raider",6,2,4],["ambusher",6,2,5]]:
+	for row in [["scavenger",6,2,3],["vagrant",6,2,4],["raider",6,2,4],["ambusher",6,2,4]]:
 		var d: Dictionary = e.definitions[row[0]]
 		check(d.ap == row[1] and d.damage == row[2] and d.normal_cost == row[3],"updated bandit balance")
 		var hollow: Dictionary = e.definitions["hollow_"+row[0]]
@@ -67,7 +67,7 @@ func _initialize():
 	e.unit("guard").hp = 1
 	events = e.execute({"actor":"raider_0","kind":"CHOP","target":"guard"})
 	check(events.filter(func(x): return x.kind == "damage").size() == 1,"stop strikes after death")
-	e = Rules.new(42,true,2)
+	e = Rules.new(42,true,2,JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/legacy_bandits.json")))
 	for turn in 10:
 		if e.winner != "": break
 		while e.active_hollow() != "": e.execute(Hollow.choose_action(e))

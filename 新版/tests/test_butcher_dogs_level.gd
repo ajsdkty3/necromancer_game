@@ -37,8 +37,8 @@ func run():
 	check(scene.engine.unit("hollow_dog_0").position == [5,15] and scene.engine.unit("pale_lady").position == [3,13],"test uses chosen positions")
 	scene.retry_current()
 	check(scene.engine.unit("hollow_dog_0").position == [5,15],"test retry retains formation")
-	check(scene.level == 1 and scene.engine.units.size() == 22 and not scene.campaign_mode,"test one opens the replacement encounter")
-	var first_roster := {"pale_lady":1,"revenant":1,"hollow_dog":2,"hollow_ambusher":2,"hollow_raider":2,"hollow_butcher":2,"headhunter":2,"ambusher":4,"vagrant":6}
+	check(scene.level == 1 and scene.engine.units.size() == 26 and not scene.campaign_mode,"test one opens the replacement encounter")
+	var first_roster := {"pale_lady":1,"revenant":1,"hollow_dog":2,"hollow_ambusher":2,"hollow_raider":2,"hollow_butcher":2,"headhunter":2,"ambusher":6,"vagrant":8}
 	for kind in first_roster:
 		check(scene.engine.units.filter(func(u): return u.type == kind).size() == first_roster[kind],"test one unit count for "+kind)
 	check(scene.engine.active_undead() == "pale_lady","Pale Lady opens test one")

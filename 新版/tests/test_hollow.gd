@@ -2,7 +2,7 @@ extends SceneTree
 const Rules = preload("res://scripts/Rules.gd")
 const Hollow = preload("res://scripts/HollowPolicy.gd")
 func _initialize():
-	var e = Rules.new(42,true,2)
+	var e = Rules.new(42,true,2,JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/legacy_bandits.json")))
 	assert(e.player_turn() and e.active_undead() == "guard")
 	e.execute({"actor":"guard","kind":"END_UNDEAD"})
 	assert(e.active_hollow() == "hollow_hook")

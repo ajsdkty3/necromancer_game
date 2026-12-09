@@ -1,19 +1,22 @@
 extends RefCounted
 const Clearing = preload("res://scripts/CorpseClearing.gd")
 const Rules = preload("res://scripts/Rules.gd")
+const Dogs = preload("res://scripts/DogPolicy.gd")
 
 static func choose_action(e) -> Dictionary:
 	var id: String = e.active_hollow()
 	var end := {"actor":id,"kind":"END_AUTO"}
 	var actor: Dictionary = e.unit(id)
 	if actor.is_empty() or not e.can_act(actor): return end
-	if e.units.any(func(u): return u.alive and u.team == actor.team and u.type == "pale_lady" and not u.has("revived_damage")):
+	# Local feeding takes priority over orders and route planning.
+	var devour := adjacent_devour(e,actor)
+	if not devour.is_empty(): return devour
+	if e.units.any(func(u): return u.alive and u.team == actor.team and u.type == "pale_lady"):
 		if Rules.is_hollow(actor):
 			return end if e.hollow_command.is_empty() else follow_command(e,actor,end)
-		# Newly raised followers inherit the current attack order on their first turn.
-		if actor.has("revived_damage") and e.hollow_command.get("kind","") == "ORDER_ATTACK":
-			return follow_command(e,actor,end)
 	var clearing := Clearing.choose(e,id)
+	var dog_action := Dogs.choose(e,actor)
+	if not dog_action.is_empty(): return dog_action
 	if not clearing.is_empty(): return clearing
 	var enemies: Array = e.units.filter(func(u): return u.alive and not u.corpse and u.team == "human")
 	if enemies.is_empty(): return end
@@ -64,6 +67,15 @@ static func choose_action(e) -> Dictionary:
 		return {"actor":id,"kind":"MOVE","cell":paths[best][0]}
 	return end
 
+static func adjacent_devour(e, actor: Dictionary) -> Dictionary:
+	var action: Dictionary = e.definitions[actor.type].get("extra_actions",{}).get("DEVOUR",{})
+	if action.is_empty() or actor.disarmed or e.resource(actor) < int(action.cost): return {}
+	var best: Dictionary = {}
+	for direction in Rules.DIRS:
+		var target: Dictionary = e.occupant(Rules.cell(actor.position)+direction)
+		if not target.is_empty() and target.corpse and (best.is_empty() or target.hp > best.hp): best = target
+	return {} if best.is_empty() else {"actor":actor.id,"kind":"DEVOUR","target":best.id}
+
 static func follow_command(e, actor: Dictionary, end: Dictionary) -> Dictionary:
 	var order: Dictionary = e.hollow_command
 	var origin := Rules.cell(actor.position)
@@ -80,6 +92,7 @@ static func follow_command(e, actor: Dictionary, end: Dictionary) -> Dictionary:
 		return end if best == origin else {"actor":actor.id,"kind":"MOVE","cell":Rules.packed(best)}
 
 	var destination := Rules.cell(order.cell)
+	if order.kind == "ORDER_DEFEND": return defend_area(e,actor,destination,end)
 	if destination == origin: return end
 	var occupied: Dictionary = {}
 	for u in e.units:
@@ -96,6 +109,8 @@ static func follow_command(e, actor: Dictionary, end: Dictionary) -> Dictionary:
 			var attack := attack_blocker(e,actor,designated,legal,designated.corpse)
 			if not attack.is_empty(): return attack
 		var enemies: Array = e.units.filter(func(u): return u.alive and not u.corpse and u.team != actor.team)
+		var dog_action := Dogs.choose(e,actor)
+		if not dog_action.is_empty(): return dog_action
 		enemies.sort_custom(func(a,b): return distance(origin,Rules.cell(a.position)) < distance(origin,Rules.cell(b.position)))
 		if int(e.definitions[actor.type].get("ranged_range",0)) > 0:
 			var shot := ranged_engagement(e,actor,enemies,legal,end)
@@ -123,6 +138,63 @@ static func follow_command(e, actor: Dictionary, end: Dictionary) -> Dictionary:
 		if not attack.is_empty(): return attack
 	var move := {"actor":actor.id,"kind":"MOVE","cell":Rules.packed(path[0])}
 	return move if e.validate(move) else end
+
+static func defend_area(e, actor: Dictionary, center: Vector2i, end: Dictionary) -> Dictionary:
+	var origin := Rules.cell(actor.position)
+	var legal: Array = e.actions(actor.id,false)
+	var area: Array = []
+	for y in range(center.y-1,center.y+2):
+		for x in range(center.x-1,center.x+2):
+			var p := Vector2i(x,y)
+			if e.inside(p) and not e.obstacles.has(Rules.packed(p)): area.append(p)
+	var enemies: Array = e.units.filter(func(u): return u.alive and not u.corpse and u.team != actor.team)
+	var targets := enemies.filter(func(u): return Rules.cell(u.position) in area)
+	if origin in area:
+		for target in targets:
+			var attack := attack_blocker(e,actor,target,legal)
+			if not attack.is_empty(): return attack
+		# Reposition only inside the defended nine cells to engage intruders.
+		if targets.is_empty(): return end
+	var goals: Array = []
+	for p in area:
+		var resident: Dictionary = e.occupant(p)
+		if p != origin and not resident.is_empty() and (origin in area or resident.team == actor.team): continue
+		if origin in area:
+			var probe := actor.duplicate(true)
+			probe.position = Rules.packed(p)
+			if not targets.any(func(target): return e.clear_shot(probe,target) if e.definitions[actor.type].has("ranged_range") else Rules.adjacent4(p,Rules.cell(target.position))): continue
+		goals.append(p)
+	# Prefer a safe approach, then any open route. Fight only if neither exists.
+	for mode in 4:
+		var previous := {origin:origin}
+		var queue := [origin]
+		while not queue.is_empty():
+			var p: Vector2i = queue.pop_front()
+			if p in goals:
+				var path: Array = []
+				while p != origin:
+					path.push_front(p)
+					p = previous[p]
+				for step in path:
+					var blocker: Dictionary = e.occupant(step)
+					if not blocker.is_empty():
+						var attack := attack_blocker(e,actor,blocker,legal,mode == 3)
+						if not attack.is_empty(): return attack
+						break
+				if path.is_empty(): return end
+				var move := {"actor":actor.id,"kind":"MOVE","cell":Rules.packed(path[0])}
+				return move if e.validate(move) else end
+			for direction in Rules.DIRS:
+				var q: Vector2i = p+direction
+				if previous.has(q) or not e.inside(q) or e.obstacles.has(Rules.packed(q)): continue
+				if origin in area and q not in area: continue
+				var occupant: Dictionary = e.occupant(q)
+				if not occupant.is_empty():
+					if occupant.team == actor.team or mode < 2 or (occupant.corpse and mode < 3): continue
+				if mode == 0 and q not in area and enemies.any(func(enemy): return Rules.adjacent8(q,Rules.cell(enemy.position))): continue
+				previous[q] = p
+				queue.append(q)
+	return end
 
 static func ranged_engagement(e, actor: Dictionary, enemies: Array, legal: Array, end: Dictionary) -> Dictionary:
 	var targets: Array = enemies.filter(func(enemy): return e.clear_shot(actor,enemy))

@@ -10,7 +10,8 @@
     "normal_cost": 8,
     "extra_actions": {
       "CLEAVE": {"name": "竖劈", "cost": 5},
-      "GUARD_ALLY": {"name": "护主", "cost": 1}
+      "GUARD_ALLY": {"name": "护主", "cost": 1},
+      "SWAP": {"name": "换位", "cost": 1}
     },
     "special": "",
     "special_name": "",
@@ -73,8 +74,8 @@
     "damage": 2,
     "role": "强盗",
     "normal": "SHOOT",
-    "normal_name": "速射",
-    "normal_cost": 5,
+    "normal_name": "射击",
+    "normal_cost": 4,
     "special": "",
     "special_name": "",
     "special_cost": 0,
@@ -101,14 +102,17 @@
   },
   "pale_lady": {
     "name": "苍白夫人",
-    "hp": 20,
+    "hp": 10,
     "ap": 6,
     "speed": 10,
     "damage": 5,
     "normal": "BLESSING",
     "normal_name": "冥祝",
     "normal_cost": 5,
-    "command_costs": {"SCATTER": 3, "ORDER_ATTACK": 3, "ORDER_DEFEND": 3},
+    "extra_actions": {
+      "SWAP": {"name": "换位", "cost": 1}
+    },
+    "command_costs": {"SCATTER": 1, "ORDER_ATTACK": 1, "ORDER_DEFEND": 1},
     "special": "",
     "special_name": "",
     "special_cost": 0,
@@ -260,8 +264,8 @@
     "damage": 2,
     "role": "仆役（自动行动）",
     "normal": "SHOOT",
-    "normal_name": "速射",
-    "normal_cost": 5,
+    "normal_name": "射击",
+    "normal_cost": 4,
     "special": "",
     "special_name": "",
     "special_cost": 0,
@@ -278,8 +282,8 @@
     "damage": 2,
     "role": "缚灵",
     "normal": "SHOOT",
-    "normal_name": "速射",
-    "normal_cost": 5,
+    "normal_name": "射击",
+    "normal_cost": 4,
     "special": "",
     "special_name": "",
     "special_cost": 0,
@@ -315,7 +319,7 @@
     "role": "强盗",
     "normal": "HAMSTRING",
     "normal_name": "断筋",
-    "normal_cost": 5,
+    "normal_cost": 4,
     "special": "",
     "special_name": "",
     "special_cost": 0,
@@ -546,7 +550,7 @@
     "role": "仆役（自动行动）",
     "normal": "HAMSTRING",
     "normal_name": "断筋",
-    "normal_cost": 5,
+    "normal_cost": 4,
     "special": "",
     "special_name": "",
     "special_cost": 0,
@@ -564,7 +568,7 @@
     "role": "缚灵",
     "normal": "HAMSTRING",
     "normal_name": "断筋",
-    "normal_cost": 5,
+    "normal_cost": 4,
     "special": "",
     "special_name": "",
     "special_cost": 0,
@@ -595,7 +599,7 @@
     "hp": 10,
     "ap": 6,
     "speed": 3,
-    "damage": 4,
+    "damage": 3,
     "normal": "SCRATCH",
     "normal_name": "抓挠",
     "normal_cost": 4,
@@ -611,7 +615,7 @@
     "hp": 10,
     "ap": 6,
     "speed": 5,
-    "damage": 5,
+    "damage": 2,
     "role": "仆役（自动行动）",
     "normal": "REND",
     "normal_name": "撕扯",
@@ -622,6 +626,9 @@
     "special": "",
     "special_name": "",
     "special_cost": 0,
-    "name": "食尸鬼"
+    "name": "食尸鬼",
+    "surround_upgrades": {
+      "REND": {"flat": 1, "description": "伤害＋1"}
+    }
   }
 }

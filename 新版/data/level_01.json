@@ -34,7 +34,7 @@
       "team": "undead",
       "position": [
         5,
-        1
+        3
       ],
       "autonomous": true
     },
@@ -45,7 +45,7 @@
       "team": "undead",
       "position": [
         5,
-        2
+        6
       ],
       "autonomous": true
     },
@@ -56,7 +56,7 @@
       "team": "undead",
       "position": [
         5,
-        3
+        2
       ],
       "autonomous": true
     },
@@ -67,7 +67,7 @@
       "team": "undead",
       "position": [
         5,
-        4
+        7
       ],
       "autonomous": true
     },
@@ -78,7 +78,7 @@
       "team": "undead",
       "position": [
         5,
-        5
+        1
       ],
       "autonomous": true
     },
@@ -89,7 +89,7 @@
       "team": "undead",
       "position": [
         5,
-        6
+        8
       ],
       "autonomous": true
     },
@@ -100,7 +100,7 @@
       "team": "undead",
       "position": [
         5,
-        7
+        0
       ],
       "autonomous": true
     },
@@ -111,153 +111,169 @@
       "team": "undead",
       "position": [
         5,
-        8
+        9
       ],
       "autonomous": true
     },
     {
       "id": "headhunter_0",
-      "name": "猎命者",
       "type": "headhunter",
       "team": "human",
-      "position": [
-        15,
-        1
-      ],
       "faction": "bandit",
-      "autonomous": false
+      "position": [
+        19,
+        4
+      ]
     },
     {
       "id": "headhunter_1",
-      "name": "猎命者",
       "type": "headhunter",
       "team": "human",
-      "position": [
-        15,
-        2
-      ],
       "faction": "bandit",
-      "autonomous": false
+      "position": [
+        19,
+        5
+      ]
     },
     {
       "id": "ambusher_0",
-      "name": "伏击者",
       "type": "ambusher",
       "team": "human",
-      "position": [
-        15,
-        3
-      ],
       "faction": "bandit",
-      "autonomous": false
+      "position": [
+        17,
+        2
+      ]
     },
     {
       "id": "ambusher_1",
-      "name": "伏击者",
       "type": "ambusher",
       "team": "human",
-      "position": [
-        15,
-        4
-      ],
       "faction": "bandit",
-      "autonomous": false
+      "position": [
+        17,
+        3
+      ]
     },
     {
       "id": "ambusher_2",
-      "name": "伏击者",
       "type": "ambusher",
       "team": "human",
-      "position": [
-        15,
-        5
-      ],
       "faction": "bandit",
-      "autonomous": false
+      "position": [
+        17,
+        4
+      ]
     },
     {
       "id": "ambusher_3",
-      "name": "伏击者",
       "type": "ambusher",
       "team": "human",
-      "position": [
-        15,
-        6
-      ],
       "faction": "bandit",
-      "autonomous": false
+      "position": [
+        17,
+        5
+      ]
+    },
+    {
+      "id": "ambusher_4",
+      "type": "ambusher",
+      "team": "human",
+      "faction": "bandit",
+      "position": [
+        17,
+        6
+      ]
+    },
+    {
+      "id": "ambusher_5",
+      "type": "ambusher",
+      "team": "human",
+      "faction": "bandit",
+      "position": [
+        17,
+        7
+      ]
     },
     {
       "id": "vagrant_0",
-      "name": "流民",
       "type": "vagrant",
       "team": "human",
+      "faction": "bandit",
       "position": [
         15,
-        7
-      ],
-      "faction": "bandit",
-      "autonomous": false
+        1
+      ]
     },
     {
       "id": "vagrant_1",
-      "name": "流民",
       "type": "vagrant",
       "team": "human",
+      "faction": "bandit",
       "position": [
         15,
-        8
-      ],
-      "faction": "bandit",
-      "autonomous": false
+        2
+      ]
     },
     {
       "id": "vagrant_2",
-      "name": "流民",
       "type": "vagrant",
       "team": "human",
-      "position": [
-        16,
-        1
-      ],
       "faction": "bandit",
-      "autonomous": false
+      "position": [
+        15,
+        3
+      ]
     },
     {
       "id": "vagrant_3",
-      "name": "流民",
       "type": "vagrant",
       "team": "human",
-      "position": [
-        16,
-        2
-      ],
       "faction": "bandit",
-      "autonomous": false
+      "position": [
+        15,
+        4
+      ]
     },
     {
       "id": "vagrant_4",
-      "name": "流民",
       "type": "vagrant",
       "team": "human",
-      "position": [
-        16,
-        3
-      ],
       "faction": "bandit",
-      "autonomous": false
+      "position": [
+        15,
+        5
+      ]
     },
     {
       "id": "vagrant_5",
-      "name": "流民",
       "type": "vagrant",
       "team": "human",
-      "position": [
-        16,
-        4
-      ],
       "faction": "bandit",
-      "autonomous": false
+      "position": [
+        15,
+        6
+      ]
+    },
+    {
+      "id": "vagrant_6",
+      "type": "vagrant",
+      "team": "human",
+      "faction": "bandit",
+      "position": [
+        15,
+        7
+      ]
+    },
+    {
+      "id": "vagrant_7",
+      "type": "vagrant",
+      "team": "human",
+      "faction": "bandit",
+      "position": [
+        15,
+        8
+      ]
     }
   ]
 }

@@ -1,17 +1,26 @@
 extends RefCounted
 ## 路线与队伍状态；战斗UI只提交结算、收编、前进请求。
 const FORMATION_COLUMNS := 16
-const LAST_STAGE := 10
-const CEMETERY_STAGES := [3,6,9]
+const DEPLOYMENT_LIMITS := [10,4]
+const LAST_STAGE := 9
+const CEMETERY_STAGES := [] # Retired; no cemetery nodes on this route.
+const Traits = preload("res://scripts/SacrificeTraits.gd")
 const Rules = preload("res://scripts/Rules.gd")
 var stage := 1
 var completed := 0
 var roster: Array = []
 var formation: Dictionary = {}
-var state := "idle" # battle / reward / camp / cemetery / defeated
-var cemetery_used: Dictionary = {}
-var cemetery_pending: Dictionary = {}
+var state := "idle" # choice / relic / shop / camp / battle / reward / complete / defeated
+var nodes: Dictionary
+var relic_definitions: Dictionary
+var relics: Array = []
+var pending_relic := ""
+var shop_bought: Array = []
+var reward_serial := 0
+var last_reward: Dictionary = {}
 var checkpoint: Array = []
+var elite_sacrifice_progress := 0
+var elite_summon_serial := 0
 var definitions: Dictionary
 var battle
 var encounter_pools: Array
@@ -20,7 +29,11 @@ var battle_seeds: Dictionary = {}
 var route_rng := RandomNumberGenerator.new()
 
 func _init():
-	encounter_pools = JSON.parse_string(FileAccess.get_file_as_string("res://data/encounters.json"))
+	nodes = JSON.parse_string(FileAccess.get_file_as_string("res://data/route_one.json"))
+	relic_definitions = JSON.parse_string(FileAccess.get_file_as_string("res://data/relics.json"))
+	encounter_pools = []
+	for key in nodes:
+		if nodes[key].kind == "battle": encounter_pools.append({"from":int(key),"to":int(key),"encounters":nodes[key].encounters})
 	definitions = JSON.parse_string(FileAccess.get_file_as_string("res://data/units.json"))
 
 func start_new(seed_value: int = -1):
@@ -31,13 +44,15 @@ func start_new(seed_value: int = -1):
 	battle_seeds.clear()
 	stage = 1
 	completed = 0
-	cemetery_used.clear()
-	cemetery_pending.clear()
+	relics.clear()
+	pending_relic = ""
+	shop_bought.clear()
+	reward_serial = 0
+	last_reward.clear()
+	elite_sacrifice_progress = 0
+	elite_summon_serial = 0
 	var lady_hp := int(definitions.pale_lady.hp)
 	roster = [{"id":"pale_lady","type":"pale_lady","hp":lady_hp,"max_hp":lady_hp}]
-	var zombie_hp := int(definitions.hollow_zombie.hp)
-	for i in 3:
-		roster.append({"id":"zombie_%d" % i,"type":"hollow_zombie","hp":zombie_hp,"max_hp":zombie_hp})
 	state = "camp"
 	return launch()
 
@@ -65,23 +80,30 @@ func deployment_cells(front: int, rows: int, toward: int, count: int) -> Array:
 	return slots
 
 static func formation_row(member: Dictionary) -> int:
-	if member.has("revived_damage"): return -1
 	return 0 if str(member.type).begins_with("hollow_") else 1
 
 func formation_slots() -> Array:
 	var rows := [[],[]]
+	# Reserve slots are not the board height. Center default deployments on
+	# the actual battlefield, expanding only for large armies or manual slots.
+	var board_rows := 10
+	for member in roster:
+		board_rows = maxi(board_rows,int(formation.get(member.id,-1))+1)
+	var default_slots := deployment_cells(0,board_rows,0,1)
 	for row in rows:
 		row.resize(FORMATION_COLUMNS)
 		row.fill("")
 	for member in roster:
 		var row := formation_row(member)
 		var column := int(formation.get(member.id,-1))
-		if row >= 0 and column >= 0 and column < FORMATION_COLUMNS and rows[row][column] == "":
+		if row >= 0 and column >= 0 and column < FORMATION_COLUMNS and rows[row][column] == "" and rows[row].count("") > FORMATION_COLUMNS-DEPLOYMENT_LIMITS[row]:
 			rows[row][column] = member.id
 	for member in roster:
 		var row := formation_row(member)
-		if row < 0 or member.id in rows[row]: continue
-		for slot in deployment_cells(0,FORMATION_COLUMNS,0,1):
+		if row < 0 or formation.has(member.id) or member.id in rows[row]: continue
+		if rows[row].count("") <= FORMATION_COLUMNS-DEPLOYMENT_LIMITS[row]: continue
+		for slot in default_slots:
+			if slot[1] >= FORMATION_COLUMNS: continue
 			if rows[row][slot[1]] == "":
 				rows[row][slot[1]] = member.id
 				break
@@ -97,27 +119,49 @@ func formation_positions() -> Dictionary:
 	return positions
 
 func can_edit_formation() -> bool:
-	return state in ["camp","cemetery"] or (state == "battle" and battle != null and battle.history.is_empty() and battle.round_number == 1 and battle.winner == "")
+	return state in ["camp","choice","relic","shop"] or (state == "battle" and battle != null and battle.history.is_empty() and battle.round_number == 1 and battle.winner == "")
+
+func save_formation_slots(slots: Array):
+	formation.clear()
+	for member in roster: formation[member.id] = -1
+	for row in 2:
+		for i in FORMATION_COLUMNS:
+			if slots[row][i] != "": formation[slots[row][i]] = i
 
 func move_formation_member(id: String, row: int, column: int) -> bool:
 	if not can_edit_formation() or row < 0 or row >= 2 or column < 0 or column >= FORMATION_COLUMNS: return false
+	var member := trait_member(id)
+	if member.is_empty() or formation_row(member) != row: return false
 	var slots := formation_slots()
 	var previous: int = slots[row].find(id)
-	if id == "" or previous < 0 or previous == column: return false
-	slots[row][previous] = slots[row][column]
+	if previous == column: return false
+	if previous < 0 and slots[row][column] == "" and slots[row].count("") <= FORMATION_COLUMNS-DEPLOYMENT_LIMITS[row]: return false
+	if previous >= 0: slots[row][previous] = slots[row][column]
 	slots[row][column] = id
-	formation.clear()
-	for line in slots:
-		for i in line.size():
-			if line[i] != "": formation[line[i]] = i
+	save_formation_slots(slots)
 	return true
+
+func bench_member(id: String) -> bool:
+	if not can_edit_formation(): return false
+	var member := trait_member(id)
+	if member.is_empty(): return false
+	var slots := formation_slots()
+	var row := formation_row(member)
+	var previous: int = slots[row].find(id)
+	if previous < 0 or formation_positions().size() <= 1: return false
+	slots[row][previous] = ""
+	save_formation_slots(slots)
+	return true
+
+func reserve_members() -> Array:
+	var deployed := formation_positions()
+	return roster.filter(func(member): return not deployed.has(member.id))
 
 func launch():
 	if state != "camp" or stage > LAST_STAGE or roster.is_empty(): return null
-	if stage in CEMETERY_STAGES:
+	if node().kind != "battle":
 		battle = null
-		state = "cemetery"
-		completed = stage
+		state = node().kind
 		return null
 	if not encounters.has(stage):
 		var pool := pool_for(stage)
@@ -125,29 +169,21 @@ func launch():
 	if not battle_seeds.has(stage): battle_seeds[stage] = route_rng.randi()
 	checkpoint = roster.duplicate(true)
 	var encounter := current_encounter()
-	var bound: Array = []
-	var automatic: Array = []
-	for member in roster:
-		if member.type.begins_with("hollow_") or member.has("revived_damage"):
-			automatic.append(member)
-		else:
-			bound.append(member)
 	var positions_by_id := formation_positions()
+	if positions_by_id.is_empty():
+		# A payment can consume all deployed followers while the Lady is benched.
+		var fallback: Dictionary = trait_member("pale_lady")
+		if fallback.is_empty(): fallback = roster[0]
+		formation.erase(fallback.id)
+		positions_by_id = formation_positions()
 	var rows := 10
 	for position in positions_by_id.values():
 		rows = maxi(rows,int(position[1])+1)
-	var reserve: Array = automatic.filter(func(m): return not positions_by_id.has(m.id))
-	var bound_reserve: Array = bound.filter(func(m): return not positions_by_id.has(m.id))
-	rows = maxi(rows,reserve.size())
-	if not bound_reserve.is_empty(): rows = maxi(rows,FORMATION_COLUMNS+bound_reserve.size())
-	var reserve_cells := deployment_cells(4,rows,-1,reserve.size())
-	for i in reserve.size(): positions_by_id[reserve[i].id] = reserve_cells[i]
-	for i in bound_reserve.size(): positions_by_id[bound_reserve[i].id] = [3,FORMATION_COLUMNS+i]
 	var entries: Array = []
 	for member in roster:
+		if not positions_by_id.has(member.id): continue
 		var is_automatic := formation_row(member) != 1
-		entries.append({"id":member.id,"name":definitions[member.type].name,"type":member.type,"team":"undead","position":positions_by_id[member.id],"autonomous":is_automatic,"damage_bonus":int(member.get("damage_bonus",0))})
-		if member.has("revived_damage"): entries[-1].revived_damage = member.revived_damage
+		entries.append({"id":member.id,"name":definitions[member.type].name,"type":member.type,"team":"undead","position":positions_by_id[member.id],"autonomous":is_automatic,"damage_bonus":int(member.get("damage_bonus",0)),"sacrifice_traits":member.get("sacrifice_traits",[]).duplicate()})
 	var enemy_count := 0
 	for value in encounter.enemies.values(): enemy_count += int(value)
 	var positions := deployment_cells(13,rows,1,enemy_count)
@@ -156,10 +192,11 @@ func launch():
 		for number in int(encounter.enemies[archetype]):
 			entries.append({"id":"%s_%d" % [archetype,number],"name":definitions[archetype].name,"type":archetype,"team":"human","faction":"bandit","position":positions[index]})
 			index += 1
-	var setup := {"name":"路线一 · 第%d节点 · %s" % [stage,encounter_label(encounter)],"width":24,"height":rows,"seed":battle_seeds[stage],"obstacles":[],"units":entries}
+	var setup := {"name":"路线一 · 第%d节点 · %s" % [stage,encounter_label(encounter)],"width":24,"height":rows,"seed":battle_seeds[stage],"obstacles":[],"units":entries,"relics":relics.duplicate()}
 	battle = Rules.new(int(battle_seeds[stage]),true,1,setup)
 	for member in roster:
 		var unit: Dictionary = battle.unit(member.id)
+		if unit.is_empty(): continue
 		unit.hp = member.max_hp
 		unit.max_hp = member.max_hp
 	state = "battle"
@@ -167,74 +204,36 @@ func launch():
 
 func resolve(result) -> bool:
 	if state != "battle" or result != battle or result.winner == "": return false
+	# Battle casualties never remove roster members; corpses are not extra followers.
+	# Retain reserves; only update the members who actually participated.
+	for u in result.units:
+		if not u.corpse and u.team == "undead" and not u.get("temporary",false):
+			var permanent_hp := int(u.max_hp)-int(u.get("blessing",0))
+			var updated := {"id":u.id,"type":u.type,"hp":permanent_hp,"max_hp":permanent_hp,"damage_bonus":int(u.get("damage_bonus",0)),"sacrifice_traits":u.get("sacrifice_traits",[]).duplicate()}
+			var member := trait_member(str(u.id))
+			if member.is_empty(): roster.append(updated)
+			else: member.merge(updated,true)
 	if result.winner != "undead":
 		state = "defeated"
 		return true
-	roster.clear()
-	for u in result.units:
-		if u.alive and not u.corpse and u.team == "undead":
-			var permanent_hp := int(u.max_hp)-int(u.get("blessing",0))
-			roster.append({"id":u.id,"type":u.type,"hp":mini(int(u.hp),permanent_hp),"max_hp":permanent_hp,"damage_bonus":int(u.get("damage_bonus",0))})
-			if u.has("revived_damage"): roster[-1].revived_damage = u.revived_damage
+	last_reward = current_encounter().get("reward",{}).duplicate(true)
+	if "soul_talisman" in relics: last_reward.zombie = int(last_reward.get("zombie",0))+1
+	grant_followers(last_reward)
 	completed = stage
 	state = "reward"
 	return true
 
 func confirm_rewards() -> bool:
 	if state != "reward": return false
-	state = "camp"
+	state = "complete" if stage == LAST_STAGE else "camp"
 	return true
 
 func member_definition(member: Dictionary) -> Dictionary:
 	return Rules.effective_definition(definitions,member)
 
-func ritual_used(kind: String) -> bool:
-	return bool(cemetery_used.get(stage,{}).get(kind,false))
-
-func ritual_candidates(kind: String, sacrifice_id: String) -> Array:
-	if kind not in ["bind","damage"]: return []
-	return roster.filter(func(m): return m.id != sacrifice_id and (kind == "damage" or (not m.has("revived_damage") and m.type.begins_with("hollow_") and definitions.has(m.type.replace("hollow_","bound_")))))
-
-func can_sacrifice(kind: String, id: String) -> bool:
-	return state == "cemetery" and stage in CEMETERY_STAGES and cemetery_pending.is_empty() and not ritual_used(kind) and roster.any(func(m): return m.id == id) and not ritual_candidates(kind,id).is_empty()
-
-func begin_ritual(kind: String, sacrifice_id: String) -> bool:
-	if not can_sacrifice(kind,sacrifice_id): return false
-	var candidates := ritual_candidates(kind,sacrifice_id)
-	# Seeded sampling without replacement. Store the offer so reopening cannot reroll.
-	for i in range(candidates.size()-1,0,-1):
-		var j := route_rng.randi_range(0,i)
-		var swap = candidates[i]
-		candidates[i] = candidates[j]
-		candidates[j] = swap
-	var offers: Array = []
-	for m in candidates.slice(0,3): offers.append(m.id)
-	roster = roster.filter(func(m): return m.id != sacrifice_id)
-	if not cemetery_used.has(stage): cemetery_used[stage] = {}
-	cemetery_used[stage][kind] = true
-	cemetery_pending = {"stage":stage,"kind":kind,"offers":offers}
-	return true
-
-func finish_ritual(id: String) -> bool:
-	if state != "cemetery" or cemetery_pending.is_empty() or cemetery_pending.stage != stage or id not in cemetery_pending.offers: return false
-	for member in roster:
-		if member.id != id: continue
-		if cemetery_pending.kind == "bind":
-			member.type = member.type.replace("hollow_","bound_")
-			member.hp = int(definitions[member.type].hp)
-			member.max_hp = member.hp
-		else:
-			member.damage_bonus = int(member.get("damage_bonus",0))+1
-		cemetery_pending.clear()
-		return true
-	return false
-
-func bind(id: String) -> bool:
-	if cemetery_pending.get("kind","") != "bind": return false
-	return finish_ritual(id)
-
 func advance():
-	if not cemetery_pending.is_empty() or state not in ["camp","cemetery"] or completed != stage or stage >= LAST_STAGE: return null
+	if state == "shop": completed = stage
+	if pending_relic != "" or state not in ["camp","shop"] or completed != stage or stage >= LAST_STAGE: return null
 	stage += 1
 	state = "camp"
 	return launch()
@@ -244,3 +243,121 @@ func retry():
 	roster = checkpoint.duplicate(true)
 	state = "camp"
 	return launch()
+
+func trait_member(id: String) -> Dictionary:
+	for member in roster:
+		if member.id == id: return member
+	return {}
+
+func can_attribute() -> bool:
+	return state in ["camp","choice","relic","shop"] and pending_relic == ""
+
+func sacrifice_for_elite(id: String) -> bool:
+	if not can_attribute(): return false
+	var donor := trait_member(id)
+	if donor.is_empty() or donor.type == "pale_lady": return false
+	roster = roster.filter(func(member): return member.id != id)
+	formation.erase(id)
+	elite_sacrifice_progress += 1
+	if elite_sacrifice_progress >= 5:
+		elite_sacrifice_progress -= 5
+		elite_summon_serial += 1
+		var summoned_id := "summoned_revenant_%d" % elite_summon_serial
+		while not trait_member(summoned_id).is_empty():
+			elite_summon_serial += 1
+			summoned_id = "summoned_revenant_%d" % elite_summon_serial
+		var health := int(definitions.revenant.hp)
+		roster.append({"id":summoned_id,"type":"revenant","hp":health,"max_hp":health,"sacrifice_traits":[]})
+	return true
+
+func attribute(donor_id: String, recipient_id: String, replace_slot := -1) -> bool:
+	if not can_attribute() or donor_id == recipient_id: return false
+	var donor := trait_member(donor_id)
+	var recipient := trait_member(recipient_id)
+	if donor.is_empty() or recipient.is_empty() or donor.type == "pale_lady": return false
+	var source := Traits.source(str(donor.type))
+	if not Traits.EFFECTS.has(source): return false
+	var slots: Array = recipient.get("sacrifice_traits",[]).duplicate()
+	if replace_slot < -1 or replace_slot >= slots.size(): return false
+	if replace_slot == -1 and slots.size() >= Traits.capacity(recipient): return false
+	var previous_hp := Traits.hp_bonus(slots)
+	if replace_slot >= 0: slots[replace_slot] = source
+	else: slots.append(source)
+	var delta := Traits.hp_bonus(slots)-previous_hp
+	recipient.sacrifice_traits = slots
+	recipient.max_hp = maxi(1,int(recipient.max_hp)+delta)
+	recipient.hp = clampi(int(recipient.hp)+delta,1,int(recipient.max_hp))
+	roster = roster.filter(func(member): return member.id != donor_id)
+	formation.erase(donor_id)
+	return true
+
+func node() -> Dictionary:
+	return nodes.get(str(stage),{})
+
+func bundle_label(bundle: Dictionary) -> String:
+	var parts: Array = []
+	for kind in bundle:
+		var d: Dictionary = definitions.get(kind,definitions.get("hollow_"+kind,{}))
+		parts.append("%d%s" % [bundle[kind],d.get("name",kind)])
+	return "、".join(parts)
+
+func grant_followers(bundle: Dictionary):
+	for kind in bundle:
+		var type: String = "hollow_"+str(kind)
+		var d: Dictionary = definitions[type]
+		for i in int(bundle[kind]):
+			reward_serial += 1
+			roster.append({"id":"reward_%d" % reward_serial,"type":type,"hp":int(d.hp),"max_hp":int(d.hp),"sacrifice_traits":[]})
+
+func choose_followers(index: int) -> bool:
+	if state not in ["choice","relic"] or pending_relic != "": return false
+	var offers: Array = node().get("offers",[])
+	if index < 0 or index >= offers.size(): return false
+	grant_followers(offers[index])
+	completed = stage
+	state = "camp"
+	return true
+
+func valid_payment(ids: Array) -> bool:
+	if ids.size() != 3: return false
+	var seen := {}
+	for id in ids:
+		var member := trait_member(str(id))
+		if member.is_empty() or member.type == "pale_lady" or seen.has(id): return false
+		seen[id] = true
+	return true
+
+func consume_payment(ids: Array):
+	roster = roster.filter(func(m): return m.id not in ids)
+	for id in ids: formation.erase(id)
+
+func buy(kind: String, ids: Array) -> bool:
+	if state != "shop" or kind not in node().goods or kind in shop_bought or not valid_payment(ids): return false
+	consume_payment(ids)
+	shop_bought.append(kind)
+	grant_followers({kind:1})
+	return true
+
+func sacrifice_for_relic(ids: Array) -> bool:
+	if state != "relic" or pending_relic != "" or not valid_payment(ids): return false
+	var pool: Array = relic_definitions.keys().filter(func(key): return key not in relics)
+	if pool.is_empty(): pool = relic_definitions.keys()
+	consume_payment(ids)
+	pending_relic = pool[route_rng.randi_range(0,pool.size()-1)]
+	if relics.size() < 3: accept_relic()
+	return true
+
+func accept_relic(discard := "") -> bool:
+	if state != "relic" or pending_relic == "": return false
+	if relics.size() >= 3:
+		if discard == "incoming":
+			pending_relic = ""
+		elif discard in relics:
+			if pending_relic in relics and pending_relic != discard: return false
+			relics.erase(discard)
+		else: return false
+	if pending_relic != "" and pending_relic not in relics: relics.append(pending_relic)
+	pending_relic = ""
+	completed = stage
+	state = "camp"
+	return true

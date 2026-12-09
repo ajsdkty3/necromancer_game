@@ -1,4 +1,5 @@
 extends SceneTree
+const Rules = preload("res://scripts/Rules.gd")
 
 func _initialize():
 	call_deferred("run")
@@ -10,8 +11,8 @@ func run():
 	await process_frame
 	scene.selected = "guard"
 	scene.refresh()
-	assert(scene.buttons.size() == 5)
-	assert(scene.buttons[2].disabled, "Advantage must be disabled when alone")
+	assert(scene.buttons.size() == 6)
+	assert(scene.buttons[1].disabled, "Sweep costs 8AP and cannot be used with 6AP")
 	assert(not scene.buttons[0].disabled)
 	assert(scene.status.text.contains("独立AP"))
 	assert(not scene.end_button.disabled)
@@ -41,7 +42,7 @@ func run():
 	assert(scene.engine.round_number == 2 and not scene.end_button.disabled)
 	assert(scene.engine.unit("shield").protecting)
 	scene.level = 2
-	scene.restart()
+	scene.install_battle(Rules.new(42,true,2,JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/legacy_bandits.json"))))
 	assert(scene.engine.units.size() == 6 and scene.restart_button.text.contains("第二关"))
 	scene.selected = "hollow_hook"
 	scene.refresh()

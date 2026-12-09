@@ -5,53 +5,48 @@
     "stages": [
       {
         "number": 1,
-        "title": "随机遭遇",
+        "title": "亡者集结",
         "level": 101
       },
       {
         "number": 2,
-        "title": "随机遭遇",
+        "title": "荒野遭遇",
         "level": 102
       },
       {
         "number": 3,
-        "title": "墓地",
+        "title": "迷途亡者",
         "level": 103
       },
       {
         "number": 4,
-        "title": "随机遭遇",
+        "title": "强盗营地",
         "level": 104
       },
       {
         "number": 5,
-        "title": "随机遭遇",
+        "title": "古老祭坛",
         "level": 105
       },
       {
         "number": 6,
-        "title": "墓地",
+        "title": "亡军补充",
         "level": 106
       },
       {
         "number": 7,
-        "title": "随机遭遇",
+        "title": "猎杀荒原",
         "level": 107
       },
       {
         "number": 8,
-        "title": "随机遭遇",
+        "title": "亡者商店",
         "level": 108
       },
       {
         "number": 9,
-        "title": "墓地",
+        "title": "荒野终战",
         "level": 109
-      },
-      {
-        "number": 10,
-        "title": "随机遭遇",
-        "level": 110
       }
     ]
   }

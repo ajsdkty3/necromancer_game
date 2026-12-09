@@ -1,0 +1,101 @@
+{
+  "name": "第二关 · 强盗伏击",
+  "width": 16,
+  "height": 10,
+  "seed": null,
+  "obstacles": [
+    [
+      6,
+      2
+    ],
+    [
+      7,
+      2
+    ],
+    [
+      6,
+      3
+    ],
+    [
+      9,
+      7
+    ],
+    [
+      10,
+      7
+    ],
+    [
+      10,
+      6
+    ],
+    [
+      4,
+      8
+    ],
+    [
+      12,
+      1
+    ]
+  ],
+  "units": [
+    {
+      "id": "guard",
+      "name": "亡骸禁卫",
+      "type": "revenant",
+      "team": "undead",
+      "position": [3, 4]
+    },
+    {
+      "id": "hollow_hook",
+      "name": "钩镰兵",
+      "type": "hollow_hook",
+      "team": "undead",
+      "position": [5, 3],
+      "autonomous": true
+    },
+    {
+      "id": "raider_0",
+      "name": "劫掠者",
+      "type": "raider",
+      "team": "human",
+      "faction": "bandit",
+      "position": [
+        11,
+        3
+      ]
+    },
+    {
+      "id": "raider_1",
+      "name": "劫掠者",
+      "type": "raider",
+      "team": "human",
+      "faction": "bandit",
+      "position": [
+        11,
+        7
+      ]
+    },
+    {
+      "id": "ambusher_0",
+      "name": "伏击者",
+      "type": "ambusher",
+      "team": "human",
+      "faction": "bandit",
+      "position": [
+        12,
+        2
+      ]
+    },
+    {
+      "id": "ambusher_1",
+      "name": "伏击者",
+      "type": "ambusher",
+      "team": "human",
+      "faction": "bandit",
+      "position": [
+        12,
+        8
+      ]
+    }
+  ]
+}

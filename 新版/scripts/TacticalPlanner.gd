@@ -1,6 +1,7 @@
 extends RefCounted
-## 有限宽度的全队回合规划；所有试算都通过独立 Rules 副本执行。
+## 全局目标评分、当前单位行动搜索；所有试算通过独立 Rules 副本执行。
 const Rules = preload("res://scripts/Rules.gd")
+const SurroundTargets = preload("res://scripts/SurroundTargets.gd")
 const DIRS = [Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT, Vector2i.UP]
 const BEAM_WIDTH := 5
 const POSITION_LIMIT := 10
@@ -30,7 +31,11 @@ static func restore(o: Dictionary):
 	e.undead_index = int(o.get("undead_index",0))
 	e.rng.seed = int(o.rng_seed)
 	if o.has("rng_state"): e.rng.state = int(o.rng_state)
+	e.relics = o.get("relics",[]).duplicate()
+	e.relic_round = int(o.get("relic_round",-1))
 	e.hollow_command = o.get("hollow_command",{}).duplicate(true)
+	e.initial_team_sizes = o.get("initial_team_sizes",{}).duplicate(true)
+	e.morale_half_loss_applied = o.get("morale_half_loss_applied",{}).duplicate(true)
 	return e
 
 static func fork(e):
@@ -58,7 +63,7 @@ func plan(o: Dictionary) -> Dictionary:
 				focus_id = enemy.id
 	var beam: Array = [{"state":initial, "actions":[], "score":evaluate(initial)}]
 	# 一层对应一个单位的完整行动。顺序由规则决定，不能返回已结束的单位。
-	for stage in range(initial.human_order.size() - initial.human_index):
+	for stage in 1:
 		var next: Array = []
 		for node in beam:
 			if node.state.phase != "human" or node.state.winner != "":
@@ -92,6 +97,11 @@ func plan(o: Dictionary) -> Dictionary:
 func endpoints(e, actor: Dictionary) -> Array:
 	var start := Rules.cell(actor.position)
 	var paths: Dictionary = e.paths(actor.id)
+	# Support units advance within the budget that still permits their aura.
+	if e.definitions[actor.type].normal == "PROTECT" and not actor.protecting and int(actor.ap) >= int(e.definitions[actor.type].normal_cost):
+		var budget: int = int(actor.ap)-int(e.definitions[actor.type].normal_cost)
+		for cell in paths.keys():
+			if paths[cell].size() > budget: paths.erase(cell)
 	if int(e.definitions[actor.type].get("ranged_range",0)) > 0:
 		return ranged_endpoints(e,actor,paths)
 	var rated: Array = []
@@ -153,6 +163,11 @@ func ranged_endpoints(e, actor: Dictionary, paths: Dictionary) -> Array:
 	# This is a candidate constraint, not merely a bonus that the final team
 	# score can override: an available shot must not be traded for fleeing.
 	if not firing.is_empty():
+		if engaged and actor.get("faction","") == "bandit":
+			# Prefer a short disengagement plus a shot over staying in a
+			# surround slot, even when the latter grants bonus damage.
+			var spaced := firing.filter(func(entry): return not targets.any(func(enemy): return Rules.adjacent4(entry.cell,Rules.cell(enemy.position))))
+			if not spaced.is_empty(): firing = spaced
 		firing.sort_custom(func(a,b): return a.score > b.score)
 		return firing.slice(0,POSITION_LIMIT).map(func(entry): return entry.cell)
 	if not next_turn_angles.is_empty(): rated = next_turn_angles
@@ -160,6 +175,18 @@ func ranged_endpoints(e, actor: Dictionary, paths: Dictionary) -> Array:
 	var result: Array = [start]
 	for entry in rated.slice(0,POSITION_LIMIT-1): result.append(entry.cell)
 	return result
+
+func melee_target(e, actor: Dictionary) -> Dictionary:
+	var targets := SurroundTargets.available(e,actor)
+	var best: Dictionary = {}
+	var best_cost := INF
+	for target in targets:
+		var cost := float(distance(Rules.cell(actor.position),Rules.cell(target.position))) + float(target.hp)*0.05
+		if target.id == focus_id: cost -= 3.0
+		if cost < best_cost:
+			best_cost = cost
+			best = target
+	return best
 
 func position_value(e, actor: Dictionary, p: Vector2i) -> float:
 	if int(e.definitions[actor.type].get("ranged_range",0)) > 0:
@@ -184,8 +211,8 @@ func position_value(e, actor: Dictionary, p: Vector2i) -> float:
 		if enemies.any(func(enemy): return Rules.adjacent4(p,Rules.cell(enemy.position))): score -= 15.0
 		return score
 	if bandits and focus_id != "":
-		var target: Dictionary = e.unit(focus_id)
-		if target.alive:
+		var target := melee_target(e,actor)
+		if not target.is_empty():
 			var t := Rules.cell(target.position)
 			var distance_to := distance(p,t)
 			var score := -float(maxi(0,distance_to-1))*4.0
@@ -205,8 +232,10 @@ func position_value(e, actor: Dictionary, p: Vector2i) -> float:
 			friends += 1
 			if ally.type == "hook": hooks += 1
 	for enemy in living(e,"undead"): closest = mini(closest,distance(p,Rules.cell(enemy.position)))
-	var result := -float(maxi(0,closest-1))*2.0 + friends*5.0
-	if nearest_friend < 999: result -= maxi(0,nearest_friend-2)*8.0
+	var result := -float(maxi(0,closest-1))*5.0 + friends*5.0
+	# Cohesion is a bounded preference: the first mover must be allowed to
+	# advance before slower allies can follow in their own planning step.
+	if nearest_friend < 999: result -= mini(1,maxi(0,nearest_friend-2))*8.0
 	if actor.type == "shield": result += hooks*7.0
 	return result
 
@@ -289,7 +318,8 @@ func select_ability(e, id: String, style: String) -> Dictionary:
 			if e.definitions[actor.type].has("ranged_range") and not e.clear_shot(actor,target):
 				if not hits_ally(e,actor,a): continue
 				rank -= 250.0
-			if target.id == focus_id: rank += 100.0
+			var preferred: Dictionary = e.unit(focus_id) if e.definitions[actor.type].has("ranged_range") else melee_target(e,actor)
+			if not preferred.is_empty() and target.id == preferred.id: rank += 100.0
 		elif a.kind in ["DISARM","BASH"]:
 			var target: Dictionary = e.unit(a.target)
 			if target.team == actor.team or target.corpse: continue
@@ -325,12 +355,16 @@ func evaluate(e) -> float:
 	var enemies := living(e,"undead")
 	for enemy in enemies:
 		score -= 100.0 + float(enemy.hp)*4.0
-		if bandits and enemy.id == focus_id:
-			score -= float(enemy.hp)*6.0
+		if bandits:
+			if enemy.id == focus_id: score -= float(enemy.hp)*6.0
 			var surround_count := 0
 			for ally in humans:
+				# Ranged units support the focus target by shooting, not by filling
+				# encirclement slots. Actual surround damage still uses Rules.
+				if int(e.definitions[ally.type].get("ranged_range",0)) > 0: continue
 				if Rules.adjacent4(Rules.cell(ally.position),Rules.cell(enemy.position)): surround_count += 1
-			score += surround_count * 10.0 + (25.0 if surround_count >= 3 else 0.0)
+			score += mini(surround_count,3) * 10.0 + (25.0 if surround_count >= 3 else 0.0)
+			if enemies.size() > 1: score -= maxi(0,surround_count-3)*35.0
 		score += minf(float(enemy.wounds),float(enemy.hp))*3.0
 		if enemy.stunned: score += 32.0
 		elif enemy.disarmed: score += 23.0

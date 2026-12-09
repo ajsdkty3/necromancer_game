@@ -3,7 +3,7 @@ const Rules = preload("res://scripts/Rules.gd")
 const Planner = preload("res://scripts/TacticalPlanner.gd")
 
 func fixture():
-	var e = Rules.new(42,true,2)
+	var e = Rules.new(42,true,2,JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/legacy_bandits.json")))
 	e.obstacles.clear()
 	for u in e.units:
 		u.alive = u.id in ["guard","ambusher_0"]
@@ -31,7 +31,7 @@ func run():
 	assert(not e.attack_range(e.unit("ambusher_0"),Vector2i(7,7)))
 	e.execute(a)
 	assert(e.unit("guard").hp == 18 and e.unit("guard").wounds == 3)
-	assert(e.unit("ambusher_0").ap == 1)
+	assert(e.unit("ambusher_0").ap == 2)
 	e.finish_unit(e.unit("guard"))
 	assert(e.unit("guard").hp == 15 and e.unit("guard").wounds == 1)
 	e = fixture()
@@ -49,7 +49,7 @@ func run():
 		e.obstacles = [[3,3]]
 		e.execute({"actor":"ambusher_0","kind":kind,"target":"guard"})
 		assert(e.unit("guard").hp == 20 and e.unit("guard").wounds == 0)
-		assert(e.unit("ambusher_0").ap == 1)
+		assert(e.unit("ambusher_0").ap == 2)
 		e = fixture()
 		surround(e)
 		e.unit("raider_0").alive = true

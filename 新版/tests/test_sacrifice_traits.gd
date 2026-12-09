@@ -1,0 +1,104 @@
+extends SceneTree
+const Rules = preload("res://scripts/Rules.gd")
+const Campaign = preload("res://scripts/Campaign.gd")
+const Planner = preload("res://scripts/TacticalPlanner.gd")
+
+func _initialize(): call_deferred("run")
+
+func member(id: String, kind := "hollow_zombie") -> Dictionary:
+	return {"id":id,"type":kind,"hp":10,"max_hp":10}
+
+func fixture(traits: Array, kind := "revenant"):
+	var e = Rules.new(42,true,1,{"width":12,"height":10,"obstacles":[],"units":[
+		{"id":"actor","type":kind,"team":"undead","position":[3,3],"sacrifice_traits":traits},
+		{"id":"a","type":"hollow_zombie","team":"undead","position":[4,2]},
+		{"id":"b","type":"hollow_zombie","team":"undead","position":[4,4]},
+		{"id":"target","type":"brute","team":"human","faction":"bandit","position":[4,3]},
+		{"id":"reserve","type":"brute","team":"human","faction":"bandit","position":[10,8]}
+	]})
+	e.undead_order = ["actor","a","b"]
+	return e
+
+func run():
+	var c = Campaign.new()
+	c.state = "camp"
+	c.roster = [member("guard","revenant"),member("z1"),member("z2"),member("s","hollow_scavenger"),member("d","hollow_dog")]
+	assert(c.attribute("z1","guard"))
+	assert(c.attribute("z2","guard"))
+	assert(c.attribute("s","guard"))
+	assert(c.trait_member("guard").max_hp == 13)
+	assert(not c.attribute("d","guard"))
+	assert(c.attribute("d","guard",1))
+	assert(c.roster.size() == 1 and c.roster[0].max_hp == 12)
+	assert(c.roster[0].sacrifice_traits == ["zombie","dog","scavenger"])
+	c.roster.append(member("z3"))
+	c.state = "battle"
+	assert(not c.attribute("z3","guard"))
+	c.state = "camp"
+	c.roster = [member("h"),member("z1"),member("z2"),member("z3")]
+	assert(c.attribute("z1","h") and c.attribute("z2","h"))
+	assert(not c.attribute("z3","h"))
+	c.stage = 2
+	var e = c.launch()
+	assert(e.unit("h").sacrifice_traits.size() == 2 and e.unit("h").max_hp == 12)
+	assert(Planner.restore(e.observation()).unit("h").sacrifice_traits.size() == 2)
+	for u in e.units.duplicate():
+		if u.team == "human": e.die(u)
+	assert(c.resolve(e))
+	assert(c.trait_member("h").sacrifice_traits.size() == 2)
+
+	e = fixture(["butcher","dog","vagrant"])
+	e.hit(e.unit("actor"),e.unit("target"),1,"test")
+	assert(e.unit("target").wounds == 3 and e.unit("target").bruises == 1)
+	e.hit(e.unit("actor"),e.unit("target"),1,"创伤",true)
+	assert(e.unit("target").wounds == 3)
+	e = fixture(["raider","ambusher","headhunter"])
+	e.unit("target").wounds = 1
+	e.hit(e.unit("actor"),e.unit("target"),1,"test")
+	assert(e.unit("target").hp == 11)
+	e = fixture(["executioner"])
+	e.unit("target").hp = 7 # floor(15/2), not strictly below
+	e.hit(e.unit("actor"),e.unit("target"),1,"test")
+	assert(e.unit("target").hp == 6)
+	e.hit(e.unit("actor"),e.unit("target"),1,"test")
+	assert(e.unit("target").hp == 4)
+	e = fixture(["brute"])
+	e.hit(e.unit("actor"),e.unit("target"),1,"test")
+	assert(e.unit("target").position == [5,3] and e.unit("target").hp == 13)
+	e = fixture(["brute"])
+	e.obstacles.append([5,3])
+	e.hit(e.unit("actor"),e.unit("target"),1,"test")
+	assert(e.unit("target").stunned and e.unit("target").position == [4,3])
+	for health in [6,7]:
+		e = fixture([],"bound_executioner")
+		e.unit("target").hp = health
+		e.execute({"actor":"actor","kind":"EXECUTION","target":"target"})
+		assert(e.unit("target").hp == (0 if health == 6 else 3))
+	e = fixture(["dog"],"bound_raider")
+	e.execute({"actor":"actor","kind":"CHOP","target":"target"})
+	assert(e.unit("target").wounds == 3) # Three individually attributed hits.
+	e = fixture(["dog"],"bound_executioner")
+	e.execute({"actor":"actor","kind":"SLAUGHTER","cell":[4,3]})
+	assert(e.unit("target").wounds == 2 and e.unit("a").wounds == 2)
+
+	var scene = load("res://Battle.tscn").instantiate()
+	root.add_child(scene)
+	scene.set_process(false)
+	scene.campaign_mode = true
+	scene.campaign = Campaign.new()
+	scene.campaign.state = "camp"
+	scene.campaign.roster = [member("guard","revenant"),member("donor")]
+	scene.show_attribution("guard","donor")
+	assert(scene.flow.buttons.has("confirm_attribute"))
+	assert(scene.campaign.roster.size() == 2)
+	if OS.get_environment("NECRO_CAPTURE") == "1" and DisplayServer.get_name() != "headless":
+		await process_frame
+		await process_frame
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png(OS.get_environment("TEMP")+"/necro_sacrifice.png")
+	scene.flow.buttons.confirm_attribute.pressed.emit()
+	assert(scene.campaign.roster.size() == 1)
+	scene.queue_free()
+	await process_frame
+	print("Sacrifice slots, combat effects, persistence and UI passed")
+	quit()

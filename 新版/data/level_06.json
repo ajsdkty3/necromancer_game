@@ -9,19 +9,13 @@
       "id": "pale_lady",
       "type": "pale_lady",
       "team": "undead",
-      "position": [
-        2,
-        4
-      ]
+      "position": [3, 4]
     },
     {
       "id": "ghoul",
       "type": "hollow_ghoul",
       "team": "undead",
-      "position": [
-        4,
-        4
-      ],
+      "position": [5, 3],
       "autonomous": true
     },
     {

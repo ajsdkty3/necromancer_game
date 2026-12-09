@@ -1,7 +1,8 @@
 extends RefCounted
-## 传统全队规划：读取完整战场，模拟整个人类回合，每次只提交当前合法动作。
+## 传统全队规划：读取完整战场，规划当前单位行动，每次只提交当前合法动作。
 const Clearing = preload("res://scripts/CorpseClearing.gd")
 const Planner = preload("res://scripts/TacticalPlanner.gd")
+const Dogs = preload("res://scripts/DogPolicy.gd")
 static var cached_steps: Array = []
 static var last_plan: Dictionary = {}
 static var plan_serial := 0
@@ -14,28 +15,38 @@ static func distance(a: Vector2i, b: Vector2i) -> int:
 static func near(a: Vector2i, b: Vector2i) -> bool:
 	return a != b and maxi(absi(a.x-b.x), absi(a.y-b.y)) <= 1
 
+# Pure snapshot planning: safe to run on a worker; never accesses static caches.
+static func plan_snapshot(o: Dictionary) -> Dictionary:
+	var e = Planner.restore(o)
+	var id: String = o.human_order[o.human_index]
+	var action := Dogs.choose(e,e.unit(id))
+	var result := {"actions":[],"reason":"绕侧后方攻击后排","simulations":0}
+	if action.is_empty():
+		action = Clearing.choose(e,id)
+		result.reason = "绕行或清理阻挡"
+	if not action.is_empty():
+		result.actions = [action]
+	else:
+		result = Planner.new().plan(o)
+	if result.actions.is_empty(): result.actions = [fallback_action(o,e.actions(id))]
+	var steps: Array = []
+	for planned in result.actions:
+		if not e.validate(planned): break
+		steps.append({"key":JSON.stringify(e.observation()),"action":planned.duplicate(true)})
+		e.execute(planned)
+	result.steps = steps
+	return result
+
 static func choose_action(o: Dictionary, legal: Array) -> Dictionary:
-	var clearing := Clearing.choose(Planner.restore(o),o.human_order[o.human_index])
-	if not clearing.is_empty():
-		cached_steps.clear()
-		return clearing
 	var key := JSON.stringify(o)
 	if not cached_steps.is_empty() and cached_steps[0].key == key:
 		var action: Dictionary = cached_steps.pop_front().action
 		if legal.has(action) or action.kind == "END_UNIT": return action
 	cached_steps.clear()
-	var planner = Planner.new()
-	last_plan = planner.plan(o)
+	last_plan = plan_snapshot(o)
 	plan_serial += 1
-	var preview = Planner.restore(o)
-	for action in last_plan.actions:
-		if not preview.validate(action):
-			cached_steps.clear()
-			break
-		cached_steps.append({"key":JSON.stringify(preview.observation()),"action":action.duplicate(true)})
-		preview.execute(action)
-	if not cached_steps.is_empty() and cached_steps[0].key == key:
-		return cached_steps.pop_front().action
+	cached_steps = last_plan.steps.duplicate(true)
+	if not cached_steps.is_empty(): return cached_steps.pop_front().action
 	return fallback_action(o,legal)
 
 static func fallback_action(o: Dictionary, legal: Array) -> Dictionary:

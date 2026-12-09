@@ -48,8 +48,10 @@ func _initialize():
 		e.execute(a)
 		simulated.execute(a)
 	check(JSON.stringify(e.observation()) == JSON.stringify(simulated.observation()),"simulation and execution match")
-	print("Surround plan: ",JSON.stringify(result.actions))
-	check(result.actions.any(func(a): return a.kind == "BASH"),"team creates surround and shield uses advantage")
+	check(result.actions.all(func(a): return a.actor == "hook_a"),"detailed plan only covers current unit")
+	var whole_turn: Array = result.actions + play_humans(e)
+	print("Surround plan: ",JSON.stringify(whole_turn))
+	check(whole_turn.any(func(a): return a.kind == "BASH"),"team creates surround and shield uses advantage")
 	check(e.unit("guard").stunned or e.winner == "human","surround delivers actual control")
 	check(e.units.filter(func(u): return u.team == "human" and u.alive and not u.corpse).size() == 3,"cooperation keeps humans alive")
 	# 最后一名盾兵独立补第三面：必须移动后仍能使用5AP盾击。

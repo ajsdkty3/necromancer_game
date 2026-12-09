@@ -3,7 +3,7 @@ const Rules = preload("res://scripts/Rules.gd")
 const Planner = preload("res://scripts/TacticalPlanner.gd")
 
 func fixture(position: Array):
-	var e = Rules.new(42,true,2)
+	var e = Rules.new(42,true,2,JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/legacy_bandits.json")))
 	e.obstacles.clear()
 	for u in e.units:
 		if u.id not in ["guard","ambusher_0"]: u.alive = false
@@ -24,7 +24,7 @@ func _initialize():
 		for a in plan.actions:
 			assert(e.validate(a))
 			e.execute(a)
-		assert(e.unit("guard").hp == 18,"must preserve five AP for one shot")
+		assert(e.unit("guard").hp == 18,"must preserve four AP for one shot")
 		var delta: Vector2i = (Rules.cell(e.unit("guard").position)-Rules.cell(e.unit("ambusher_0").position)).abs()
 		assert(maxi(delta.x,delta.y) >= 2,"must not move into melee")
 	var close = fixture([6,5])

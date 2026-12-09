@@ -4,7 +4,7 @@ const Rules = preload("res://scripts/Rules.gd")
 func _initialize():
 	var e = Rules.new(42,true,0)
 	assert(e.unit("hook_a").name == "钩镰兵" and e.unit("hook_b").name == "钩镰兵")
-	var second = Rules.new(42,true,2)
+	var second = Rules.new(42,true,2,JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/legacy_bandits.json")))
 	assert(second.unit("ambusher_0").name == "伏击者" and second.unit("ambusher_1").name == "伏击者")
 	e.unit("guard").position = [4,4]
 	e.unit("hook_a").position = [5,4]

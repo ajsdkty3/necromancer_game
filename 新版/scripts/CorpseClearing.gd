@@ -74,7 +74,13 @@ static func choose(e, id: String) -> Dictionary:
 	if blocker_id == "": return {}
 	var blocker: Dictionary = e.unit(blocker_id)
 	# Reuse legal attacks; never invent an attack for support-only units.
-	for action in e.actions(id,false):
+	var legal: Array = e.actions(id,false)
+	# Use a single-target extra action when an unaffordable sweep or friendly
+	# fire would otherwise stop a unit from clearing the only way forward.
+	for action in legal:
+		if action.kind not in ["CLEAVE","EXECUTION","DEVOUR"]: continue
+		if action.get("target","") == blocker_id: return action
+	for action in legal:
 		if action.kind != normal: continue
 		if action.get("target","") == blocker_id and (not ranged or e.clear_shot(actor,blocker)): return action
 		if normal == "SWEEP" and Rules.adjacent8(origin,Rules.cell(blocker.position)):

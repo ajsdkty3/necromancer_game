@@ -3,7 +3,7 @@ const Rules = preload("res://scripts/Rules.gd")
 const Planner = preload("res://scripts/TacticalPlanner.gd")
 
 func fixture(diagonal := false):
-	var e = Rules.new(42,true,2)
+	var e = Rules.new(42,true,2,JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/legacy_bandits.json")))
 	e.obstacles.clear()
 	e.unit("ambusher_0").position = [1,1]
 	e.unit("raider_0").position = [3,3] if diagonal else [3,1]
@@ -24,7 +24,7 @@ func _initialize():
 		assert(not blocked.clear_shot(blocked.unit("ambusher_0"),blocked.unit("guard")))
 		var events: Array = blocked.execute({"actor":"ambusher_0","kind":"SHOOT","target":"guard"})
 		assert(events.all(func(x): return x.kind != "damage"))
-		assert(blocked.unit("ambusher_0").ap == 1)
+		assert(blocked.unit("ambusher_0").ap == 2)
 		assert(events.filter(func(x): return x.kind == "attack")[0].impact_cell == blocked.obstacles[0])
 		# 单位在障碍之前则先命中单位。
 		blocked.unit("ambusher_0").ap = 10
@@ -35,13 +35,14 @@ func _initialize():
 	terrain.unit("raider_0").alive = false
 	terrain.human_order = ["ambusher_0"]
 	terrain.obstacles = [[3,1]]
+	terrain.unit("ambusher_0").ap = 5
 	var terrain_plan: Dictionary = Planner.new().plan(terrain.observation())
 	assert(terrain_plan.actions[0].kind == "MOVE")
 	for action in terrain_plan.actions:
 		if action.kind in ["SHOOT","WEAK_SHOT"]:
 			assert(terrain.clear_shot(terrain.unit(action.actor),terrain.unit(action.target)))
 		terrain.execute(action)
-	# 绕障需要超过1AP，6AP无法同时支付5AP射击；下回合再射击。
+	# 绕障需要超过1AP，剩余5AP无法同时支付4AP射击；下回合再射击。
 	assert(terrain.unit("guard").hp == 20)
 	terrain.execute({"kind":"END_TURN"})
 	var follow_up: Dictionary = Planner.new().plan(terrain.observation())
@@ -53,7 +54,7 @@ func _initialize():
 		assert(e.validate(a),"blocked shots remain possible and can cause friendly fire")
 		var events: Array = e.execute(a)
 		assert(e.unit("guard").hp == 20 and e.unit("raider_0").hp == 8)
-		assert(e.unit("ambusher_0").ap == 1)
+		assert(e.unit("ambusher_0").ap == 2)
 		assert(events.any(func(x): return x.kind == "intercept"))
 		assert(events.filter(func(x): return x.kind == "attack")[0].targets == ["raider_0"])
 	var e = fixture()

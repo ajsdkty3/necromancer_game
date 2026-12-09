@@ -28,6 +28,18 @@ func run():
 	assert(a.kind == "CHOP" and a.target == "dead_corpse")
 	e.execute(a)
 	assert(e.unit("dead_corpse").hp < 10)
+	for kind in ["dog","butcher","executioner"]:
+		e = fixture(kind)
+		e.unit("enemy").position = [3,1]
+		a = Human.choose_action(e.observation(),e.actions("enemy"))
+		assert(a.get("target","") == "dead_corpse","blocked bandit uses an attack to clear corpse: "+kind)
+		e.execute(a)
+		assert(e.unit("dead_corpse").hp < 10)
+	# The guard's default sweep costs 8 AP, but its affordable cleave can clear.
+	e = fixture("revenant")
+	e.unit("enemy").position = [3,1]
+	a = Clearing.choose(e,"enemy")
+	assert(a.kind == "CLEAVE" and a.target == "dead_corpse")
 	# A route around the corpse exists beyond this turn's AP: do not clear.
 	e = fixture()
 	e.obstacles.clear()

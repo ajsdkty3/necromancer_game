@@ -5,7 +5,7 @@ func _initialize(): call_deferred("run")
 
 func run():
 	var c := Campaign.new()
-	c.start_new(42)
+	preload("res://tests/fixtures/StartingBattle.gd").start(c,42)
 	c.roster[0].type = "pale_knight"
 	c.roster[1].type = "bound_zombie"
 	c.state = "camp"

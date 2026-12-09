@@ -1,4 +1,5 @@
 extends SceneTree
+const Rules = preload("res://scripts/Rules.gd")
 func _initialize(): call_deferred("run")
 func run():
 	var scene = load("res://Battle.tscn").instantiate()
@@ -12,7 +13,7 @@ func run():
 	assert(scene.enemy_faction_name() == "王国军")
 	assert(scene.trait_glows["hook_a"].g > 0.9 and scene.trait_glows["hook_a"].r < 0.3)
 	scene.level = 2
-	scene.restart()
+	scene.install_battle(Rules.new(42,true,2,JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/legacy_bandits.json"))))
 	var e = scene.engine
 	e.obstacles.clear()
 	e.unit("guard").position = [5,5]

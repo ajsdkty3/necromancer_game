@@ -84,10 +84,10 @@ func button(key: String, title: String, action: Callable, parent: Node = null, d
 
 func route_progress(completed: int, current: int):
 	var line := row()
-	for number in range(1,11):
+	for number in range(1,10):
 		var node := Label.new()
-		node.text = "%02d\n%s" % [number,"已完成" if number <= completed else ("当前" if number == current else ("待前往" if number <= 10 else "未开放"))]
-		if number in preload("res://scripts/Campaign.gd").CEMETERY_STAGES: node.text += "\n墓地"
+		node.text = "%02d\n%s" % [number,"已完成" if number <= completed else ("当前" if number == current else ("待前往" if number <= 9 else "未开放"))]
+		node.text += "\n"+{1:"集结",2:"战斗",3:"集结",4:"战斗",5:"祭坛",6:"集结",7:"战斗",8:"商店",9:"终战"}[number]
 		node.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		node.custom_minimum_size = Vector2(100,60)
 		node.add_theme_color_override("font_color",GOLD if number <= completed or number == current else Color("5a6c72"))
