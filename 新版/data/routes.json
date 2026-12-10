@@ -10,7 +10,7 @@
       },
       {
         "number": 2,
-        "title": "荒野遭遇",
+        "title": "荒野同行",
         "level": 102
       },
       {
@@ -30,23 +30,33 @@
       },
       {
         "number": 6,
-        "title": "亡军补充",
+        "title": "强盗哨站",
         "level": 106
       },
       {
         "number": 7,
-        "title": "猎杀荒原",
+        "title": "荒原补充",
         "level": 107
       },
       {
         "number": 8,
-        "title": "亡者商店",
+        "title": "猎杀荒原",
         "level": 108
       },
       {
         "number": 9,
-        "title": "荒野终战",
+        "title": "亡者商店",
         "level": 109
+      },
+      {
+        "number": 10,
+        "title": "荒野决战",
+        "level": 110
+      },
+      {
+        "number": 11,
+        "title": "荒野终战",
+        "level": 111
       }
     ]
   }

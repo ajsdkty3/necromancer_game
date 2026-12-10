@@ -35,7 +35,12 @@ func run():
 				attack = true
 				break
 			e.execute(a)
+			assert(e.unit("dog").get("dog_target","") == "rear")
 		assert(attack,"flanking must lead to an attack, not endless movement")
+		e.unit("dog").ap = 9
+		e.unit("front").position = [10,4] # A newly deeper target must not distract it.
+		var persistent: Dictionary = Dogs.choose(e,e.unit("dog"))
+		assert(persistent.kind == "BITE" and persistent.target == "rear")
 	var first = Rules.new(42,true,1)
 	var second = Rules.new(42,true,2)
 	var allies: Array = first.units.filter(func(u): return u.team == "undead")

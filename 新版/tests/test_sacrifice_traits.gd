@@ -20,25 +20,54 @@ func fixture(traits: Array, kind := "revenant"):
 	return e
 
 func run():
+	var ghoul_campaign = Campaign.new()
+	ghoul_campaign.state = "camp"
+	ghoul_campaign.roster = [member("guard","revenant"),member("ghoul","hollow_ghoul")]
+	assert(ghoul_campaign.attribute("ghoul","guard"))
+	assert(ghoul_campaign.trait_member("guard").sacrifice_traits == ["ghoul"])
+	var healing = fixture(["ghoul"])
+	var attacker: Dictionary = healing.unit("actor")
+	var remains: Dictionary = healing.unit("target")
+	remains.corpse = true
+	remains.hp = 3
+	attacker.hp = 10
+	healing.hit(attacker,remains,10,"test")
+	assert(attacker.hp == 13) # Overkill heals only actual corpse HP lost.
+	healing.hit(attacker,healing.unit("reserve"),1,"test")
+	assert(attacker.hp == 13) # Living targets do not trigger the trait.
+	healing = fixture(["ghoul","ghoul"])
+	attacker = healing.unit("actor")
+	remains = healing.unit("target")
+	remains.corpse = true
+	attacker.hp = 19
+	healing.hit(attacker,remains,2,"test")
+	assert(attacker.hp == attacker.max_hp)
+	attacker.hp = 10
+	healing.hit(attacker,remains,2,"test")
+	assert(attacker.hp == 14) # Repeated slots stack.
+	healing.hit(attacker,remains,1,"创伤",true)
+	assert(attacker.hp == 14)
 	var c = Campaign.new()
 	c.state = "camp"
 	c.roster = [member("guard","revenant"),member("z1"),member("z2"),member("s","hollow_scavenger"),member("d","hollow_dog")]
 	assert(c.attribute("z1","guard"))
 	assert(c.attribute("z2","guard"))
 	assert(c.attribute("s","guard"))
-	assert(c.trait_member("guard").max_hp == 13)
-	assert(not c.attribute("d","guard"))
-	assert(c.attribute("d","guard",1))
+	assert(c.trait_member("guard").max_hp == 12)
+	assert(c.trait_member("guard").sacrifice_traits == ["zombie","scavenger"])
+	assert(c.attribute("d","guard"))
 	assert(c.roster.size() == 1 and c.roster[0].max_hp == 12)
-	assert(c.roster[0].sacrifice_traits == ["zombie","dog","scavenger"])
+	assert(c.roster[0].sacrifice_traits == ["zombie","scavenger","dog"])
 	c.roster.append(member("z3"))
 	c.state = "battle"
 	assert(not c.attribute("z3","guard"))
 	c.state = "camp"
-	c.roster = [member("h"),member("z1"),member("z2"),member("z3")]
+	c.roster = [member("h"),member("z1"),member("z2","hollow_scavenger"),member("z3"),member("d","hollow_dog")]
 	assert(c.attribute("z1","h") and c.attribute("z2","h"))
-	assert(not c.attribute("z3","h"))
-	c.stage = 2
+	assert(not c.attribute("d","h"))
+	assert(c.attribute("z3","h",1)) # Same source replaces its own slot even when full.
+	assert(c.trait_member("h").sacrifice_traits == ["zombie","scavenger"])
+	c.stage = 4
 	var e = c.launch()
 	assert(e.unit("h").sacrifice_traits.size() == 2 and e.unit("h").max_hp == 12)
 	assert(Planner.restore(e.observation()).unit("h").sacrifice_traits.size() == 2)

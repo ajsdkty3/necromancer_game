@@ -9,16 +9,28 @@
     "normal_name": "横扫",
     "normal_cost": 8,
     "extra_actions": {
-      "CLEAVE": {"name": "竖劈", "cost": 5},
-      "GUARD_ALLY": {"name": "护主", "cost": 1},
-      "SWAP": {"name": "换位", "cost": 1}
+      "CLEAVE": {
+        "name": "竖劈",
+        "cost": 5
+      },
+      "GUARD_ALLY": {
+        "name": "护主",
+        "cost": 1
+      },
+      "SWAP": {
+        "name": "换位",
+        "cost": 1
+      }
     },
     "special": "",
     "special_name": "",
     "special_cost": 0,
     "name": "亡骸禁卫",
     "surround_upgrades": {
-      "CLEAVE": {"multiplier": 3, "description": "基础伤害×3"}
+      "CLEAVE": {
+        "multiplier": 3,
+        "description": "基础伤害×3"
+      }
     }
   },
   "hook": {
@@ -51,7 +63,7 @@
     "name": "盾兵"
   },
   "raider": {
-    "hp": 10,
+    "hp": 12,
     "ap": 6,
     "speed": 7,
     "damage": 2,
@@ -64,14 +76,17 @@
     "special_cost": 0,
     "name": "劫掠者",
     "surround_upgrades": {
-      "CHOP": {"strikes": 3, "description": "攻击3次"}
+      "CHOP": {
+        "strikes": 3,
+        "description": "攻击3次"
+      }
     }
   },
   "ambusher": {
-    "hp": 5,
+    "hp": 8,
     "ap": 6,
     "speed": 8,
-    "damage": 2,
+    "damage": 3,
     "role": "强盗",
     "normal": "SHOOT",
     "normal_name": "射击",
@@ -82,7 +97,10 @@
     "name": "伏击者",
     "ranged_range": 5,
     "surround_upgrades": {
-      "SHOOT": {"multiplier": 2, "description": "基础伤害×2"}
+      "SHOOT": {
+        "multiplier": 2,
+        "description": "基础伤害×2"
+      }
     }
   },
   "hollow_hook": {
@@ -110,9 +128,16 @@
     "normal_name": "冥祝",
     "normal_cost": 5,
     "extra_actions": {
-      "SWAP": {"name": "换位", "cost": 1}
+      "SWAP": {
+        "name": "换位",
+        "cost": 1
+      }
     },
-    "command_costs": {"SCATTER": 1, "ORDER_ATTACK": 1, "ORDER_DEFEND": 1},
+    "command_costs": {
+      "SCATTER": 1,
+      "ORDER_ATTACK": 1,
+      "ORDER_DEFEND": 1
+    },
     "special": "",
     "special_name": "",
     "special_cost": 0,
@@ -132,12 +157,15 @@
     "special_cost": 0,
     "role": "缚灵",
     "surround_upgrades": {
-      "SLASH": {"multiplier": 2, "description": "基础伤害×2"}
+      "SLASH": {
+        "multiplier": 2,
+        "description": "基础伤害×2"
+      }
     }
   },
   "scavenger": {
     "name": "拾荒者",
-    "hp": 5,
+    "hp": 8,
     "ap": 6,
     "speed": 4,
     "damage": 2,
@@ -149,7 +177,10 @@
     "special_cost": 0,
     "role": "强盗",
     "surround_upgrades": {
-      "CARVE": {"flat": 1, "description": "伤害＋1"}
+      "CARVE": {
+        "flat": 1,
+        "description": "伤害＋1"
+      }
     }
   },
   "vagrant": {
@@ -167,12 +198,15 @@
     "role": "强盗",
     "ranged_range": 3,
     "surround_upgrades": {
-      "STONE": {"flat": 1, "description": "伤害＋1"}
+      "STONE": {
+        "flat": 1,
+        "description": "伤害＋1"
+      }
     }
   },
   "hollow_scavenger": {
     "name": "拾荒者",
-    "hp": 5,
+    "hp": 8,
     "ap": 6,
     "speed": 4,
     "damage": 2,
@@ -184,12 +218,15 @@
     "special_cost": 0,
     "role": "仆役（自动行动）",
     "surround_upgrades": {
-      "CARVE": {"flat": 1, "description": "伤害＋1"}
+      "CARVE": {
+        "flat": 1,
+        "description": "伤害＋1"
+      }
     }
   },
   "bound_scavenger": {
     "name": "拾荒者",
-    "hp": 5,
+    "hp": 8,
     "ap": 6,
     "speed": 4,
     "damage": 2,
@@ -201,7 +238,10 @@
     "special_cost": 0,
     "role": "缚灵",
     "surround_upgrades": {
-      "CARVE": {"flat": 1, "description": "伤害＋1"}
+      "CARVE": {
+        "flat": 1,
+        "description": "伤害＋1"
+      }
     }
   },
   "hollow_vagrant": {
@@ -219,7 +259,10 @@
     "role": "仆役（自动行动）",
     "ranged_range": 3,
     "surround_upgrades": {
-      "STONE": {"flat": 1, "description": "伤害＋1"}
+      "STONE": {
+        "flat": 1,
+        "description": "伤害＋1"
+      }
     }
   },
   "bound_vagrant": {
@@ -237,11 +280,14 @@
     "role": "缚灵",
     "ranged_range": 3,
     "surround_upgrades": {
-      "STONE": {"flat": 1, "description": "伤害＋1"}
+      "STONE": {
+        "flat": 1,
+        "description": "伤害＋1"
+      }
     }
   },
   "hollow_raider": {
-    "hp": 10,
+    "hp": 12,
     "ap": 6,
     "speed": 7,
     "damage": 2,
@@ -254,14 +300,17 @@
     "special_cost": 0,
     "name": "劫掠者",
     "surround_upgrades": {
-      "CHOP": {"strikes": 3, "description": "攻击3次"}
+      "CHOP": {
+        "strikes": 3,
+        "description": "攻击3次"
+      }
     }
   },
   "hollow_ambusher": {
-    "hp": 5,
+    "hp": 8,
     "ap": 6,
     "speed": 8,
-    "damage": 2,
+    "damage": 3,
     "role": "仆役（自动行动）",
     "normal": "SHOOT",
     "normal_name": "射击",
@@ -272,14 +321,17 @@
     "name": "伏击者",
     "ranged_range": 5,
     "surround_upgrades": {
-      "SHOOT": {"multiplier": 2, "description": "基础伤害×2"}
+      "SHOOT": {
+        "multiplier": 2,
+        "description": "基础伤害×2"
+      }
     }
   },
   "bound_ambusher": {
-    "hp": 5,
+    "hp": 8,
     "ap": 6,
     "speed": 8,
-    "damage": 2,
+    "damage": 3,
     "role": "缚灵",
     "normal": "SHOOT",
     "normal_name": "射击",
@@ -290,11 +342,14 @@
     "name": "伏击者",
     "ranged_range": 5,
     "surround_upgrades": {
-      "SHOOT": {"multiplier": 2, "description": "基础伤害×2"}
+      "SHOOT": {
+        "multiplier": 2,
+        "description": "基础伤害×2"
+      }
     }
   },
   "bound_raider": {
-    "hp": 10,
+    "hp": 12,
     "ap": 6,
     "speed": 7,
     "damage": 2,
@@ -307,7 +362,10 @@
     "special_cost": 0,
     "name": "劫掠者",
     "surround_upgrades": {
-      "CHOP": {"strikes": 3, "description": "攻击3次"}
+      "CHOP": {
+        "strikes": 3,
+        "description": "攻击3次"
+      }
     }
   },
   "headhunter": {
@@ -315,7 +373,7 @@
     "hp": 10,
     "ap": 6,
     "speed": 9,
-    "damage": 2,
+    "damage": 3,
     "role": "强盗",
     "normal": "HAMSTRING",
     "normal_name": "断筋",
@@ -325,7 +383,10 @@
     "special_cost": 0,
     "ranged_range": 5,
     "surround_upgrades": {
-      "HAMSTRING": {"wounds": 6, "description": "施加6层创伤"}
+      "HAMSTRING": {
+        "wounds": 5,
+        "description": "施加5层创伤"
+      }
     }
   },
   "brute": {
@@ -342,7 +403,10 @@
     "special_name": "",
     "special_cost": 0,
     "surround_upgrades": {
-      "CRUSH_ADVANCE": {"knockback": true, "description": "附加击退"}
+      "CRUSH_ADVANCE": {
+        "knockback": true,
+        "description": "附加击退"
+      }
     }
   },
   "butcher": {
@@ -359,7 +423,10 @@
     "special_name": "",
     "special_cost": 0,
     "surround_upgrades": {
-      "LACERATE": {"wounds": 3, "description": "施加3层创伤"}
+      "LACERATE": {
+        "wounds": 3,
+        "description": "施加3层创伤"
+      }
     }
   },
   "dog": {
@@ -376,7 +443,10 @@
     "special_name": "",
     "special_cost": 0,
     "surround_upgrades": {
-      "BITE": {"flat": 1, "description": "伤害＋1"}
+      "BITE": {
+        "flat": 1,
+        "description": "伤害＋1"
+      }
     }
   },
   "executioner": {
@@ -393,10 +463,16 @@
     "special_name": "",
     "special_cost": 0,
     "surround_upgrades": {
-      "EXECUTION": {"wound_damage": 2, "description": "附加目标创伤层数×2的伤害"}
+      "EXECUTION": {
+        "wound_damage": 2,
+        "description": "附加目标创伤层数×2的伤害"
+      }
     },
     "extra_actions": {
-      "EXECUTION": {"name": "行刑", "cost": 6}
+      "EXECUTION": {
+        "name": "行刑",
+        "cost": 6
+      }
     }
   },
   "hollow_brute": {
@@ -413,7 +489,10 @@
     "special_name": "",
     "special_cost": 0,
     "surround_upgrades": {
-      "CRUSH_ADVANCE": {"knockback": true, "description": "附加击退"}
+      "CRUSH_ADVANCE": {
+        "knockback": true,
+        "description": "附加击退"
+      }
     }
   },
   "bound_brute": {
@@ -430,7 +509,10 @@
     "special_name": "",
     "special_cost": 0,
     "surround_upgrades": {
-      "CRUSH_ADVANCE": {"knockback": true, "description": "附加击退"}
+      "CRUSH_ADVANCE": {
+        "knockback": true,
+        "description": "附加击退"
+      }
     }
   },
   "hollow_butcher": {
@@ -447,7 +529,10 @@
     "special_name": "",
     "special_cost": 0,
     "surround_upgrades": {
-      "LACERATE": {"wounds": 3, "description": "施加3层创伤"}
+      "LACERATE": {
+        "wounds": 3,
+        "description": "施加3层创伤"
+      }
     }
   },
   "bound_butcher": {
@@ -464,7 +549,10 @@
     "special_name": "",
     "special_cost": 0,
     "surround_upgrades": {
-      "LACERATE": {"wounds": 3, "description": "施加3层创伤"}
+      "LACERATE": {
+        "wounds": 3,
+        "description": "施加3层创伤"
+      }
     }
   },
   "hollow_dog": {
@@ -481,7 +569,10 @@
     "special_name": "",
     "special_cost": 0,
     "surround_upgrades": {
-      "BITE": {"flat": 1, "description": "伤害＋1"}
+      "BITE": {
+        "flat": 1,
+        "description": "伤害＋1"
+      }
     }
   },
   "bound_dog": {
@@ -498,7 +589,10 @@
     "special_name": "",
     "special_cost": 0,
     "surround_upgrades": {
-      "BITE": {"flat": 1, "description": "伤害＋1"}
+      "BITE": {
+        "flat": 1,
+        "description": "伤害＋1"
+      }
     }
   },
   "hollow_executioner": {
@@ -515,10 +609,16 @@
     "special_name": "",
     "special_cost": 0,
     "surround_upgrades": {
-      "EXECUTION": {"wound_damage": 2, "description": "附加目标创伤层数×2的伤害"}
+      "EXECUTION": {
+        "wound_damage": 2,
+        "description": "附加目标创伤层数×2的伤害"
+      }
     },
     "extra_actions": {
-      "EXECUTION": {"name": "行刑", "cost": 6}
+      "EXECUTION": {
+        "name": "行刑",
+        "cost": 6
+      }
     }
   },
   "bound_executioner": {
@@ -535,10 +635,16 @@
     "special_name": "",
     "special_cost": 0,
     "surround_upgrades": {
-      "EXECUTION": {"wound_damage": 2, "description": "附加目标创伤层数×2的伤害"}
+      "EXECUTION": {
+        "wound_damage": 2,
+        "description": "附加目标创伤层数×2的伤害"
+      }
     },
     "extra_actions": {
-      "EXECUTION": {"name": "行刑", "cost": 6}
+      "EXECUTION": {
+        "name": "行刑",
+        "cost": 6
+      }
     }
   },
   "hollow_headhunter": {
@@ -546,7 +652,7 @@
     "hp": 10,
     "ap": 6,
     "speed": 9,
-    "damage": 2,
+    "damage": 3,
     "role": "仆役（自动行动）",
     "normal": "HAMSTRING",
     "normal_name": "断筋",
@@ -556,7 +662,10 @@
     "special_cost": 0,
     "ranged_range": 5,
     "surround_upgrades": {
-      "HAMSTRING": {"wounds": 6, "description": "施加6层创伤"}
+      "HAMSTRING": {
+        "wounds": 5,
+        "description": "施加5层创伤"
+      }
     }
   },
   "bound_headhunter": {
@@ -564,7 +673,7 @@
     "hp": 10,
     "ap": 6,
     "speed": 9,
-    "damage": 2,
+    "damage": 3,
     "role": "缚灵",
     "normal": "HAMSTRING",
     "normal_name": "断筋",
@@ -574,7 +683,10 @@
     "special_cost": 0,
     "ranged_range": 5,
     "surround_upgrades": {
-      "HAMSTRING": {"wounds": 6, "description": "施加6层创伤"}
+      "HAMSTRING": {
+        "wounds": 5,
+        "description": "施加5层创伤"
+      }
     }
   },
   "bound_zombie": {
@@ -591,7 +703,10 @@
     "special_cost": 0,
     "role": "缚灵",
     "surround_upgrades": {
-      "SCRATCH": {"flat": 1, "description": "伤害＋1"}
+      "SCRATCH": {
+        "flat": 1,
+        "description": "伤害＋1"
+      }
     }
   },
   "hollow_zombie": {
@@ -608,27 +723,37 @@
     "special_cost": 0,
     "role": "仆役（自动行动）",
     "surround_upgrades": {
-      "SCRATCH": {"flat": 1, "description": "伤害＋1"}
+      "SCRATCH": {
+        "flat": 1,
+        "description": "伤害＋1"
+      }
     }
   },
   "hollow_ghoul": {
     "hp": 10,
     "ap": 6,
     "speed": 5,
-    "damage": 2,
+    "damage": 3,
     "role": "仆役（自动行动）",
     "normal": "REND",
     "normal_name": "撕扯",
     "normal_cost": 4,
     "extra_actions": {
-      "DEVOUR": {"name": "吞噬", "cost": 4}
+      "DEVOUR": {
+        "name": "吞噬",
+        "cost": 4
+      }
     },
     "special": "",
     "special_name": "",
     "special_cost": 0,
     "name": "食尸鬼",
+    "trait_description": "饥渴：十字相邻格有尸体时，优先吞噬尸体。",
     "surround_upgrades": {
-      "REND": {"flat": 1, "description": "伤害＋1"}
+      "REND": {
+        "flat": 1,
+        "description": "伤害＋1"
+      }
     }
   }
 }

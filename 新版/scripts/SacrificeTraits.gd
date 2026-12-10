@@ -1,6 +1,7 @@
 extends RefCounted
 ## Permanent, individually replaceable passive slots. Stored as source archetype ids.
 const EFFECTS = {
+	"ghoul":{"corpse_heal":1,"text":"对尸体造成攻击伤害时，按实际伤害恢复等量生命，不超过上限"},
 	"zombie":{"hp":1,"text":"最大生命值+1"},
 	"scavenger":{"hp":1,"text":"最大生命值+1"},
 	"vagrant":{"bruise":true,"text":"造成攻击伤害时施加挫伤"},

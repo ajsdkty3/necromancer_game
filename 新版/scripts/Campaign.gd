@@ -1,11 +1,14 @@
 extends RefCounted
 ## 路线与队伍状态；战斗UI只提交结算、收编、前进请求。
-const FORMATION_COLUMNS := 16
-const DEPLOYMENT_LIMITS := [10,4]
-const LAST_STAGE := 9
+const FORMATION_COLUMNS := 12
+const DEPLOYMENT_LIMITS := [9,3]
+const LAST_STAGE := 11
 const CEMETERY_STAGES := [] # Retired; no cemetery nodes on this route.
 const Traits = preload("res://scripts/SacrificeTraits.gd")
 const Rules = preload("res://scripts/Rules.gd")
+var route_id := 1
+var route_name := "路线一"
+var last_stage := LAST_STAGE
 var stage := 1
 var completed := 0
 var roster: Array = []
@@ -28,8 +31,11 @@ var encounters: Dictionary = {}
 var battle_seeds: Dictionary = {}
 var route_rng := RandomNumberGenerator.new()
 
-func _init():
-	nodes = JSON.parse_string(FileAccess.get_file_as_string("res://data/route_one.json"))
+func _init(selected_route := 1):
+	route_id = selected_route
+	route_name = "路线二" if route_id == 2 else "路线一"
+	nodes = JSON.parse_string(FileAccess.get_file_as_string("res://data/route_two.json" if route_id == 2 else "res://data/route_one.json"))
+	last_stage = nodes.size()
 	relic_definitions = JSON.parse_string(FileAccess.get_file_as_string("res://data/relics.json"))
 	encounter_pools = []
 	for key in nodes:
@@ -90,6 +96,7 @@ func formation_slots() -> Array:
 	for member in roster:
 		board_rows = maxi(board_rows,int(formation.get(member.id,-1))+1)
 	var default_slots := deployment_cells(0,board_rows,0,1)
+	for column in range(board_rows,FORMATION_COLUMNS): default_slots.append([0,column])
 	for row in rows:
 		row.resize(FORMATION_COLUMNS)
 		row.fill("")
@@ -98,15 +105,18 @@ func formation_slots() -> Array:
 		var column := int(formation.get(member.id,-1))
 		if row >= 0 and column >= 0 and column < FORMATION_COLUMNS and rows[row][column] == "" and rows[row].count("") > FORMATION_COLUMNS-DEPLOYMENT_LIMITS[row]:
 			rows[row][column] = member.id
-	for member in roster:
-		var row := formation_row(member)
-		if row < 0 or formation.has(member.id) or member.id in rows[row]: continue
-		if rows[row].count("") <= FORMATION_COLUMNS-DEPLOYMENT_LIMITS[row]: continue
-		for slot in default_slots:
-			if slot[1] >= FORMATION_COLUMNS: continue
-			if rows[row][slot[1]] == "":
-				rows[row][slot[1]] = member.id
-				break
+	# Place elites first so automatic servants leave the Lady's lane clear.
+	# Explicit player placements above remain authoritative.
+	for row in [1,0]:
+		var lady_column: int = rows[1].find("pale_lady")
+		for member in roster:
+			if formation_row(member) != row or formation.has(member.id) or member.id in rows[row]: continue
+			if rows[row].count("") <= FORMATION_COLUMNS-DEPLOYMENT_LIMITS[row]: continue
+			for slot in default_slots:
+				if slot[1] >= FORMATION_COLUMNS or (row == 0 and slot[1] == lady_column): continue
+				if rows[row][slot[1]] == "":
+					rows[row][slot[1]] = member.id
+					break
 	return rows
 
 func formation_positions() -> Dictionary:
@@ -158,7 +168,7 @@ func reserve_members() -> Array:
 	return roster.filter(func(member): return not deployed.has(member.id))
 
 func launch():
-	if state != "camp" or stage > LAST_STAGE or roster.is_empty(): return null
+	if state != "camp" or stage > last_stage or roster.is_empty(): return null
 	if node().kind != "battle":
 		battle = null
 		state = node().kind
@@ -192,7 +202,7 @@ func launch():
 		for number in int(encounter.enemies[archetype]):
 			entries.append({"id":"%s_%d" % [archetype,number],"name":definitions[archetype].name,"type":archetype,"team":"human","faction":"bandit","position":positions[index]})
 			index += 1
-	var setup := {"name":"路线一 · 第%d节点 · %s" % [stage,encounter_label(encounter)],"width":24,"height":rows,"seed":battle_seeds[stage],"obstacles":[],"units":entries,"relics":relics.duplicate()}
+	var setup := {"name":"%s · 第%d节点 · %s" % [route_name,stage,encounter_label(encounter)],"width":24,"height":rows,"seed":battle_seeds[stage],"obstacles":[],"units":entries,"relics":relics.duplicate()}
 	battle = Rules.new(int(battle_seeds[stage]),true,1,setup)
 	for member in roster:
 		var unit: Dictionary = battle.unit(member.id)
@@ -208,7 +218,7 @@ func resolve(result) -> bool:
 	# Retain reserves; only update the members who actually participated.
 	for u in result.units:
 		if not u.corpse and u.team == "undead" and not u.get("temporary",false):
-			var permanent_hp := int(u.max_hp)-int(u.get("blessing",0))
+			var permanent_hp := int(u.max_hp)-int(u.get("blessing",0))-int(u.get("devour_growth",0))
 			var updated := {"id":u.id,"type":u.type,"hp":permanent_hp,"max_hp":permanent_hp,"damage_bonus":int(u.get("damage_bonus",0)),"sacrifice_traits":u.get("sacrifice_traits",[]).duplicate()}
 			var member := trait_member(str(u.id))
 			if member.is_empty(): roster.append(updated)
@@ -217,7 +227,8 @@ func resolve(result) -> bool:
 		state = "defeated"
 		return true
 	last_reward = current_encounter().get("reward",{}).duplicate(true)
-	if "soul_talisman" in relics: last_reward.zombie = int(last_reward.get("zombie",0))+1
+	if node().get("no_rewards",false): last_reward.clear()
+	elif "soul_talisman" in relics: last_reward.zombie = int(last_reward.get("zombie",0))+1
 	grant_followers(last_reward)
 	completed = stage
 	state = "reward"
@@ -225,7 +236,7 @@ func resolve(result) -> bool:
 
 func confirm_rewards() -> bool:
 	if state != "reward": return false
-	state = "complete" if stage == LAST_STAGE else "camp"
+	state = "complete" if stage == last_stage else "camp"
 	return true
 
 func member_definition(member: Dictionary) -> Dictionary:
@@ -233,7 +244,7 @@ func member_definition(member: Dictionary) -> Dictionary:
 
 func advance():
 	if state == "shop": completed = stage
-	if pending_relic != "" or state not in ["camp","shop"] or completed != stage or stage >= LAST_STAGE: return null
+	if pending_relic != "" or state not in ["camp","shop"] or completed != stage or stage >= last_stage: return null
 	stage += 1
 	state = "camp"
 	return launch()
@@ -278,6 +289,7 @@ func attribute(donor_id: String, recipient_id: String, replace_slot := -1) -> bo
 	var source := Traits.source(str(donor.type))
 	if not Traits.EFFECTS.has(source): return false
 	var slots: Array = recipient.get("sacrifice_traits",[]).duplicate()
+	if source in slots: replace_slot = slots.find(source)
 	if replace_slot < -1 or replace_slot >= slots.size(): return false
 	if replace_slot == -1 and slots.size() >= Traits.capacity(recipient): return false
 	var previous_hp := Traits.hp_bonus(slots)

@@ -2,18 +2,25 @@ extends SceneTree
 const Campaign = preload("res://scripts/Campaign.gd")
 
 func _initialize():
+	for choice in [0,1]:
+		var initial = Campaign.new()
+		initial.start_new(42)
+		assert(initial.choose_followers(choice))
+		var positions: Dictionary = initial.formation_positions()
+		for id in positions:
+			if id != "pale_lady": assert(positions[id][1] != positions.pale_lady[1])
 	var c = Campaign.new()
 	var e = preload("res://tests/fixtures/StartingBattle.gd").start(c,42)
 	assert(e.height == 10)
 	assert(e.unit("pale_lady").position == [3,5])
-	assert(e.unit("zombie_0").position == [5,5])
-	assert(e.unit("zombie_1").position == [5,4])
-	assert(e.unit("zombie_2").position == [5,6])
-	assert(c.formation_slots()[0].size() == 16)
-	assert(c.move_formation_member("zombie_0",0,15))
+	assert(e.unit("zombie_0").position == [5,4])
+	assert(e.unit("zombie_1").position == [5,6])
+	assert(e.unit("zombie_2").position == [5,3])
+	assert(c.formation_slots()[0].size() == 12)
+	assert(c.move_formation_member("zombie_0",0,11))
 	c.state = "camp"
 	e = c.launch()
-	assert(e.height == 16 and e.unit("zombie_0").position == [5,15])
+	assert(e.height == 12 and e.unit("zombie_0").position == [5,11])
 	assert(e.unit("pale_lady").position == [3,5])
 	# Default larger armies remain within the board without overlapping.
 	c.formation.clear()

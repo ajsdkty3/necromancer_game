@@ -30,7 +30,7 @@ func run():
 	assert(not e.attack_range(e.unit("ambusher_0"),Vector2i(6,5)))
 	assert(not e.attack_range(e.unit("ambusher_0"),Vector2i(7,7)))
 	e.execute(a)
-	assert(e.unit("guard").hp == 18 and e.unit("guard").wounds == 3)
+	assert(e.unit("guard").hp == 17 and e.unit("guard").wounds == 2)
 	assert(e.unit("ambusher_0").ap == 2)
 	e.finish_unit(e.unit("guard"))
 	assert(e.unit("guard").hp == 15 and e.unit("guard").wounds == 1)
@@ -39,8 +39,8 @@ func run():
 	var special := a
 	assert(e.validate(special))
 	e.execute(special)
-	assert(e.unit("guard").hp == 17 and e.unit("guard").wounds == 6)
-	for row in [[11,3],[8,1],[7,0]]:
+	assert(e.unit("guard").hp == 16 and e.unit("guard").wounds == 5)
+	for row in [[11,2],[9,1],[8,0]]:
 		e.finish_unit(e.unit("guard"))
 		assert(e.unit("guard").hp == row[0] and e.unit("guard").wounds == row[1])
 	for kind in ["HAMSTRING"]:
@@ -56,8 +56,8 @@ func run():
 		e.unit("raider_0").position = [3,3]
 		e.execute({"actor":"ambusher_0","kind":kind,"target":"guard"})
 		assert(e.unit("guard").hp == 20 and e.unit("guard").wounds == 0)
-		assert(e.unit("raider_0").hp == 8)
-		assert(e.unit("raider_0").wounds == 3)
+		assert(e.unit("raider_0").hp == 9)
+		assert(e.unit("raider_0").wounds == 2)
 	e = fixture()
 	surround(e)
 	var plan: Dictionary = Planner.new().plan(e.observation())
@@ -65,6 +65,6 @@ func run():
 	for action in plan.actions:
 		assert(e.validate(action))
 		e.execute(action)
-	assert(e.unit("guard").wounds == 6)
+	assert(e.unit("guard").wounds == 5)
 	print("Headhunter: range, costs, wounds, surround, interception and AI passed")
 	quit()

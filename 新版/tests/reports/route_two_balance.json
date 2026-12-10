@@ -1,0 +1,646 @@
+{
+  "date": "2026-12-10",
+  "route_nodes": 9,
+  "choice_nodes": 6,
+  "flow_paths_tested": 324,
+  "method": "12种代表选人组合各模拟完整路线，共36场。敌方与仆从使用正式AI；夫人使用先集结再进攻、冥祝与安全跟随的固定脚本。不使用献祭强化或召唤禁卫。僵尸开局恢复3名后重跑对应6组，食尸鬼路径配置未变沿用另6组。本报告不是玩家胜率，也不代表324种组合均经过实际对战。",
+  "sha256": {
+    "新版\\data\\route_two.json": "f5f06efd7151bbab0d7117569960cd6a8d7872fe9f57a7eef60dda3b8a41f818",
+    "新版\\data\\units.json": "e0e2b656463489aa29ca3cda4feeda394f802835ea1b566c2daf7fdca36058ae",
+    "新版\\tests\\simulate_route_two.gd": "8c97ee223342f105275fcdb33e5d573f83b3da002c2a041d4fe8a5b46d8b8a8f"
+  },
+  "summary": {
+    "3": {
+      "battles": 12,
+      "wins": 12,
+      "rounds_min": 4,
+      "rounds_max": 7
+    },
+    "6": {
+      "battles": 12,
+      "wins": 12,
+      "rounds_min": 5,
+      "rounds_max": 8
+    },
+    "9": {
+      "battles": 12,
+      "wins": 12,
+      "rounds_min": 5,
+      "rounds_max": 11
+    }
+  },
+  "runs": [
+    {
+      "actions": 72,
+      "choices": [
+        0,
+        0,
+        0,
+        1,
+        0,
+        2
+      ],
+      "milliseconds": 716,
+      "rounds": 4,
+      "sample": 0,
+      "stage": 3,
+      "survivors": 4,
+      "winner": "undead"
+    },
+    {
+      "actions": 203,
+      "choices": [
+        0,
+        0,
+        0,
+        1,
+        0,
+        2
+      ],
+      "milliseconds": 3305,
+      "rounds": 6,
+      "sample": 0,
+      "stage": 6,
+      "survivors": 7,
+      "winner": "undead"
+    },
+    {
+      "actions": 361,
+      "choices": [
+        0,
+        0,
+        0,
+        1,
+        0,
+        2
+      ],
+      "milliseconds": 8060,
+      "rounds": 8,
+      "sample": 0,
+      "stage": 9,
+      "survivors": 8,
+      "winner": "undead"
+    },
+    {
+      "actions": 76,
+      "choices": [
+        1,
+        0,
+        0,
+        2,
+        0,
+        0
+      ],
+      "milliseconds": 1489,
+      "rounds": 5,
+      "sample": 1,
+      "stage": 3,
+      "survivors": 4,
+      "winner": "undead"
+    },
+    {
+      "actions": 105,
+      "choices": [
+        1,
+        0,
+        0,
+        2,
+        0,
+        0
+      ],
+      "milliseconds": 1633,
+      "rounds": 5,
+      "sample": 1,
+      "stage": 6,
+      "survivors": 5,
+      "winner": "undead"
+    },
+    {
+      "actions": 306,
+      "choices": [
+        1,
+        0,
+        0,
+        2,
+        0,
+        0
+      ],
+      "milliseconds": 5898,
+      "rounds": 11,
+      "sample": 1,
+      "stage": 9,
+      "survivors": 3,
+      "winner": "undead"
+    },
+    {
+      "actions": 93,
+      "choices": [
+        0,
+        1,
+        0,
+        0,
+        1,
+        1
+      ],
+      "milliseconds": 2154,
+      "rounds": 6,
+      "sample": 2,
+      "stage": 3,
+      "survivors": 4,
+      "winner": "undead"
+    },
+    {
+      "actions": 157,
+      "choices": [
+        0,
+        1,
+        0,
+        0,
+        1,
+        1
+      ],
+      "milliseconds": 2396,
+      "rounds": 5,
+      "sample": 2,
+      "stage": 6,
+      "survivors": 6,
+      "winner": "undead"
+    },
+    {
+      "actions": 364,
+      "choices": [
+        0,
+        1,
+        0,
+        0,
+        1,
+        1
+      ],
+      "milliseconds": 8005,
+      "rounds": 10,
+      "sample": 2,
+      "stage": 9,
+      "survivors": 5,
+      "winner": "undead"
+    },
+    {
+      "actions": 72,
+      "choices": [
+        1,
+        1,
+        0,
+        1,
+        1,
+        2
+      ],
+      "milliseconds": 1216,
+      "rounds": 6,
+      "sample": 3,
+      "stage": 3,
+      "survivors": 3,
+      "winner": "undead"
+    },
+    {
+      "actions": 170,
+      "choices": [
+        1,
+        1,
+        0,
+        1,
+        1,
+        2
+      ],
+      "milliseconds": 2044,
+      "rounds": 6,
+      "sample": 3,
+      "stage": 6,
+      "survivors": 7,
+      "winner": "undead"
+    },
+    {
+      "actions": 307,
+      "choices": [
+        1,
+        1,
+        0,
+        1,
+        1,
+        2
+      ],
+      "milliseconds": 5750,
+      "rounds": 11,
+      "sample": 3,
+      "stage": 9,
+      "survivors": 4,
+      "winner": "undead"
+    },
+    {
+      "actions": 108,
+      "choices": [
+        0,
+        2,
+        0,
+        2,
+        2,
+        0
+      ],
+      "milliseconds": 2498,
+      "rounds": 7,
+      "sample": 4,
+      "stage": 3,
+      "survivors": 3,
+      "winner": "undead"
+    },
+    {
+      "actions": 149,
+      "choices": [
+        0,
+        2,
+        0,
+        2,
+        2,
+        0
+      ],
+      "milliseconds": 2195,
+      "rounds": 6,
+      "sample": 4,
+      "stage": 6,
+      "survivors": 4,
+      "winner": "undead"
+    },
+    {
+      "actions": 237,
+      "choices": [
+        0,
+        2,
+        0,
+        2,
+        2,
+        0
+      ],
+      "milliseconds": 6397,
+      "rounds": 7,
+      "sample": 4,
+      "stage": 9,
+      "survivors": 8,
+      "winner": "undead"
+    },
+    {
+      "actions": 78,
+      "choices": [
+        1,
+        2,
+        0,
+        0,
+        2,
+        1
+      ],
+      "milliseconds": 777,
+      "rounds": 6,
+      "sample": 5,
+      "stage": 3,
+      "survivors": 3,
+      "winner": "undead"
+    },
+    {
+      "actions": 162,
+      "choices": [
+        1,
+        2,
+        0,
+        0,
+        2,
+        1
+      ],
+      "milliseconds": 2589,
+      "rounds": 8,
+      "sample": 5,
+      "stage": 6,
+      "survivors": 3,
+      "winner": "undead"
+    },
+    {
+      "actions": 171,
+      "choices": [
+        1,
+        2,
+        0,
+        0,
+        2,
+        1
+      ],
+      "milliseconds": 5127,
+      "rounds": 5,
+      "sample": 5,
+      "stage": 9,
+      "survivors": 6,
+      "winner": "undead"
+    },
+    {
+      "actions": 72,
+      "choices": [
+        0,
+        0,
+        1,
+        1,
+        0,
+        2
+      ],
+      "milliseconds": 952,
+      "rounds": 4,
+      "sample": 6,
+      "stage": 3,
+      "survivors": 4,
+      "winner": "undead"
+    },
+    {
+      "actions": 203,
+      "choices": [
+        0,
+        0,
+        1,
+        1,
+        0,
+        2
+      ],
+      "milliseconds": 2974,
+      "rounds": 6,
+      "sample": 6,
+      "stage": 6,
+      "survivors": 8,
+      "winner": "undead"
+    },
+    {
+      "actions": 268,
+      "choices": [
+        0,
+        0,
+        1,
+        1,
+        0,
+        2
+      ],
+      "milliseconds": 4476,
+      "rounds": 7,
+      "sample": 6,
+      "stage": 9,
+      "survivors": 7,
+      "winner": "undead"
+    },
+    {
+      "actions": 76,
+      "choices": [
+        1,
+        0,
+        1,
+        2,
+        0,
+        0
+      ],
+      "milliseconds": 840,
+      "rounds": 5,
+      "sample": 7,
+      "stage": 3,
+      "survivors": 4,
+      "winner": "undead"
+    },
+    {
+      "actions": 101,
+      "choices": [
+        1,
+        0,
+        1,
+        2,
+        0,
+        0
+      ],
+      "milliseconds": 1609,
+      "rounds": 5,
+      "sample": 7,
+      "stage": 6,
+      "survivors": 5,
+      "winner": "undead"
+    },
+    {
+      "actions": 259,
+      "choices": [
+        1,
+        0,
+        1,
+        2,
+        0,
+        0
+      ],
+      "milliseconds": 4420,
+      "rounds": 10,
+      "sample": 7,
+      "stage": 9,
+      "survivors": 5,
+      "winner": "undead"
+    },
+    {
+      "actions": 93,
+      "choices": [
+        0,
+        1,
+        1,
+        0,
+        1,
+        1
+      ],
+      "milliseconds": 1190,
+      "rounds": 6,
+      "sample": 8,
+      "stage": 3,
+      "survivors": 4,
+      "winner": "undead"
+    },
+    {
+      "actions": 149,
+      "choices": [
+        0,
+        1,
+        1,
+        0,
+        1,
+        1
+      ],
+      "milliseconds": 1905,
+      "rounds": 6,
+      "sample": 8,
+      "stage": 6,
+      "survivors": 6,
+      "winner": "undead"
+    },
+    {
+      "actions": 278,
+      "choices": [
+        0,
+        1,
+        1,
+        0,
+        1,
+        1
+      ],
+      "milliseconds": 5017,
+      "rounds": 10,
+      "sample": 8,
+      "stage": 9,
+      "survivors": 3,
+      "winner": "undead"
+    },
+    {
+      "actions": 72,
+      "choices": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        2
+      ],
+      "milliseconds": 787,
+      "rounds": 6,
+      "sample": 9,
+      "stage": 3,
+      "survivors": 3,
+      "winner": "undead"
+    },
+    {
+      "actions": 147,
+      "choices": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        2
+      ],
+      "milliseconds": 1633,
+      "rounds": 5,
+      "sample": 9,
+      "stage": 6,
+      "survivors": 7,
+      "winner": "undead"
+    },
+    {
+      "actions": 353,
+      "choices": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        2
+      ],
+      "milliseconds": 6560,
+      "rounds": 11,
+      "sample": 9,
+      "stage": 9,
+      "survivors": 5,
+      "winner": "undead"
+    },
+    {
+      "actions": 108,
+      "choices": [
+        0,
+        2,
+        1,
+        2,
+        2,
+        0
+      ],
+      "milliseconds": 1367,
+      "rounds": 7,
+      "sample": 10,
+      "stage": 3,
+      "survivors": 3,
+      "winner": "undead"
+    },
+    {
+      "actions": 162,
+      "choices": [
+        0,
+        2,
+        1,
+        2,
+        2,
+        0
+      ],
+      "milliseconds": 2772,
+      "rounds": 6,
+      "sample": 10,
+      "stage": 6,
+      "survivors": 6,
+      "winner": "undead"
+    },
+    {
+      "actions": 188,
+      "choices": [
+        0,
+        2,
+        1,
+        2,
+        2,
+        0
+      ],
+      "milliseconds": 3318,
+      "rounds": 5,
+      "sample": 10,
+      "stage": 9,
+      "survivors": 8,
+      "winner": "undead"
+    },
+    {
+      "actions": 78,
+      "choices": [
+        1,
+        2,
+        1,
+        0,
+        2,
+        1
+      ],
+      "milliseconds": 1362,
+      "rounds": 6,
+      "sample": 11,
+      "stage": 3,
+      "survivors": 3,
+      "winner": "undead"
+    },
+    {
+      "actions": 147,
+      "choices": [
+        1,
+        2,
+        1,
+        0,
+        2,
+        1
+      ],
+      "milliseconds": 2197,
+      "rounds": 6,
+      "sample": 11,
+      "stage": 6,
+      "survivors": 5,
+      "winner": "undead"
+    },
+    {
+      "actions": 270,
+      "choices": [
+        1,
+        2,
+        1,
+        0,
+        2,
+        1
+      ],
+      "milliseconds": 5812,
+      "rounds": 11,
+      "sample": 11,
+      "stage": 9,
+      "survivors": 2,
+      "winner": "undead"
+    }
+  ]
+}

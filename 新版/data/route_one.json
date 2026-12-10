@@ -12,24 +12,17 @@
     ]
   },
   "2": {
-    "kind": "battle",
-    "title": "荒野遭遇",
-    "encounters": [
+    "kind": "choice",
+    "title": "荒野同行",
+    "offers": [
       {
-        "enemies": {
-          "scavenger": 2
-        },
-        "reward": {
-          "scavenger": 1
-        }
+        "scavenger": 2
       },
       {
-        "enemies": {
-          "vagrant": 2
-        },
-        "reward": {
-          "vagrant": 1
-        }
+        "vagrant": 2
+      },
+      {
+        "dog": 2
       }
     ]
   },
@@ -38,10 +31,10 @@
     "title": "迷途亡者",
     "offers": [
       {
-        "scavenger": 2
+        "ambusher": 1
       },
       {
-        "vagrant": 2
+        "raider": 1
       }
     ]
   },
@@ -83,18 +76,36 @@
     ]
   },
   "6": {
-    "kind": "choice",
-    "title": "亡军补充",
-    "offers": [
+    "kind": "battle",
+    "title": "强盗哨站",
+    "encounters": [
       {
-        "raider": 2
-      },
-      {
-        "ambusher": 2
+        "enemies": {
+          "butcher": 1,
+          "raider": 2,
+          "ambusher": 2
+        },
+        "reward": {
+          "butcher": 1,
+          "raider": 1,
+          "ambusher": 1
+        }
       }
     ]
   },
   "7": {
+    "kind": "choice",
+    "title": "荒原补充",
+    "offers": [
+      {
+        "scavenger": 2
+      },
+      {
+        "ambusher": 1
+      }
+    ]
+  },
+  "8": {
     "kind": "battle",
     "title": "猎杀荒原",
     "encounters": [
@@ -133,7 +144,7 @@
       }
     ]
   },
-  "8": {
+  "9": {
     "kind": "shop",
     "title": "亡者商店",
     "goods": [
@@ -142,9 +153,9 @@
       "headhunter"
     ]
   },
-  "9": {
+  "10": {
     "kind": "battle",
-    "title": "荒野终战",
+    "title": "荒野决战",
     "encounters": [
       {
         "enemies": {
@@ -175,6 +186,22 @@
         "reward": {
           "headhunter": 2
         }
+      }
+    ]
+  },
+  "11": {
+    "kind": "battle",
+    "title": "荒野终战",
+    "no_rewards": true,
+    "encounters": [
+      {
+        "enemies": {
+          "headhunter": 3,
+          "brute": 3,
+          "executioner": 3,
+          "dog": 4
+        },
+        "reward": {}
       }
     ]
   }

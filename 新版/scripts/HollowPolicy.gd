@@ -2,6 +2,7 @@ extends RefCounted
 const Clearing = preload("res://scripts/CorpseClearing.gd")
 const Rules = preload("res://scripts/Rules.gd")
 const Dogs = preload("res://scripts/DogPolicy.gd")
+const Planner = preload("res://scripts/TacticalPlanner.gd")
 
 static func choose_action(e) -> Dictionary:
 	var id: String = e.active_hollow()
@@ -104,10 +105,13 @@ static func follow_command(e, actor: Dictionary, end: Dictionary) -> Dictionary:
 		for action in legal:
 			if action.kind == "DEVOUR": return action
 	if attacking:
+		if Dogs.is_dog(actor):
+			var ordered_dog := Dogs.choose(e,actor)
+			return end if ordered_dog.is_empty() else ordered_dog
 		var designated: Dictionary = occupied.get(destination,{})
-		if not designated.is_empty() and (designated.team == actor.team or designated.corpse):
-			var attack := attack_blocker(e,actor,designated,legal,designated.corpse)
-			if not attack.is_empty(): return attack
+		if not designated.is_empty():
+			var priority := engage_designated(e,actor,designated,legal)
+			if not priority.is_empty(): return priority
 		var enemies: Array = e.units.filter(func(u): return u.alive and not u.corpse and u.team != actor.team)
 		var dog_action := Dogs.choose(e,actor)
 		if not dog_action.is_empty(): return dog_action
@@ -139,7 +143,106 @@ static func follow_command(e, actor: Dictionary, end: Dictionary) -> Dictionary:
 	var move := {"actor":actor.id,"kind":"MOVE","cell":Rules.packed(path[0])}
 	return move if e.validate(move) else end
 
+static func engage_designated(e, actor: Dictionary, target: Dictionary, legal: Array) -> Dictionary:
+	var direct := attack_blocker(e,actor,target,legal,target.corpse)
+	if not direct.is_empty(): return direct
+	var paths: Dictionary = e.paths(actor.id)
+	var candidates: Array = paths.keys()
+	candidates.sort_custom(func(a,b): return paths[a].size() < paths[b].size())
+	var preview = Planner.restore(e.observation())
+	var probe: Dictionary = preview.unit(actor.id)
+	var victim: Dictionary = preview.unit(target.id)
+	var reach := maxi(1,int(e.definitions[actor.type].get("ranged_range",1)))
+	for point in candidates:
+		var delta: Vector2i = (point-Rules.cell(target.position)).abs()
+		if maxi(delta.x,delta.y) > reach: continue
+		probe.position = Rules.packed(point)
+		probe.ap = int(actor.ap)-paths[point].size()
+		if probe.ap <= 0: continue
+		var attack := attack_blocker(preview,probe,victim,preview.actions(actor.id,false),target.corpse)
+		if not attack.is_empty():
+			return {"actor":actor.id,"kind":"MOVE","cell":paths[point][0]}
+	return {}
+
 static func defend_area(e, actor: Dictionary, center: Vector2i, end: Dictionary) -> Dictionary:
+	var definition: Dictionary = e.unit_definition(actor)
+	if not definition.has("ranged_range"):
+		return defend_position(e,actor,center,end)
+	var origin := Rules.cell(actor.position)
+	if origin.x > center.x or (origin.x != center.x and int(actor.get("defend_arrived_column",-1)) != center.x):
+		return approach_defense_column(e,actor,center,end)
+	var legal: Array = e.actions(actor.id,false)
+	var enemies: Array = e.units.filter(func(u): return u.alive and not u.corpse and u.team != actor.team)
+	# Prefer defense-zone intruders, then enemies along the approach.
+	enemies.sort_custom(func(a,b): return distance(Rules.cell(a.position),center) < distance(Rules.cell(b.position),center))
+	var shot: Dictionary = {}
+	for enemy in enemies:
+		shot = attack_blocker(e,actor,enemy,legal)
+		if not shot.is_empty(): break
+	if not shot.is_empty(): return shot
+	if enemies.is_empty() or actor.disarmed: return end
+	if enemies.any(func(enemy): return e.clear_shot(actor,enemy)): return end
+	# Find firing positions with one board search, without occupying the defense zone.
+	var queue := [origin]
+	var previous := {origin:origin}
+	var costs := {origin:0}
+	var firing := {}
+	var head := 0
+	var probe := actor.duplicate(true)
+	while head < queue.size():
+		var point: Vector2i = queue[head]
+		head += 1
+		probe.position = Rules.packed(point)
+		for enemy in enemies:
+			if not firing.has(enemy.id) and e.clear_shot(probe,enemy): firing[enemy.id] = point
+		if firing.size() == enemies.size(): break
+		for direction in Rules.DIRS:
+			var next: Vector2i = point+direction
+			if next.x > center.x or previous.has(next) or not e.inside(next) or e.obstacles.has(Rules.packed(next)) or not e.occupant(next).is_empty(): continue
+			previous[next] = point
+			costs[next] = int(costs[point])+1
+			queue.append(next)
+	var best := origin
+	var budget: int = e.resource(actor)-int(definition.normal_cost)
+	var shortest := 99999
+	for enemy in enemies:
+		if not firing.has(enemy.id): continue
+		var point: Vector2i = firing[enemy.id]
+		if int(costs[point]) <= budget:
+			best = point
+			break
+		if int(costs[point]) < shortest:
+			shortest = int(costs[point])
+			best = point
+	if best == origin:
+		var clearing := Clearing.choose(e,actor.id)
+		return end if clearing.is_empty() or clearing.kind == "MOVE" else clearing
+	while previous[best] != origin: best = previous[best]
+	var move := {"actor":actor.id,"kind":"MOVE","cell":Rules.packed(best)}
+	return move if e.validate(move) else end
+
+static func approach_defense_column(e, actor: Dictionary, center: Vector2i, end: Dictionary) -> Dictionary:
+	var origin := Rules.cell(actor.position)
+	var queue := [origin]
+	var previous := {origin:origin}
+	var head := 0
+	while head < queue.size():
+		var point: Vector2i = queue[head]
+		head += 1
+		if point.x == center.x:
+			while previous[point] != origin: point = previous[point]
+			var move := {"actor":actor.id,"kind":"MOVE","cell":Rules.packed(point)}
+			return move if e.validate(move) else end
+		for direction in Rules.DIRS:
+			var next: Vector2i = point+direction
+			if next.x > maxi(origin.x,center.x) or previous.has(next) or not e.inside(next) or e.obstacles.has(Rules.packed(next)) or not e.occupant(next).is_empty(): continue
+			previous[next] = point
+			queue.append(next)
+	# Only clear a blocker when every open route to the column is unavailable.
+	var clearing := Clearing.choose(e,actor.id)
+	return end if clearing.is_empty() or clearing.kind == "MOVE" else clearing
+
+static func defend_position(e, actor: Dictionary, center: Vector2i, end: Dictionary) -> Dictionary:
 	var origin := Rules.cell(actor.position)
 	var legal: Array = e.actions(actor.id,false)
 	var area: Array = []
@@ -147,25 +250,29 @@ static func defend_area(e, actor: Dictionary, center: Vector2i, end: Dictionary)
 		for x in range(center.x-1,center.x+2):
 			var p := Vector2i(x,y)
 			if e.inside(p) and not e.obstacles.has(Rules.packed(p)): area.append(p)
-	var enemies: Array = e.units.filter(func(u): return u.alive and not u.corpse and u.team != actor.team)
-	var targets := enemies.filter(func(u): return Rules.cell(u.position) in area)
+	var targets: Array = e.units.filter(func(u): return u.alive and (u.corpse or u.team != actor.team) and Rules.cell(u.position) in area)
 	if origin in area:
+		for enemy in e.units:
+			if enemy.alive and not enemy.corpse and enemy.team != actor.team and Rules.adjacent4(origin,Rules.cell(enemy.position)):
+				var attack := attack_blocker(e,actor,enemy,legal)
+				if not attack.is_empty(): return attack
 		for target in targets:
-			var attack := attack_blocker(e,actor,target,legal)
+			var attack := attack_blocker(e,actor,target,legal,target.corpse)
 			if not attack.is_empty(): return attack
 		# Reposition only inside the defended nine cells to engage intruders.
 		if targets.is_empty(): return end
 	var goals: Array = []
 	for p in area:
 		var resident: Dictionary = e.occupant(p)
-		if p != origin and not resident.is_empty() and (origin in area or resident.team == actor.team): continue
+		if p != origin and not resident.is_empty() and (origin in area or (resident.team == actor.team and not resident.corpse)): continue
 		if origin in area:
 			var probe := actor.duplicate(true)
 			probe.position = Rules.packed(p)
 			if not targets.any(func(target): return e.clear_shot(probe,target) if e.definitions[actor.type].has("ranged_range") else Rules.adjacent4(p,Rules.cell(target.position))): continue
 		goals.append(p)
-	# Prefer a safe approach, then any open route. Fight only if neither exists.
-	for mode in 4:
+	# Shortest open route first, even alongside enemies. Clear blockers only
+	# after a full-board search proves that no open approach exists.
+	for mode in range(1,4):
 		var previous := {origin:origin}
 		var queue := [origin]
 		while not queue.is_empty():
@@ -178,7 +285,7 @@ static func defend_area(e, actor: Dictionary, center: Vector2i, end: Dictionary)
 				for step in path:
 					var blocker: Dictionary = e.occupant(step)
 					if not blocker.is_empty():
-						var attack := attack_blocker(e,actor,blocker,legal,mode == 3)
+						var attack := attack_blocker(e,actor,blocker,legal,mode == 3 or step in area)
 						if not attack.is_empty(): return attack
 						break
 				if path.is_empty(): return end
@@ -190,8 +297,10 @@ static func defend_area(e, actor: Dictionary, center: Vector2i, end: Dictionary)
 				if origin in area and q not in area: continue
 				var occupant: Dictionary = e.occupant(q)
 				if not occupant.is_empty():
-					if occupant.team == actor.team or mode < 2 or (occupant.corpse and mode < 3): continue
-				if mode == 0 and q not in area and enemies.any(func(enemy): return Rules.adjacent8(q,Rules.cell(enemy.position))): continue
+					if occupant.team == actor.team and not occupant.corpse: continue
+					# Occupied defense destinations are goals to clear, not transit
+					# cells to avoid in favor of a farther empty defense cell.
+					if q not in goals and (mode < 2 or (occupant.corpse and mode < 3)): continue
 				previous[q] = p
 				queue.append(q)
 	return end
@@ -244,7 +353,12 @@ static func spacing(cell: Vector2i, peers: Array) -> int:
 static func command_path(e, origin: Vector2i, destination: Vector2i, occupied: Dictionary, blockers: int, attack_friendly_destination := false) -> Array:
 	var goals := [destination]
 	var target: Dictionary = occupied.get(destination,{})
-	if e.obstacles.has(Rules.packed(destination)) or (not attack_friendly_destination and not target.is_empty() and (target.team == "undead" or target.corpse)):
+	if attack_friendly_destination:
+		goals = []
+		for y in range(-1,2):
+			for x in range(-1,2):
+				if x != 0 or y != 0: goals.append(destination+Vector2i(x,y))
+	elif e.obstacles.has(Rules.packed(destination)) or (not target.is_empty() and (target.team == "undead" or target.corpse)):
 		goals = []
 		for direction in Rules.DIRS:
 			goals.append(destination+direction)
@@ -263,6 +377,7 @@ static func command_path(e, origin: Vector2i, destination: Vector2i, occupied: D
 			return path
 		for direction in Rules.DIRS:
 			var next: Vector2i = point+direction
+			if attack_friendly_destination and next == destination: continue
 			if previous.has(next) or not e.inside(next) or e.obstacles.has(Rules.packed(next)): continue
 			var unit: Dictionary = occupied.get(next,{})
 			if not unit.is_empty() and ((unit.team == "undead" and not (attack_friendly_destination and next == destination)) or blockers == 0 or (unit.corpse and blockers < 2)): continue

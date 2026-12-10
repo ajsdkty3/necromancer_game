@@ -57,9 +57,9 @@ func test_cleave_and_commands():
 func test_bandit_attacks():
 	for spec in [
 		["scavenger","CARVE",4,1],["vagrant","STONE",4,0],
-		["raider","CHOP",9,0],["ambusher","SHOOT",6,0],
+		["raider","CHOP",9,0],["ambusher","SHOOT",8,0],
 		["butcher","LACERATE",4,3],["dog","BITE",3,1],
-		["executioner","EXECUTION",10,2],["headhunter","HAMSTRING",3,6],
+		["executioner","EXECUTION",10,2],["headhunter","HAMSTRING",4,5],
 	]:
 		var ranged: bool = spec[0] in ["ambusher","vagrant","headhunter"]
 		var e := fixture([
@@ -78,7 +78,7 @@ func test_bandit_attacks():
 		assert(e.special_targets("actor").is_empty())
 		if spec[0] == "headhunter":
 			e.finish_unit(e.unit("target"))
-			assert(e.unit("target").hp == 11 and e.unit("target").wounds == 3)
+			assert(e.unit("target").hp == 11 and e.unit("target").wounds == 2)
 	var e := fixture([
 		entry("zombie","bound_zombie","undead",[3,4]),
 		entry("a","bound_zombie","undead",[4,5]),
@@ -120,4 +120,4 @@ func test_friendly_fire_planning():
 	plan = Planner.new().plan(e.observation())
 	assert(plan.actions[0].kind == "SHOOT")
 	e.execute(plan.actions[0])
-	assert(e.unit("friend").hp == 8)
+	assert(e.unit("friend").hp == 9)

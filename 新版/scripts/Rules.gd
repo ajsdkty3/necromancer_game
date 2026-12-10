@@ -169,6 +169,7 @@ func paths(id: String) -> Dictionary:
 		if found[p].size() >= resource(u): continue
 		for dir in DIRS:
 			var next: Vector2i = p + dir
+			if u.team == "undead" and is_hollow(u) and hollow_command.get("kind","") == "ORDER_ATTACK" and next == cell(hollow_command.cell): continue
 			if blocked(next) or found.has(next): continue
 			var path: Array = found[p].duplicate()
 			path.append(packed(next))
@@ -302,6 +303,7 @@ func validate(a: Dictionary) -> bool:
 		var id := str(a.get("actor",""))
 		return destination is Array and destination.size() == 2 and inside(cell(destination)) and can_command(unit(id),a.kind) and normalized == {"actor":id,"kind":a.kind,"cell":destination}
 	if a.get("kind") == "MOVE":
+		normalized.erase("dog_target")
 		if not (normalized.get("cell") is Array) or normalized.cell.size() != 2: return false
 		var id := str(a.get("actor", ""))
 		return normalized == {"actor":id,"kind":"MOVE","cell":normalized.cell} and paths(id).has(cell(normalized.cell))
@@ -361,12 +363,16 @@ func execute(a: Dictionary) -> Array:
 				spend(u,int(d.extra_actions.DEVOUR.cost))
 				die(corpse)
 				u.max_hp += growth
+				u.devour_growth = int(u.get("devour_growth",0))+growth
 				u.hp = u.max_hp
-				emit("heal","%s 吞噬尸体，最大生命+%d，生命恢复至%d" % [log_unit(u),growth,u.hp],{"target":u.id})
+				emit("heal","%s 吞噬尸体，本场最大生命+%d，生命恢复至%d" % [log_unit(u),growth,u.hp],{"target":u.id})
 			"SCATTER","ORDER_ATTACK","ORDER_DEFEND":
 				spend(u,int(d.command_costs[a.kind]))
 				hollow_command = a.duplicate(true)
 				hollow_command.origin = u.position.duplicate()
+				for follower in units:
+					follower.defend_steps = 0
+					follower.defend_arrived_column = -1
 				var title: String = {"SCATTER":"分散","ORDER_ATTACK":"进攻","ORDER_DEFEND":"防御"}[a.kind]
 				var destination := " → (%d,%d)" % a.cell if a.has("cell") else ""
 				emit("order","%s 下令：%s%s" % [log_unit(u),title,destination])
@@ -380,7 +386,17 @@ func execute(a: Dictionary) -> Array:
 				target.max_hp += increase
 				target.hp += increase
 				emit("status","%s 获得冥祝：最大生命和基础伤害各+%d" % [log_unit(target),bonus],{"target":target.id})
-			"MOVE": walk(u, paths(u.id)[cell(a.cell)])
+			"MOVE":
+				if u.type in ["dog","hollow_dog","bound_dog"] and a.has("dog_target"):
+					u.dog_target = a.dog_target
+				var steps_before := int(u.ap)
+				if u.team == "undead" and hollow_command.get("kind","") == "ORDER_DEFEND" and cell(u.position).x == cell(hollow_command.cell).x:
+					u.defend_arrived_column = cell(hollow_command.cell).x
+				walk(u, paths(u.id)[cell(a.cell)])
+				if u.team == "undead" and hollow_command.get("kind","") == "ORDER_DEFEND":
+					u.defend_steps = int(u.get("defend_steps",0))+steps_before-int(u.ap)
+					if cell(u.position).x == cell(hollow_command.cell).x:
+						u.defend_arrived_column = cell(hollow_command.cell).x
 			"BRACE", "PROTECT":
 				spend(u, int(d.normal_cost))
 				if a.kind == "BRACE" and a.has("target"):
@@ -416,6 +432,9 @@ func execute(a: Dictionary) -> Array:
 					if winner != "": break
 					if unit(id).alive: hit(u, unit(id), int(d.damage), "横扫",false,0,1,false)
 			"CHOP","SHOOT","SLASH","SCRATCH","CARVE","STONE","HAMSTRING","CRUSH_ADVANCE","LACERATE","BITE","EXECUTION","CLEAVE","REND":
+				u.defend_steps = 0
+				if a.kind == "BITE" and u.type in ["dog","hollow_dog","bound_dog"]:
+					u.dog_target = a.target
 				resolve_attack(u,a,d)
 			_:
 				spend(u, int(d.special_cost))
@@ -450,7 +469,7 @@ func resolve_attack(u: Dictionary, a: Dictionary, d: Dictionary):
 	if a.kind == "EXECUTION" and Traits.low_hp(target): multiplier = 3
 	var trait_push: bool = surrounded(u,target,true) and "brute" in u.get("sacrifice_traits",[])
 	var strikes := int(upgrade.get("strikes",2 if a.kind == "CHOP" else 1))
-	var wounds := int(upgrade.get("wounds",{"CARVE":1,"HAMSTRING":3,"LACERATE":1,"BITE":1}.get(a.kind,0)))
+	var wounds := int(upgrade.get("wounds",{"CARVE":1,"HAMSTRING":2,"LACERATE":1,"BITE":1}.get(a.kind,0)))
 	var title: String = action.name + ("（围杀）" if not upgrade.is_empty() else "")
 	for strike in range(strikes):
 		if not target.alive or winner != "": break
@@ -589,10 +608,12 @@ func hit(source: Dictionary, target: Dictionary, base_damage: int, reason: Strin
 	var added_wounds := 0
 	var add_bruise := false
 	var push := false
+	var corpse_heal := 0
 	if not independent and not source.corpse:
 		var encircled := allow_surround_traits and surrounded(source,target,true)
 		for key in source.get("sacrifice_traits",[]):
 			var effect: Dictionary = Traits.EFFECTS.get(key,{})
+			corpse_heal += int(effect.get("corpse_heal",0))
 			var extra := int(effect.get("surround",0)) if encircled else 0
 			if Traits.low_hp(target): extra += int(effect.get("low_hp",0))
 			if int(target.wounds) > 0: extra += int(effect.get("wounded",0))
@@ -609,6 +630,11 @@ func hit(source: Dictionary, target: Dictionary, base_damage: int, reason: Strin
 		emit("protected", "%s 受到护卫，%s 承担%d伤害" % [log_unit(target),log_unit(receiver),amount],{"target":target.id})
 	var hp_before := int(receiver.hp)
 	receiver.hp = maxi(0, hp_before - amount)
+	if receiver.corpse and corpse_heal > 0 and source.alive and not source.corpse:
+		var recovered := mini(int(source.max_hp)-int(source.hp),(hp_before-int(receiver.hp))*corpse_heal)
+		if recovered > 0:
+			source.hp += recovered
+			emit("heal","%s 食尸鬼献祭词条：对尸体实际造成%d伤害，回复%d生命" % [log_unit(source),hp_before-int(receiver.hp),recovered],{"target":source.id,"amount":recovered})
 	var transfer := "（护卫替%s承伤）" % log_unit(target) if receiver.id != target.id else ""
 	emit("damage", "%s → %s%s【%s】：%s；HP %d→%d" % [log_unit(source), log_unit(receiver), transfer, reason, formula, hp_before, receiver.hp], {"source":source.id, "original_target":target.id, "target":receiver.id, "amount":amount, "base_damage":base_damage, "trait_bonus":trait_bonus, "hp_before":hp_before, "hp_after":receiver.hp, "hp_loss":hp_before-int(receiver.hp)})
 	if receiver.hp <= 0:
@@ -641,7 +667,7 @@ func allied_death_morale(team: String):
 	if half_loss: morale_half_loss_applied[team] = true
 	for ally in survivors:
 		if not ally.has("morale") or ally.get("morale_collapsed",false): continue
-		lose_morale(ally,1+(3 if half_loss else 0))
+		lose_morale(ally,1+(5 if half_loss else 0))
 		if survivors.size() == 1 and not ally.get("morale_collapsed",false):
 			lose_morale(ally,maxi(0,int(ally.morale)-1))
 
@@ -693,6 +719,7 @@ func begin_phase(team: String):
 		if not u.alive or u.corpse or u.team != team: continue
 		u.bruise_active = int(u.get("bruises",0))
 		u.auto_done = false
+		u.defend_steps = 0
 		u.braced = false
 		u.protecting = false
 		if u.get("morale_recover_pending",false):

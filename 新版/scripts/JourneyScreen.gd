@@ -1,6 +1,7 @@
 extends Control
 ## 主菜单、战后抉择与营地共用的全屏界面。
 var body: VBoxContainer
+var scroll: ScrollContainer
 var buttons: Dictionary = {}
 const GOLD = Color("d6c18b")
 
@@ -18,7 +19,7 @@ func _ready():
 	accent.size = Vector2(4,760)
 	accent.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(accent)
-	var scroll := ScrollContainer.new()
+	scroll = ScrollContainer.new()
 	scroll.position = Vector2(105,65)
 	scroll.size = Vector2(1230,770)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -29,6 +30,7 @@ func _ready():
 	scroll.add_child(body)
 
 func reset(kicker: String, title: String, description: String):
+	scroll.scroll_vertical = 0
 	for child in body.get_children():
 		body.remove_child(child)
 		child.queue_free()
@@ -82,13 +84,15 @@ func button(key: String, title: String, action: Callable, parent: Node = null, d
 	buttons[key] = item
 	return item
 
-func route_progress(completed: int, current: int):
+func route_progress(completed: int, current: int, route_nodes: Dictionary = {}):
 	var line := row()
-	for number in range(1,10):
+	line.add_theme_constant_override("separation",10)
+	var nodes: Dictionary = route_nodes if not route_nodes.is_empty() else JSON.parse_string(FileAccess.get_file_as_string("res://data/route_one.json"))
+	for number in range(1,nodes.size()+1):
 		var node := Label.new()
-		node.text = "%02d\n%s" % [number,"已完成" if number <= completed else ("当前" if number == current else ("待前往" if number <= 9 else "未开放"))]
-		node.text += "\n"+{1:"集结",2:"战斗",3:"集结",4:"战斗",5:"祭坛",6:"集结",7:"战斗",8:"商店",9:"终战"}[number]
+		node.text = "%02d\n%s" % [number,"已完成" if number <= completed else ("当前" if number == current else "待前往")]
+		node.text += "\n"+("终战" if number == nodes.size() else {"choice":"集结","battle":"战斗","relic":"祭坛","shop":"商店"}[nodes[str(number)].kind])
 		node.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		node.custom_minimum_size = Vector2(100,60)
+		node.custom_minimum_size = Vector2(90,60)
 		node.add_theme_color_override("font_color",GOLD if number <= completed or number == current else Color("5a6c72"))
 		line.add_child(node)

@@ -13,20 +13,20 @@ func run():
 		c.roster.append({"id":"guard_%d" % i,"type":"revenant","hp":20,"max_hp":20})
 	var total: int = c.roster.size()
 	var slots: Array = c.formation_slots()
-	assert(slots[0].count("") == 6 and slots[1].count("") == 12)
-	assert(c.reserve_members().size() == total-14)
+	assert(slots[0].count("") == 3 and slots[1].count("") == 9)
+	assert(c.reserve_members().size() == total-12)
 	var reserve: Dictionary = c.reserve_members().filter(func(m): return m.type == "hollow_zombie")[0]
-	var outgoing: String = slots[0][5]
-	assert(not c.move_formation_member(reserve.id,0,15)) # No eleventh servant.
+	var outgoing: String = slots[0][4]
+	assert(not c.move_formation_member(reserve.id,0,11)) # No tenth servant.
 	assert(not c.move_formation_member(reserve.id,1,5))
-	assert(c.move_formation_member(reserve.id,0,5))
+	assert(c.move_formation_member(reserve.id,0,4))
 	assert(c.reserve_members().any(func(m): return m.id == outgoing))
 	assert(c.bench_member(reserve.id))
-	assert(c.formation_positions().size() == 13)
-	assert(c.move_formation_member(outgoing,0,5))
+	assert(c.formation_positions().size() == 11)
+	assert(c.move_formation_member(outgoing,0,4))
 	var reserved_ids: Array = c.reserve_members().map(func(m): return m.id)
 	var e = c.launch()
-	assert(e.units.filter(func(u): return u.team == "undead").size() == 14)
+	assert(e.units.filter(func(u): return u.team == "undead").size() == 12)
 	for id in reserved_ids: assert(e.unit(id).is_empty())
 	e.execute({"actor":"pale_lady","kind":"END_UNDEAD"})
 	assert(not c.bench_member(outgoing))
@@ -47,7 +47,7 @@ func run():
 	assert(scene.flow.buttons.has("bench_member"))
 	scene.flow.buttons.bench_member.pressed.emit()
 	assert(not c.formation_positions().has(outgoing))
-	scene.click_team_position(0,5,"")
+	scene.click_team_position(0,4,"")
 	assert(c.formation_positions().has(outgoing))
 	scene.show_team("guard_0")
 	if OS.get_environment("NECRO_CAPTURE") == "1" and DisplayServer.get_name() != "headless":

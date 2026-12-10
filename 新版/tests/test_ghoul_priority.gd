@@ -19,7 +19,7 @@ func _initialize():
 		for encircled in [false,true]:
 			var e = fixture(kind)
 			if not encircled: e.unit("b").position = [7,7]
-			var damage: int = (2 if kind == "hollow_ghoul" else 3) + (1 if encircled else 0)
+			var damage: int = 3 + (1 if encircled else 0)
 			e.execute({"actor":"actor","kind":"REND" if kind == "hollow_ghoul" else "SCRATCH","target":"enemy"})
 			assert(e.unit("enemy").hp == 10-damage)
 			assert(e.unit("actor").ap == 2)
@@ -35,5 +35,30 @@ func _initialize():
 		assert(e.unit("actor").hp == 17 and e.unit("actor").max_hp == 17)
 		assert(e.unit("actor").ap == 2 and not e.unit("food_corpse").alive)
 		assert(Hollow.adjacent_devour(e,e.unit("actor")).is_empty())
-	print("Ghoul priority and unbound damage passed")
+	for survives in [true,false]:
+		var campaign = preload("res://scripts/Campaign.gd").new()
+		campaign.state = "camp"
+		campaign.stage = 4
+		campaign.roster = [{"id":"actor","type":"hollow_ghoul","hp":11,"max_hp":11,"sacrifice_traits":["zombie"]},{"id":"lady","type":"pale_lady","hp":10,"max_hp":10}]
+		var e = campaign.launch()
+		e.undead_order = ["actor","lady"]
+		e.undead_index = 0
+		var victim: Dictionary = e.units.filter(func(u): return u.team == "human")[0]
+		e.die(victim)
+		var corpse: Dictionary = e.unit(victim.id+"_corpse")
+		corpse.position = [6,5]
+		e.unit("actor").position = [5,5]
+		e.execute({"actor":"actor","kind":"DEVOUR","target":corpse.id})
+		assert(e.unit("actor").max_hp == 21)
+		if not survives: e.die(e.unit("actor"))
+		for u in e.units.duplicate():
+			if u.team == "human" and not u.corpse and u.alive: e.die(u)
+		assert(campaign.resolve(e))
+		assert(campaign.trait_member("actor").max_hp == 11)
+		assert(campaign.trait_member("actor").hp == 11)
+		assert(campaign.confirm_rewards())
+		var next = preload("res://tests/fixtures/StartingBattle.gd").next_battle(campaign)
+		assert(next.unit("actor").max_hp == 11 and next.unit("actor").hp == 11)
+		assert(not next.unit("actor").has("devour_growth"))
+	print("Ghoul priority, damage and battle-only growth passed")
 	quit()

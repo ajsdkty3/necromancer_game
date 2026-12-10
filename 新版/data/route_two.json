@@ -1,0 +1,129 @@
+{
+  "1": {
+    "kind": "choice",
+    "title": "雾中同行",
+    "offers": [
+      {
+        "zombie": 3
+      },
+      {
+        "ghoul": 2
+      }
+    ]
+  },
+  "2": {
+    "kind": "choice",
+    "title": "前哨搭档",
+    "offers": [
+      {
+        "scavenger": 1
+      },
+      {
+        "vagrant": 1
+      },
+      {
+        "dog": 1
+      }
+    ]
+  },
+  "3": {
+    "kind": "battle",
+    "title": "荒径试探",
+    "encounters": [
+      {
+        "enemies": {
+          "scavenger": 2,
+          "vagrant": 1
+        },
+        "reward": {}
+      }
+    ]
+  },
+  "4": {
+    "kind": "choice",
+    "title": "攻势分流",
+    "offers": [
+      {
+        "raider": 1
+      },
+      {
+        "ambusher": 1
+      }
+    ]
+  },
+  "5": {
+    "kind": "choice",
+    "title": "补齐战阵",
+    "offers": [
+      {
+        "butcher": 1
+      },
+      {
+        "scavenger": 2
+      },
+      {
+        "vagrant": 1
+      }
+    ]
+  },
+  "6": {
+    "kind": "battle",
+    "title": "猎场伏击",
+    "encounters": [
+      {
+        "enemies": {
+          "butcher": 1,
+          "dog": 2,
+          "ambusher": 1
+        },
+        "reward": {}
+      }
+    ]
+  },
+  "7": {
+    "kind": "choice",
+    "title": "决战前夜",
+    "offers": [
+      {
+        "brute": 1
+      },
+      {
+        "executioner": 1
+      },
+      {
+        "headhunter": 1
+      }
+    ]
+  },
+  "8": {
+    "kind": "choice",
+    "title": "最后的拼图",
+    "offers": [
+      {
+        "zombie": 1
+      },
+      {
+        "dog": 1
+      },
+      {
+        "scavenger": 1
+      }
+    ]
+  },
+  "9": {
+    "kind": "battle",
+    "title": "突破封锁",
+    "no_rewards": true,
+    "encounters": [
+      {
+        "enemies": {
+          "raider": 2,
+          "butcher": 1,
+          "ambusher": 2,
+          "dog": 2
+        },
+        "reward": {}
+      }
+    ]
+  }
+}

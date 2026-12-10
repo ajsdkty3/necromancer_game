@@ -16,13 +16,13 @@ func _initialize():
 		e.die(e.unit("b1"))
 		assert(target.morale == 8)
 		e.die(e.unit("b2"))
-		assert(target.morale == 4,"third casualty crosses rounded-up half threshold")
+		assert(target.morale == 2,"third casualty deducts 1 death morale plus 5 half-loss morale")
 		assert(e.morale_half_loss_applied.human and e.rng.state == rng_state)
 		var clone = Planner.restore(e.observation())
 		assert(clone.observation() == e.observation(),"AI preserves one-time casualty state")
 		for state in [e,clone]:
 			state.die(state.unit("b3"))
-			assert(state.unit(target.id).morale == (1 if count == 5 else 3),"half penalty never repeats; last survivor capped at one")
+			assert(state.unit(target.id).morale == 1,"half penalty never repeats; last survivor capped at one")
 	var e = fixture(2)
 	e.unit("b1").morale = 1
 	e.lose_morale(e.unit("b1"),1)

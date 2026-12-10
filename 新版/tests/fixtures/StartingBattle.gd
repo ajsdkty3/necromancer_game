@@ -3,10 +3,10 @@ static func start(c, seed_value := 42):
 	c.start_new(seed_value)
 	c.choose_followers(0)
 	for i in 3: c.roster[i+1].id = "zombie_%d" % i
-	c.stage = 2
+	c.stage = 4
 	c.state = "camp"
-	c.encounters[2] = c.pool_for(2)[0].duplicate(true)
-	c.encounters[2].reward = {}
+	c.encounters[4] = {"enemies":{"scavenger":2},"reward":{}}
+	c.encounters[4].reward = {}
 	return c.launch()
 
 static func next_battle(c):
