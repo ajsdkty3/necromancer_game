@@ -1,0 +1,103 @@
+{
+  "iteration": "initial_harder_rejected",
+  "encounters": {
+    "3": [
+      {
+        "enemies": {
+          "scavenger": 3,
+          "vagrant": 2,
+          "raider": 1
+        },
+        "reward": {}
+      }
+    ],
+    "6": [
+      {
+        "enemies": {
+          "butcher": 2,
+          "raider": 2,
+          "ambusher": 2,
+          "dog": 3
+        },
+        "reward": {}
+      }
+    ],
+    "9": [
+      {
+        "enemies": {
+          "executioner": 2,
+          "brute": 2,
+          "headhunter": 2,
+          "ambusher": 3,
+          "dog": 3
+        },
+        "reward": {}
+      }
+    ]
+  },
+  "results": [
+    {
+      "sample": 0,
+      "seed": 1700,
+      "stage": 3,
+      "policy": "rush",
+      "winner": "human"
+    },
+    {
+      "sample": 0,
+      "seed": 1700,
+      "stage": 3,
+      "policy": "focus",
+      "winner": "undead"
+    },
+    {
+      "sample": 0,
+      "seed": 1700,
+      "stage": 3,
+      "policy": "hold",
+      "winner": "human"
+    },
+    {
+      "sample": 0,
+      "seed": 1700,
+      "stage": 6,
+      "policy": "rush",
+      "winner": "human"
+    },
+    {
+      "sample": 0,
+      "seed": 1700,
+      "stage": 6,
+      "policy": "focus",
+      "winner": "human"
+    },
+    {
+      "sample": 0,
+      "seed": 1700,
+      "stage": 6,
+      "policy": "hold",
+      "winner": "human"
+    },
+    {
+      "sample": 0,
+      "seed": 1700,
+      "stage": 9,
+      "policy": "rush",
+      "winner": "human"
+    },
+    {
+      "sample": 0,
+      "seed": 1700,
+      "stage": 9,
+      "policy": "focus",
+      "winner": "human"
+    },
+    {
+      "sample": 0,
+      "seed": 1700,
+      "stage": 9,
+      "policy": "hold",
+      "winner": "human"
+    }
+  ]
+}

@@ -1,646 +1,394 @@
 {
-  "date": "2026-12-10",
-  "route_nodes": 9,
-  "choice_nodes": 6,
+  "date": "2026-12-11",
+  "method": "24场独立战斗：相同选人和种子对比直接推进、先集结再进攻。两者均使用合法指令、冥祝和安全跟随，正式敌方/无主AI不修改。另完成一条三战全胜的实际路线。独立场景的前置战斗只为生成队伍而跳过，不计入胜利。",
+  "limitations": "有限固定脚本，不是玩家胜率，不证明全部324种构筑都能通关；不同种子在确定性规则下可能结果相同。未使用献祭强化、召唤精英、复生咒。",
   "flow_paths_tested": 324,
-  "method": "12种代表选人组合各模拟完整路线，共36场。敌方与仆从使用正式AI；夫人使用先集结再进攻、冥祝与安全跟随的固定脚本。不使用献祭强化或召唤禁卫。僵尸开局恢复3名后重跑对应6组，食尸鬼路径配置未变沿用另6组。本报告不是玩家胜率，也不代表324种组合均经过实际对战。",
-  "sha256": {
-    "新版\\data\\route_two.json": "f5f06efd7151bbab0d7117569960cd6a8d7872fe9f57a7eef60dda3b8a41f818",
-    "新版\\data\\units.json": "e0e2b656463489aa29ca3cda4feeda394f802835ea1b566c2daf7fdca36058ae",
-    "新版\\tests\\simulate_route_two.gd": "8c97ee223342f105275fcdb33e5d573f83b3da002c2a041d4fe8a5b46d8b8a8f"
-  },
-  "summary": {
+  "encounters": {
     "3": {
-      "battles": 12,
-      "wins": 12,
-      "rounds_min": 4,
-      "rounds_max": 7
+      "scavenger": 3,
+      "vagrant": 2,
+      "raider": 1
     },
     "6": {
-      "battles": 12,
-      "wins": 12,
-      "rounds_min": 5,
-      "rounds_max": 8
+      "butcher": 1,
+      "raider": 1,
+      "ambusher": 1,
+      "dog": 2,
+      "scavenger": 3,
+      "vagrant": 1
     },
     "9": {
-      "battles": 12,
-      "wins": 12,
-      "rounds_min": 5,
-      "rounds_max": 11
+      "executioner": 1,
+      "brute": 1,
+      "headhunter": 1,
+      "ambusher": 1,
+      "dog": 3,
+      "scavenger": 3,
+      "vagrant": 2
     }
   },
-  "runs": [
+  "choices": [
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      1,
+      1,
+      1,
+      2,
+      2,
+      1
+    ],
+    [
+      0,
+      2,
+      1,
+      1,
+      1,
+      2
+    ],
+    [
+      1,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  ],
+  "sha256": {
+    "data/route_two.json": "27b9129534a766f68dbd1cce0005edbe50a0fe5c376016dfd0ee92561a715a26",
+    "data/units.json": "29d0677e1331f21a623e8ae5dde32217cb6d035225761426aa7f1004a435dad7",
+    "scripts/Rules.gd": "b584b92f9f7befbf98b0f6fd4be16d7b130e1f161eb5f34a56d136b870651d73",
+    "scripts/HollowPolicy.gd": "8296a051aacae579991ee29bb0eb46dfb599df80735b2ac96ffe1f2e3cbbb061",
+    "scripts/HumanPolicy.gd": "d09a15f7a94dd5b85ffa19a2f1afd6b31b2d6ad38fad17a6e714ca14cd76bcb2",
+    "scripts/TacticalPlanner.gd": "786c146bf31a6850f9358e56cf8b83d6ea296cd8a177c163327bba40d2a13746",
+    "tests/compare_route_two_tactics.gd": "390b80ea40304b844cea365b7faf223a74c324531eeb185113f2b1caa3184ab5",
+    "tests/simulate_route_two_campaign.gd": "cd37ace2a1715cca1457c26d09ae4959f69928b9ea32491be6f3f5dc616a5f0e",
+    "tests/simulate_route_two.gd": "8c97ee223342f105275fcdb33e5d573f83b3da002c2a041d4fe8a5b46d8b8a8f"
+  },
+  "summary": {
+    "rush": {
+      "battles": 9,
+      "wins": 2
+    },
+    "focus": {
+      "battles": 15,
+      "wins": 8
+    }
+  },
+  "results": [
     {
-      "actions": 72,
-      "choices": [
-        0,
-        0,
-        0,
-        1,
-        0,
-        2
-      ],
-      "milliseconds": 716,
-      "rounds": 4,
+      "allies": 5,
+      "enemies": 6,
+      "policy": "focus",
+      "rounds": 7,
       "sample": 0,
+      "seed": 1700,
       "stage": 3,
-      "survivors": 4,
+      "survivors": 3,
       "winner": "undead"
     },
     {
-      "actions": 203,
-      "choices": [
-        0,
-        0,
-        0,
-        1,
-        0,
-        2
-      ],
-      "milliseconds": 3305,
-      "rounds": 6,
+      "allies": 7,
+      "enemies": 9,
+      "policy": "focus",
+      "rounds": 11,
       "sample": 0,
+      "seed": 1700,
       "stage": 6,
-      "survivors": 7,
+      "survivors": 2,
       "winner": "undead"
     },
     {
-      "actions": 361,
-      "choices": [
-        0,
-        0,
-        0,
-        1,
-        0,
-        2
-      ],
-      "milliseconds": 8060,
+      "allies": 9,
+      "enemies": 12,
+      "policy": "focus",
+      "rounds": 15,
+      "sample": 0,
+      "seed": 1700,
+      "stage": 9,
+      "survivors": 0,
+      "winner": "human"
+    },
+    {
+      "allies": 4,
+      "enemies": 6,
+      "policy": "focus",
+      "rounds": 7,
+      "sample": 1,
+      "seed": 1700,
+      "stage": 3,
+      "survivors": 0,
+      "winner": "human"
+    },
+    {
+      "allies": 6,
+      "enemies": 9,
+      "policy": "focus",
       "rounds": 8,
-      "sample": 0,
-      "stage": 9,
-      "survivors": 8,
-      "winner": "undead"
-    },
-    {
-      "actions": 76,
-      "choices": [
-        1,
-        0,
-        0,
-        2,
-        0,
-        0
-      ],
-      "milliseconds": 1489,
-      "rounds": 5,
       "sample": 1,
-      "stage": 3,
-      "survivors": 4,
-      "winner": "undead"
-    },
-    {
-      "actions": 105,
-      "choices": [
-        1,
-        0,
-        0,
-        2,
-        0,
-        0
-      ],
-      "milliseconds": 1633,
-      "rounds": 5,
-      "sample": 1,
+      "seed": 1700,
       "stage": 6,
-      "survivors": 5,
-      "winner": "undead"
+      "survivors": 0,
+      "winner": "human"
     },
     {
-      "actions": 306,
-      "choices": [
-        1,
-        0,
-        0,
-        2,
-        0,
-        0
-      ],
-      "milliseconds": 5898,
-      "rounds": 11,
+      "allies": 8,
+      "enemies": 12,
+      "policy": "focus",
+      "rounds": 10,
       "sample": 1,
+      "seed": 1700,
       "stage": 9,
-      "survivors": 3,
-      "winner": "undead"
+      "survivors": 0,
+      "winner": "human"
     },
     {
-      "actions": 93,
-      "choices": [
-        0,
-        1,
-        0,
-        0,
-        1,
-        1
-      ],
-      "milliseconds": 2154,
-      "rounds": 6,
+      "allies": 5,
+      "enemies": 6,
+      "policy": "focus",
+      "rounds": 9,
       "sample": 2,
+      "seed": 1700,
       "stage": 3,
-      "survivors": 4,
-      "winner": "undead"
+      "survivors": 0,
+      "winner": "human"
     },
     {
-      "actions": 157,
-      "choices": [
-        0,
-        1,
-        0,
-        0,
-        1,
-        1
-      ],
-      "milliseconds": 2396,
-      "rounds": 5,
-      "sample": 2,
-      "stage": 6,
-      "survivors": 6,
-      "winner": "undead"
-    },
-    {
-      "actions": 364,
-      "choices": [
-        0,
-        1,
-        0,
-        0,
-        1,
-        1
-      ],
-      "milliseconds": 8005,
+      "allies": 8,
+      "enemies": 9,
+      "policy": "focus",
       "rounds": 10,
       "sample": 2,
-      "stage": 9,
-      "survivors": 5,
-      "winner": "undead"
-    },
-    {
-      "actions": 72,
-      "choices": [
-        1,
-        1,
-        0,
-        1,
-        1,
-        2
-      ],
-      "milliseconds": 1216,
-      "rounds": 6,
-      "sample": 3,
-      "stage": 3,
-      "survivors": 3,
-      "winner": "undead"
-    },
-    {
-      "actions": 170,
-      "choices": [
-        1,
-        1,
-        0,
-        1,
-        1,
-        2
-      ],
-      "milliseconds": 2044,
-      "rounds": 6,
-      "sample": 3,
+      "seed": 1700,
       "stage": 6,
-      "survivors": 7,
+      "survivors": 2,
       "winner": "undead"
     },
     {
-      "actions": 307,
-      "choices": [
-        1,
-        1,
-        0,
-        1,
-        1,
-        2
-      ],
-      "milliseconds": 5750,
-      "rounds": 11,
-      "sample": 3,
-      "stage": 9,
-      "survivors": 4,
-      "winner": "undead"
-    },
-    {
-      "actions": 108,
-      "choices": [
-        0,
-        2,
-        0,
-        2,
-        2,
-        0
-      ],
-      "milliseconds": 2498,
-      "rounds": 7,
-      "sample": 4,
-      "stage": 3,
-      "survivors": 3,
-      "winner": "undead"
-    },
-    {
-      "actions": 149,
-      "choices": [
-        0,
-        2,
-        0,
-        2,
-        2,
-        0
-      ],
-      "milliseconds": 2195,
-      "rounds": 6,
-      "sample": 4,
-      "stage": 6,
-      "survivors": 4,
-      "winner": "undead"
-    },
-    {
-      "actions": 237,
-      "choices": [
-        0,
-        2,
-        0,
-        2,
-        2,
-        0
-      ],
-      "milliseconds": 6397,
-      "rounds": 7,
-      "sample": 4,
-      "stage": 9,
-      "survivors": 8,
-      "winner": "undead"
-    },
-    {
-      "actions": 78,
-      "choices": [
-        1,
-        2,
-        0,
-        0,
-        2,
-        1
-      ],
-      "milliseconds": 777,
-      "rounds": 6,
-      "sample": 5,
-      "stage": 3,
-      "survivors": 3,
-      "winner": "undead"
-    },
-    {
-      "actions": 162,
-      "choices": [
-        1,
-        2,
-        0,
-        0,
-        2,
-        1
-      ],
-      "milliseconds": 2589,
-      "rounds": 8,
-      "sample": 5,
-      "stage": 6,
-      "survivors": 3,
-      "winner": "undead"
-    },
-    {
-      "actions": 171,
-      "choices": [
-        1,
-        2,
-        0,
-        0,
-        2,
-        1
-      ],
-      "milliseconds": 5127,
-      "rounds": 5,
-      "sample": 5,
-      "stage": 9,
-      "survivors": 6,
-      "winner": "undead"
-    },
-    {
-      "actions": 72,
-      "choices": [
-        0,
-        0,
-        1,
-        1,
-        0,
-        2
-      ],
-      "milliseconds": 952,
-      "rounds": 4,
-      "sample": 6,
-      "stage": 3,
-      "survivors": 4,
-      "winner": "undead"
-    },
-    {
-      "actions": 203,
-      "choices": [
-        0,
-        0,
-        1,
-        1,
-        0,
-        2
-      ],
-      "milliseconds": 2974,
-      "rounds": 6,
-      "sample": 6,
-      "stage": 6,
-      "survivors": 8,
-      "winner": "undead"
-    },
-    {
-      "actions": 268,
-      "choices": [
-        0,
-        0,
-        1,
-        1,
-        0,
-        2
-      ],
-      "milliseconds": 4476,
-      "rounds": 7,
-      "sample": 6,
-      "stage": 9,
-      "survivors": 7,
-      "winner": "undead"
-    },
-    {
-      "actions": 76,
-      "choices": [
-        1,
-        0,
-        1,
-        2,
-        0,
-        0
-      ],
-      "milliseconds": 840,
-      "rounds": 5,
-      "sample": 7,
-      "stage": 3,
-      "survivors": 4,
-      "winner": "undead"
-    },
-    {
-      "actions": 101,
-      "choices": [
-        1,
-        0,
-        1,
-        2,
-        0,
-        0
-      ],
-      "milliseconds": 1609,
-      "rounds": 5,
-      "sample": 7,
-      "stage": 6,
-      "survivors": 5,
-      "winner": "undead"
-    },
-    {
-      "actions": 259,
-      "choices": [
-        1,
-        0,
-        1,
-        2,
-        0,
-        0
-      ],
-      "milliseconds": 4420,
+      "allies": 10,
+      "enemies": 12,
+      "policy": "focus",
       "rounds": 10,
-      "sample": 7,
+      "sample": 2,
+      "seed": 1700,
       "stage": 9,
       "survivors": 5,
       "winner": "undead"
     },
     {
-      "actions": 93,
-      "choices": [
-        0,
-        1,
-        1,
-        0,
-        1,
-        1
-      ],
-      "milliseconds": 1190,
-      "rounds": 6,
-      "sample": 8,
-      "stage": 3,
-      "survivors": 4,
-      "winner": "undead"
-    },
-    {
-      "actions": 149,
-      "choices": [
-        0,
-        1,
-        1,
-        0,
-        1,
-        1
-      ],
-      "milliseconds": 1905,
-      "rounds": 6,
-      "sample": 8,
-      "stage": 6,
-      "survivors": 6,
-      "winner": "undead"
-    },
-    {
-      "actions": 278,
-      "choices": [
-        0,
-        1,
-        1,
-        0,
-        1,
-        1
-      ],
-      "milliseconds": 5017,
-      "rounds": 10,
-      "sample": 8,
-      "stage": 9,
-      "survivors": 3,
-      "winner": "undead"
-    },
-    {
-      "actions": 72,
-      "choices": [
-        1,
-        1,
-        1,
-        1,
-        1,
-        2
-      ],
-      "milliseconds": 787,
-      "rounds": 6,
-      "sample": 9,
-      "stage": 3,
-      "survivors": 3,
-      "winner": "undead"
-    },
-    {
-      "actions": 147,
-      "choices": [
-        1,
-        1,
-        1,
-        1,
-        1,
-        2
-      ],
-      "milliseconds": 1633,
-      "rounds": 5,
-      "sample": 9,
-      "stage": 6,
-      "survivors": 7,
-      "winner": "undead"
-    },
-    {
-      "actions": 353,
-      "choices": [
-        1,
-        1,
-        1,
-        1,
-        1,
-        2
-      ],
-      "milliseconds": 6560,
+      "allies": 4,
+      "enemies": 6,
+      "policy": "focus",
       "rounds": 11,
-      "sample": 9,
-      "stage": 9,
-      "survivors": 5,
-      "winner": "undead"
-    },
-    {
-      "actions": 108,
-      "choices": [
-        0,
-        2,
-        1,
-        2,
-        2,
-        0
-      ],
-      "milliseconds": 1367,
-      "rounds": 7,
-      "sample": 10,
+      "sample": 3,
+      "seed": 1700,
       "stage": 3,
-      "survivors": 3,
+      "survivors": 2,
       "winner": "undead"
     },
     {
-      "actions": 162,
-      "choices": [
-        0,
-        2,
-        1,
-        2,
-        2,
-        0
-      ],
-      "milliseconds": 2772,
-      "rounds": 6,
-      "sample": 10,
-      "stage": 6,
-      "survivors": 6,
-      "winner": "undead"
-    },
-    {
-      "actions": 188,
-      "choices": [
-        0,
-        2,
-        1,
-        2,
-        2,
-        0
-      ],
-      "milliseconds": 3318,
-      "rounds": 5,
-      "sample": 10,
-      "stage": 9,
-      "survivors": 8,
-      "winner": "undead"
-    },
-    {
-      "actions": 78,
-      "choices": [
-        1,
-        2,
-        1,
-        0,
-        2,
-        1
-      ],
-      "milliseconds": 1362,
-      "rounds": 6,
-      "sample": 11,
-      "stage": 3,
-      "survivors": 3,
-      "winner": "undead"
-    },
-    {
-      "actions": 147,
-      "choices": [
-        1,
-        2,
-        1,
-        0,
-        2,
-        1
-      ],
-      "milliseconds": 2197,
-      "rounds": 6,
-      "sample": 11,
-      "stage": 6,
-      "survivors": 5,
-      "winner": "undead"
-    },
-    {
-      "actions": 270,
-      "choices": [
-        1,
-        2,
-        1,
-        0,
-        2,
-        1
-      ],
-      "milliseconds": 5812,
+      "allies": 6,
+      "enemies": 9,
+      "policy": "focus",
       "rounds": 11,
-      "sample": 11,
+      "sample": 3,
+      "seed": 1700,
+      "stage": 6,
+      "survivors": 0,
+      "winner": "human"
+    },
+    {
+      "allies": 8,
+      "enemies": 12,
+      "policy": "focus",
+      "rounds": 17,
+      "sample": 3,
+      "seed": 1700,
       "stage": 9,
       "survivors": 2,
       "winner": "undead"
+    },
+    {
+      "allies": 5,
+      "enemies": 6,
+      "policy": "rush",
+      "rounds": 4,
+      "sample": 0,
+      "seed": 1700,
+      "stage": 3,
+      "survivors": 0,
+      "winner": "human"
+    },
+    {
+      "allies": 7,
+      "enemies": 9,
+      "policy": "rush",
+      "rounds": 4,
+      "sample": 0,
+      "seed": 1700,
+      "stage": 6,
+      "survivors": 0,
+      "winner": "human"
+    },
+    {
+      "allies": 9,
+      "enemies": 12,
+      "policy": "rush",
+      "rounds": 6,
+      "sample": 0,
+      "seed": 1700,
+      "stage": 9,
+      "survivors": 0,
+      "winner": "human"
+    },
+    {
+      "allies": 5,
+      "enemies": 6,
+      "policy": "rush",
+      "rounds": 11,
+      "sample": 2,
+      "seed": 1700,
+      "stage": 3,
+      "survivors": 2,
+      "winner": "undead"
+    },
+    {
+      "allies": 8,
+      "enemies": 9,
+      "policy": "rush",
+      "rounds": 10,
+      "sample": 2,
+      "seed": 1700,
+      "stage": 6,
+      "survivors": 0,
+      "winner": "human"
+    },
+    {
+      "allies": 10,
+      "enemies": 12,
+      "policy": "rush",
+      "rounds": 14,
+      "sample": 2,
+      "seed": 1700,
+      "stage": 9,
+      "survivors": 2,
+      "winner": "undead"
+    },
+    {
+      "allies": 4,
+      "enemies": 6,
+      "policy": "rush",
+      "rounds": 4,
+      "sample": 3,
+      "seed": 1700,
+      "stage": 3,
+      "survivors": 0,
+      "winner": "human"
+    },
+    {
+      "allies": 6,
+      "enemies": 9,
+      "policy": "rush",
+      "rounds": 4,
+      "sample": 3,
+      "seed": 1700,
+      "stage": 6,
+      "survivors": 0,
+      "winner": "human"
+    },
+    {
+      "allies": 8,
+      "enemies": 12,
+      "policy": "rush",
+      "rounds": 4,
+      "sample": 3,
+      "seed": 1700,
+      "stage": 9,
+      "survivors": 0,
+      "winner": "human"
+    },
+    {
+      "allies": 5,
+      "enemies": 6,
+      "policy": "focus",
+      "rounds": 9,
+      "sample": 2,
+      "seed": 1701,
+      "stage": 3,
+      "survivors": 0,
+      "winner": "human"
+    },
+    {
+      "allies": 8,
+      "enemies": 9,
+      "policy": "focus",
+      "rounds": 10,
+      "sample": 2,
+      "seed": 1701,
+      "stage": 6,
+      "survivors": 2,
+      "winner": "undead"
+    },
+    {
+      "allies": 10,
+      "enemies": 12,
+      "policy": "focus",
+      "rounds": 10,
+      "sample": 2,
+      "seed": 1701,
+      "stage": 9,
+      "survivors": 5,
+      "winner": "undead"
     }
-  ]
+  ],
+  "complete_campaign": {
+    "choices": [
+      0,
+      2,
+      1,
+      1,
+      1,
+      2
+    ],
+    "results": [
+      {
+        "policy": "rush",
+        "rounds": 11,
+        "stage": 3,
+        "survivors": 2,
+        "winner": "undead"
+      },
+      {
+        "policy": "focus",
+        "rounds": 10,
+        "stage": 6,
+        "survivors": 2,
+        "winner": "undead"
+      },
+      {
+        "policy": "focus",
+        "rounds": 10,
+        "stage": 9,
+        "survivors": 5,
+        "winner": "undead"
+      }
+    ],
+    "seed": 1700
+  },
+  "iterations": [
+    "route_two_tuning_initial.json",
+    "route_two_tuning_second.json"
+  ],
+  "paired_summary": {
+    "matched_battles_per_policy": 9,
+    "rush_wins": 2,
+    "focus_wins": 6
+  }
 }

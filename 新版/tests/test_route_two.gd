@@ -21,6 +21,9 @@ func run():
 				assert(c.state == "battle" and c.stage in [3,6,9])
 				battles += 1
 				assert(c.battle.units.filter(func(u): return u.team == "undead").size() <= 12)
+				var enemies: int = c.battle.units.filter(func(u): return u.team == "human").size()
+				assert(enemies == {3:6,6:9,9:12}[c.stage])
+				assert(enemies > c.battle.units.filter(func(u): return u.team == "undead").size(), "route two must not rely on a numerical player advantage")
 				for u in c.battle.units.duplicate():
 					if u.alive and u.team == "human": c.battle.die(u)
 				assert(c.resolve(c.battle) and c.last_reward.is_empty())

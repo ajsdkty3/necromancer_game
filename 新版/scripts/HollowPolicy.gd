@@ -19,6 +19,10 @@ static func choose_action(e) -> Dictionary:
 	var dog_action := Dogs.choose(e,actor)
 	if not dog_action.is_empty(): return dog_action
 	if not clearing.is_empty(): return clearing
+	return nearest_enemy_action(e,actor,end)
+
+static func nearest_enemy_action(e, actor: Dictionary, end: Dictionary) -> Dictionary:
+	var id: String = actor.id
 	var enemies: Array = e.units.filter(func(u): return u.alive and not u.corpse and u.team == "human")
 	if enemies.is_empty(): return end
 	var origin := Rules.cell(actor.position)
@@ -79,6 +83,9 @@ static func adjacent_devour(e, actor: Dictionary) -> Dictionary:
 
 static func follow_command(e, actor: Dictionary, end: Dictionary) -> Dictionary:
 	var order: Dictionary = e.hollow_command
+	if order.kind == "AUTO_ATTACK":
+		var clearing := Clearing.choose(e,actor.id)
+		return clearing if not clearing.is_empty() else nearest_enemy_action(e,actor,end)
 	var origin := Rules.cell(actor.position)
 	if order.kind == "SCATTER":
 		var peers: Array = e.units.filter(func(u): return u.alive and not u.corpse and u.id != actor.id and Rules.is_hollow(u))

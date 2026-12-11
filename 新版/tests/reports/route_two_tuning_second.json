@@ -1,0 +1,239 @@
+{
+  "encounters": {
+    "3": [
+      {
+        "enemies": {
+          "scavenger": 3,
+          "vagrant": 2,
+          "raider": 1
+        },
+        "reward": {}
+      }
+    ],
+    "6": [
+      {
+        "enemies": {
+          "butcher": 1,
+          "raider": 2,
+          "ambusher": 2,
+          "dog": 2,
+          "scavenger": 2
+        },
+        "reward": {}
+      }
+    ],
+    "9": [
+      {
+        "enemies": {
+          "executioner": 1,
+          "brute": 1,
+          "headhunter": 1,
+          "ambusher": 3,
+          "dog": 3,
+          "scavenger": 3
+        },
+        "reward": {}
+      }
+    ]
+  },
+  "results": [
+    {
+      "allies": 5,
+      "enemies": 6,
+      "policy": "rush",
+      "rounds": 4,
+      "sample": 0,
+      "seed": 1700,
+      "stage": 3,
+      "survivors": 0,
+      "winner": "human"
+    },
+    {
+      "allies": 5,
+      "enemies": 6,
+      "policy": "focus",
+      "rounds": 7,
+      "sample": 0,
+      "seed": 1700,
+      "stage": 3,
+      "survivors": 3,
+      "winner": "undead"
+    },
+    {
+      "allies": 5,
+      "enemies": 6,
+      "policy": "hold",
+      "rounds": 9,
+      "sample": 0,
+      "seed": 1700,
+      "stage": 3,
+      "survivors": 0,
+      "winner": "human"
+    },
+    {
+      "allies": 7,
+      "enemies": 9,
+      "policy": "rush",
+      "rounds": 5,
+      "sample": 0,
+      "seed": 1700,
+      "stage": 6,
+      "survivors": 0,
+      "winner": "human"
+    },
+    {
+      "allies": 7,
+      "enemies": 9,
+      "policy": "focus",
+      "rounds": 11,
+      "sample": 0,
+      "seed": 1700,
+      "stage": 6,
+      "survivors": 0,
+      "winner": "human"
+    },
+    {
+      "allies": 7,
+      "enemies": 9,
+      "policy": "hold",
+      "rounds": 9,
+      "sample": 0,
+      "seed": 1700,
+      "stage": 6,
+      "survivors": 0,
+      "winner": "human"
+    },
+    {
+      "allies": 9,
+      "enemies": 12,
+      "policy": "rush",
+      "rounds": 7,
+      "sample": 0,
+      "seed": 1700,
+      "stage": 9,
+      "survivors": 0,
+      "winner": "human"
+    },
+    {
+      "allies": 9,
+      "enemies": 12,
+      "policy": "focus",
+      "rounds": 12,
+      "sample": 0,
+      "seed": 1700,
+      "stage": 9,
+      "survivors": 0,
+      "winner": "human"
+    },
+    {
+      "allies": 9,
+      "enemies": 12,
+      "policy": "hold",
+      "rounds": 7,
+      "sample": 0,
+      "seed": 1700,
+      "stage": 9,
+      "survivors": 0,
+      "winner": "human"
+    },
+    {
+      "allies": 4,
+      "enemies": 6,
+      "policy": "rush",
+      "rounds": 5,
+      "sample": 1,
+      "seed": 1700,
+      "stage": 3,
+      "survivors": 0,
+      "winner": "human"
+    },
+    {
+      "allies": 4,
+      "enemies": 6,
+      "policy": "focus",
+      "rounds": 7,
+      "sample": 1,
+      "seed": 1700,
+      "stage": 3,
+      "survivors": 0,
+      "winner": "human"
+    },
+    {
+      "allies": 4,
+      "enemies": 6,
+      "policy": "hold",
+      "rounds": 7,
+      "sample": 1,
+      "seed": 1700,
+      "stage": 3,
+      "survivors": 0,
+      "winner": "human"
+    },
+    {
+      "allies": 6,
+      "enemies": 9,
+      "policy": "rush",
+      "rounds": 5,
+      "sample": 1,
+      "seed": 1700,
+      "stage": 6,
+      "survivors": 0,
+      "winner": "human"
+    },
+    {
+      "allies": 6,
+      "enemies": 9,
+      "policy": "focus",
+      "rounds": 5,
+      "sample": 1,
+      "seed": 1700,
+      "stage": 6,
+      "survivors": 0,
+      "winner": "human"
+    },
+    {
+      "allies": 5,
+      "enemies": 6,
+      "policy": "support",
+      "rounds": 7,
+      "sample": 0,
+      "seed": 1700,
+      "stage": 3,
+      "survivors": 0,
+      "winner": "human"
+    },
+    {
+      "allies": 7,
+      "enemies": 9,
+      "policy": "support",
+      "rounds": 3,
+      "sample": 0,
+      "seed": 1700,
+      "stage": 6,
+      "survivors": 0,
+      "winner": "human"
+    },
+    {
+      "allies": 9,
+      "enemies": 12,
+      "policy": "support",
+      "rounds": 8,
+      "sample": 0,
+      "seed": 1700,
+      "stage": 9,
+      "survivors": 0,
+      "winner": "human"
+    },
+    {
+      "allies": 4,
+      "enemies": 6,
+      "policy": "support",
+      "rounds": 4,
+      "sample": 1,
+      "seed": 1700,
+      "stage": 3,
+      "survivors": 0,
+      "winner": "human"
+    }
+  ]
+}

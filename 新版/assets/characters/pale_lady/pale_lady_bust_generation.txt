@@ -1,0 +1,7 @@
+Tool: built-in image_gen (background extraction), transparent_background=true
+Input: 5b548cfd-698d-4b6d-81fe-ca1ac6f1579f.png
+Output: pale_lady_bust.png
+Original input and previous pale_lady.png are retained.
+
+Prompt:
+Use case: background-extraction. Image 1 is the edit target: a 2x2 game character pose atlas. Remove ONLY the black background around the four separate busts to actual transparency. Preserve all four poses in their original quadrants: top left idle, top right casting with raised hand, bottom left commanding with outstretched hand, bottom right hurt. Keep faces, hands, rose, hair, robes, dark interior shading, muted colors and rough ink art exactly as close to the original as possible. Do not redraw, add details, change composition, add text or crop any fingers/hair. Keep a transparent gap separating all four poses. Save the resulting PNG with alpha to disk and provide its path if supported.

@@ -55,7 +55,7 @@ func run():
 			var click := InputEventMouseButton.new()
 			click.button_index = MOUSE_BUTTON_LEFT
 			click.pressed = true
-			click.position = scene.screen(Vector2i(position[0],position[1])) + Vector2(10,10)
+			click.position = scene.to_global(scene.screen(Vector2i(position[0],position[1])) + Vector2(10,10))
 			scene._unhandled_input(click)
 			while scene.busy: await process_frame
 		else:

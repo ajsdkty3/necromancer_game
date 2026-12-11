@@ -136,7 +136,8 @@
     "command_costs": {
       "SCATTER": 1,
       "ORDER_ATTACK": 1,
-      "ORDER_DEFEND": 1
+      "ORDER_DEFEND": 1,
+      "AUTO_ATTACK": 1
     },
     "special": "",
     "special_name": "",

@@ -6,13 +6,35 @@ const HollowPolicy = preload("res://scripts/HollowPolicy.gd")
 const Policy = preload("res://scripts/HumanPolicy.gd")
 const WORLD_SCALE := 1.5
 const SIZE := 52.0 * WORLD_SCALE
+@export_range(96.0,180.0,1.0) var visual_cell_width := 128.0
+@export_range(0.65,1.0,0.01) var board_height_ratio := 0.7
+@export_range(100.0,220.0,1.0) var unit_visual_height := 170.0
+const MAX_UNIT_OCCLUSION := 0.25
 const BLUE := Color(0.22, 0.68, 1.0)
 const RED := Color(1.0, 0.25, 0.31)
 const MENU_BGM := "res://assets/audio/music/menu_theme.wav"
 const BATTLE_BGM := "res://assets/audio/music/wilderness_battle_bgm.wav"
 const ACT1_BGM := "res://assets/audio/music/act1_exploration.wav"
-const LADY_ART = preload("res://assets/characters/pale_lady/pale_lady.png")
-const LADY_REGIONS = [Rect2(104,24,345,482),Rect2(541,22,431,483),Rect2(89,512,423,487),Rect2(557,518,375,485)]
+const SCAVENGER_ART = preload("res://assets/characters/scavenger/scavenger.png")
+const SCAVENGER_REGION := Rect2(22,27,445,485)
+const ZOMBIE_ART = preload("res://assets/characters/zombie/zombie.png")
+const VAGRANT_ART = preload("res://assets/characters/vagrant/vagrant.png")
+# Visible subject bounds omit transparent padding; original files stay intact.
+const ZOMBIE_REGION := Rect2(226,84,562,858)
+const VAGRANT_REGION := Rect2(55,58,424,410)
+const LADY_ART = preload("res://assets/characters/pale_lady/pale_lady_actions.png")
+const LADY_REGIONS = [Rect2(0,50,380,500),Rect2(380,50,450,500),Rect2(785,50,535,500),Rect2(1280,50,449,500)]
+const LADY_SOURCE_HEIGHT := 500.0
+# The pointing hand and neighbouring robe overlap rectangular atlas bounds.
+# Polygon UVs follow the transparent gaps without editing the supplied image.
+const LADY_ATLAS_POLYGONS = [
+	[Vector2(0,50),Vector2(380,50),Vector2(380,550),Vector2(0,550)],
+	[Vector2(380,50),Vector2(830,50),Vector2(830,300),Vector2(785,300),Vector2(785,550),Vector2(380,550)],
+	[Vector2(830,50),Vector2(1320,50),Vector2(1320,300),Vector2(1280,300),Vector2(1280,550),Vector2(785,550),Vector2(785,300),Vector2(830,300)],
+	[Vector2(1320,50),Vector2(1729,50),Vector2(1729,550),Vector2(1280,550),Vector2(1280,300),Vector2(1320,300)]
+]
+# Anchor the torso rather than the extended hand to the occupied cell.
+const LADY_ANCHORS = [190.0,200.0,215.0,240.0]
 var lady_pose := 0
 var music_player: AudioStreamPlayer
 var music_path := ""
@@ -268,7 +290,7 @@ func create_ui():
 	hud.add_child(result_label)
 	hint = Label.new()
 	hint.position = Vector2(350,760)
-	hint.text = "左键选中／再次点击取消 · 右键移动 · 1/2/3 选择动作 · Esc取消\nWASD／中键拖动平移　蓝框：可达　红色：架镰　白框：护卫\n平地每格1点 · 尸体占格 · 包围需上下左右至少三名友军"
+	hint.text = "左键选中／再次点击取消 · 右键移动 · 1/2/3 选择动作 · Esc取消\nWASD／中键平移 · 滚轮缩放 · F总览　蓝框：可达　红色：架镰　白框：护卫\n平地每格1点 · 尸体占格 · 包围需上下左右至少三名友军"
 	hint.add_theme_font_size_override("font_size",16)
 	hud.add_child(hint)
 	warning = ConfirmationDialog.new()
@@ -350,7 +372,7 @@ func install_battle(next_engine):
 	opening_until = elapsed+OPENING_SECONDS
 	selected = ""
 	mode = ""
-	offset = Vector2(350,185)
+	fit_battle_camera()
 	logs = [engine.setup.name, "亡灵先手：每个单位独立使用AP，在所属阵营回合开始时恢复至自身上限。", "敌方顺序：" + " → ".join(engine.human_order.map(func(id): return Rules.log_unit(engine.unit(id)))), "架镰响应进入／区内移动／离开，移动先扣本步费用。"]
 	refresh()
 
@@ -413,7 +435,7 @@ func refresh():
 	status.text = "第%d回合 · %s\n每个单位独立AP · 回合开始恢复\n速度高者先行动；同速先上后下、同行先左后右（开局固定）\n%s" % [shown.round, "亡灵" if shown.phase == "undead" else enemy_faction_name(), "%s自动行动" % Rules.follower_prefix(engine.unit(engine.active_hollow())) if engine.active_hollow() != "" else ("动画播放中" if busy else "选择单位查看详情")]
 	var command: Dictionary = shown.get("hollow_command",{})
 	if not command.is_empty():
-		var title: String = {"SCATTER":"分散","ORDER_ATTACK":"进攻","ORDER_DEFEND":"防御"}[command.kind]
+		var title: String = {"SCATTER":"分散","ORDER_ATTACK":"进攻","ORDER_DEFEND":"防御","AUTO_ATTACK":"自动攻击"}[command.kind]
 		status.text += "\n仆役指令 · " + title
 	var active_id: String = engine.active_undead()
 	if active_id != "":
@@ -464,7 +486,8 @@ func refresh():
 				for option in [
 					["SCATTER","分散","仆役单位拉开间距"],
 					["ORDER_ATTACK","进攻","攻击沿途可命中的敌人，目标格友军也会被打"],
-					["ORDER_DEFEND","防御","避战前往目标格及周围8格，攻击区域内敌人并驻守；无路可绕时攻击开路"]
+					["ORDER_DEFEND","防御","避战前往目标格及周围8格，攻击区域内敌人并驻守；无路可绕时攻击开路"],
+					["AUTO_ATTACK","自动攻击","仆役自动寻找最近敌人；远程拉开距离、调整角度后攻击"]
 				]:
 					var kind: String = option[0]
 					var cost: int = d.command_costs[kind]
@@ -531,7 +554,7 @@ func select_action(kind: String):
 	if busy or flow.visible or not engine.player_turn(): return
 	if kind != "" and (selected_unit().get("autonomous",false) or selected != engine.active_undead()): return
 	mode = kind
-	if kind in ["PROTECT","SCATTER"]: request_action({"actor":selected,"kind":kind})
+	if kind in ["PROTECT","SCATTER","AUTO_ATTACK"]: request_action({"actor":selected,"kind":kind})
 	queue_redraw()
 
 func request_action(a: Dictionary):
@@ -575,7 +598,7 @@ func run_action(a: Dictionary):
 	var acting_unit: Dictionary = engine.unit(str(a.get("actor","")))
 	if acting_unit.get("type","") == "pale_lady":
 		if a.kind == "BLESSING": lady_pose = 1
-		elif a.kind in ["SCATTER","ORDER_ATTACK","ORDER_DEFEND"]: lady_pose = 2
+		elif a.kind in ["SCATTER","ORDER_ATTACK","ORDER_DEFEND","AUTO_ATTACK"]: lady_pose = 2
 	refresh()
 	for e in events:
 		if not e.message.is_empty(): logs.append(e.message)
@@ -647,7 +670,7 @@ func _process(delta: float):
 	elapsed += delta
 	if not warning.visible and not route_window.visible:
 		var direction := Vector2(float(Input.is_physical_key_pressed(KEY_D))-float(Input.is_physical_key_pressed(KEY_A)),float(Input.is_physical_key_pressed(KEY_S))-float(Input.is_physical_key_pressed(KEY_W)))
-		offset -= direction * delta * 380
+		offset -= direction * delta * 380 / scale.x
 		clamp_camera()
 	if mode == "RESURRECT" and not engine.resurrection_targets().is_empty():
 		queue_redraw()
@@ -660,33 +683,74 @@ func _process(delta: float):
 		advance_ai(false)
 	queue_redraw()
 
+func battle_view_rect() -> Rect2:
+	var viewport := get_viewport_rect().size
+	return Rect2(350,205,maxf(200,viewport.x-362),maxf(200,viewport.y-430))
+
+func fit_battle_camera():
+	offset = Vector2.ZERO
+	var bounds := Rect2()
+	var first := true
+	for u in engine.units:
+		if not u.alive or u.corpse: continue
+		var tile := Rect2(portrait_origin(Vector2(Rules.cell(u.position))),cell_size())
+		var footprint := tile.merge(unit_card_rect(tile)).grow(22)
+		bounds = footprint if first else bounds.merge(footprint)
+		first = false
+	if first: bounds = Rect2(Vector2.ZERO,Vector2(engine.width,engine.height)*cell_size())
+	var area := battle_view_rect()
+	var zoom := minf(1.0,minf(area.size.x/bounds.size.x,area.size.y/bounds.size.y))
+	scale = Vector2.ONE*zoom
+	offset = area.get_center()/zoom-bounds.get_center()
+	clamp_camera()
+	queue_redraw()
+
 func clamp_camera():
-	offset.x = clampf(offset.x, 1145 - engine.width * SIZE, 380)
-	offset.y = clampf(offset.y, 730 - engine.height * SIZE, 230)
+	var area := battle_view_rect()
+	var lower := area.end/scale.x-Vector2(engine.width,engine.height)*cell_size()-Vector2(40,unit_visual_height)
+	var upper := area.position/scale.x+Vector2(40,unit_visual_height)
+	offset.x = clampf(offset.x,minf(lower.x,upper.x),maxf(lower.x,upper.x))
+	offset.y = clampf(offset.y,minf(lower.y,upper.y),maxf(lower.y,upper.y))
+
+func zoom_battle(factor: float, cursor: Vector2):
+	var old_zoom := scale.x
+	var point := cursor/old_zoom-offset
+	var new_zoom := clampf(old_zoom*factor,0.15,1.5)
+	scale = Vector2.ONE*new_zoom
+	offset = cursor/new_zoom-point
+	clamp_camera()
+	hover = screen_to_cell(get_local_mouse_position())
+	queue_redraw()
 
 func _input(event):
 	if flow != null and flow.visible: return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_MIDDLE and not event.pressed: dragging = false
 	if event is InputEventMouseMotion:
-		hover = Vector2i(((get_global_mouse_position() - offset) / SIZE).floor())
+		hover = screen_to_cell(get_local_mouse_position())
 		if dragging and not warning.visible and not route_window.visible:
-			offset += event.relative
+			offset += event.relative / scale.x
 			clamp_camera()
 
 func _unhandled_input(event):
 	if engine == null or flow.visible or warning.visible or route_window.visible: return
+	if event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+		zoom_battle(1.15 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0/1.15,event.position)
+		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_MIDDLE:
 		dragging = event.pressed
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_F:
+			fit_battle_camera()
+			return
 		if event.keycode == KEY_ESCAPE: mode = ""
 		var index: int = event.keycode - KEY_1
 		if event.keycode >= KEY_KP_1 and event.keycode <= KEY_KP_9: index = event.keycode - KEY_KP_1
 		if index >= 0 and index < buttons.size() and not buttons[index].disabled: buttons[index].pressed.emit()
 		return
 	if busy or not (event is InputEventMouseButton) or not event.pressed: return
-	var click: Vector2 = get_canvas_transform().affine_inverse() * event.position
-	var p := Vector2i(((click - offset) / SIZE).floor())
+	var click: Vector2 = get_global_transform_with_canvas().affine_inverse() * event.position
+	var p := screen_to_cell(click)
 	if not engine.inside(p): return
 	var target: Dictionary = engine.occupant(p)
 	if mode == "RESURRECT":
@@ -722,16 +786,43 @@ func _unhandled_input(event):
 		mode = ""
 		refresh()
 
+func cell_size() -> Vector2:
+	return Vector2(visual_cell_width,visual_cell_width*board_height_ratio)
+
+# Mild trapezoidal ground projection; portraits retain a uniform upright scale.
+@export_range(0.7,1.0,0.01) var board_far_width := 0.86
+
+func project_grid(p: Vector2) -> Vector2:
+	var width := float(engine.width)
+	var depth_scale := lerpf(board_far_width,1.0,p.y/float(engine.height))
+	return offset+Vector2((width/2+(p.x-width/2)*depth_scale)*cell_size().x,p.y*cell_size().y)
+
+func screen_to_cell(point: Vector2) -> Vector2i:
+	var local := point-offset
+	var y := local.y/cell_size().y
+	var depth_scale := lerpf(board_far_width,1.0,y/float(engine.height))
+	var x := (local.x/cell_size().x-float(engine.width)/2)/depth_scale+float(engine.width)/2
+	return Vector2i(floori(x),floori(y))
+
 func screen(p: Vector2i) -> Vector2:
-	return offset + Vector2(p) * SIZE
+	return project_grid(Vector2(p))
+
+func tile_polygon(p: Vector2i) -> PackedVector2Array:
+	return PackedVector2Array([screen(p),screen(p+Vector2i.RIGHT),screen(p+Vector2i.ONE),screen(p+Vector2i.DOWN)])
+
+func fill_tile(p: Vector2i, color: Color):
+	draw_colored_polygon(tile_polygon(p),color)
+
+func portrait_origin(p: Vector2) -> Vector2:
+	return project_grid(p+Vector2(0.5,1))-Vector2(cell_size().x/2,cell_size().y)
 
 func outline(cells: Array, color: Color, line_width := 3.0):
 	for p in cells:
-		var at := screen(p)
-		if not cells.has(p + Vector2i.UP): draw_line(at, at+Vector2(SIZE,0),color,line_width,true)
-		if not cells.has(p + Vector2i.DOWN): draw_line(at+Vector2(0,SIZE),at+Vector2(SIZE,SIZE),color,line_width,true)
-		if not cells.has(p + Vector2i.LEFT): draw_line(at,at+Vector2(0,SIZE),color,line_width,true)
-		if not cells.has(p + Vector2i.RIGHT): draw_line(at+Vector2(SIZE,0),at+Vector2(SIZE,SIZE),color,line_width,true)
+		var corners := tile_polygon(p)
+		if not cells.has(p + Vector2i.UP): draw_line(corners[0],corners[1],color,line_width,true)
+		if not cells.has(p + Vector2i.DOWN): draw_line(corners[3],corners[2],color,line_width,true)
+		if not cells.has(p + Vector2i.LEFT): draw_line(corners[0],corners[3],color,line_width,true)
+		if not cells.has(p + Vector2i.RIGHT): draw_line(corners[1],corners[2],color,line_width,true)
 
 func around(p: Vector2i, diagonal: bool) -> Array:
 	var cells: Array = []
@@ -748,10 +839,10 @@ func _draw():
 	for y in engine.height:
 		for x in engine.width:
 			var p := Vector2i(x,y)
-			var at := screen(p)
-			draw_rect(Rect2(at,Vector2.ONE*SIZE),Color(0.12,0.21,0.2) if (x+y)%2 == 0 else Color(0.135,0.225,0.215))
+			var at := portrait_origin(Vector2(p))
+			fill_tile(p,Color(0.12,0.21,0.2) if (x+y)%2 == 0 else Color(0.135,0.225,0.215))
 			if engine.obstacles.has([x,y]):
-				draw_style_box(rock_style(),Rect2(at+Vector2(12,12),Vector2.ONE*(SIZE-24)))
+				draw_style_box(rock_style(),Rect2(at+Vector2(12,12),cell_size()-Vector2(24,24)))
 				draw_string(font,at+Vector2(15,48),"障碍",HORIZONTAL_ALIGNMENT_LEFT,-1,24,Color(0.65,0.7,0.72))
 	# Draw shared edges once, after all fills. Adjacent tile fills must not
 	# overwrite thin borders when the camera sits between physical pixels.
@@ -764,7 +855,7 @@ func _draw():
 		if not u.alive or u.corpse: continue
 		if u.braced:
 			var cells := around(Rules.cell(u.position),true)
-			for p in cells: draw_rect(Rect2(screen(p),Vector2.ONE*SIZE),Color(1,0.1,0.2,0.15))
+			for p in cells: fill_tile(p,Color(1,0.1,0.2,0.15))
 			outline(cells,RED,2.5)
 		if u.protecting:
 			if u.get("protect_target","") != "":
@@ -774,18 +865,17 @@ func _draw():
 			else: outline(around(Rules.cell(u.position),true),Color(0.95,0.98,1),3.0)
 	var command: Dictionary = shown.get("hollow_command",{})
 	if command.has("cell"):
-		var marker := Rect2(screen(Rules.cell(command.cell))+Vector2(5,5),Vector2.ONE*(SIZE-10))
-		draw_rect(marker,RED if command.kind == "ORDER_ATTACK" else BLUE,false,4.0)
+		outline([Rules.cell(command.cell)],RED if command.kind == "ORDER_ATTACK" else BLUE,4.0)
 	if not busy and mode == "RESURRECT":
 		var corpse_cells: Array = engine.resurrection_targets().map(func(corpse): return Rules.cell(corpse.position))
 		outline(corpse_cells,BLUE)
-		if hover in corpse_cells: draw_rect(Rect2(screen(hover),Vector2.ONE*SIZE),Color(BLUE,0.33))
+		if hover in corpse_cells: fill_tile(hover,Color(BLUE,0.33))
 	elif not busy and selected != "" and engine.winner == "":
 		if mode in ["", "MOVE"]:
 			outline(reachable.keys(),BLUE)
-			if reachable.has(hover): draw_rect(Rect2(screen(hover),Vector2.ONE*SIZE),Color(0.2,0.6,1,0.4))
+			if reachable.has(hover): fill_tile(hover,Color(0.2,0.6,1,0.4))
 		elif mode in ["ORDER_ATTACK","ORDER_DEFEND"] and engine.inside(hover):
-			draw_rect(Rect2(screen(hover),Vector2.ONE*SIZE),Color(RED if mode == "ORDER_ATTACK" else BLUE,0.45))
+			fill_tile(hover,Color(RED if mode == "ORDER_ATTACK" else BLUE,0.45))
 		elif mode in ["SWAP","DEVOUR","REND","GUARD_ALLY", "SLAUGHTER", "SWEEP", "CLEAVE", "DISARM", "BASH", "BRACE", "CHOP", "SHOOT",   "SLASH", "SCRATCH",   "CARVE", "STONE","HAMSTRING","CRUSH_ADVANCE","LACERATE","BITE","EXECUTION","BLESSING"]:
 			var range_cells: Array = []
 			for y in engine.height:
@@ -800,82 +890,158 @@ func _draw():
 				if mode in ["SHOOT","STONE","HAMSTRING"]:
 					var trace: Dictionary = engine.shot_trace(selected_unit(),hover)
 					if trace.has("cell"): preview = [Rules.cell(trace.cell)]
-				for p in preview: draw_rect(Rect2(screen(p),Vector2.ONE*SIZE),Color(range_color,0.33))
-	for p in attack_cells: draw_rect(Rect2(screen(p),Vector2.ONE*SIZE),Color(1,0.15,0.22,0.48))
-	for u in shown.units:
-		if not u.alive: continue
-		var center := screen(Rules.cell(u.position)) + Vector2.ONE*SIZE/2
-		if u.id == motion_id: center = offset + motion_from.lerp(motion_to,progress) * SIZE + Vector2.ONE*SIZE/2
-		center.y -= 8
-		if u.id == actor_effect: center.y -= sin(progress*PI*2)*7*WORLD_SCALE
-		if u.id == hit_effect: center.x += sin(progress*PI*6)*4*WORLD_SCALE
-		var collapsed: bool = u.get("morale_collapsed",false)
-		var color := Color(0.49,0.88,0.85) if u.team == "undead" else Color(0.95,0.75,0.39)
-		if u.corpse: color = Color(0.6,0.63,0.65)
-		if collapsed: color = Color("f3f1e9")
-		if u.id == hit_effect: color = RED
-		if u.id == protected_effect: color = Color.WHITE
-		# 柔和的多层径向光晕，随事件快照更新，不再使用特性描边。
-		if not collapsed and trait_glows.has(u.id):
-			var glow: Color = trait_glows[u.id]
-			var unity := glow.g > glow.r
-			var pulse := 0.85 + 0.15 * sin(elapsed * 3.0)
-			for layer in range(12):
-				var radius := (40.0 if unity else 35.0) - layer * (1.5 if unity else 1.15)
-				draw_circle(center,radius*WORLD_SCALE,Color(glow.r,glow.g,glow.b,(0.065 if unity else 0.025)*pulse))
-		if u.type == "pale_lady" and not u.corpse:
-			draw_lady(u,center,font,color)
-			continue
-		draw_circle(center,33,Color("d8dbd5") if collapsed else Color(0.04,0.075,0.09))
-		if not collapsed and trait_glows.has(u.id):
-			var glow: Color = trait_glows[u.id]
-			draw_circle(center,31.5,Color(glow.r,glow.g,glow.b,0.22 if glow.g > glow.r else 0.12))
-		draw_arc(center,33,0,TAU,48,color,2.1,true)
-		if u.id == selected: draw_arc(center,36,0,TAU,48,Color(0.8,0.93,1.0),3.0,true)
-		var name_text: String = "尸体" if u.corpse else ("禁卫" if u.type == "revenant" else str(u.name).replace("缚灵－", "").replace("仆役－", ""))
-		var name_size := 21
-		while name_size > 12 and font.get_string_size(name_text,HORIZONTAL_ALIGNMENT_LEFT,-1,name_size).x > 70: name_size -= 1
-		if u.team == "undead" and not u.corpse:
-			var role_text := Rules.follower_prefix(u)
-			var role_color := Color("9cb9b5")
-			draw_string(font,center+Vector2(-font.get_string_size(role_text,HORIZONTAL_ALIGNMENT_LEFT,-1,11).x/2,-21),role_text,HORIZONTAL_ALIGNMENT_LEFT,-1,11,role_color)
-			if role_text == "缚灵":
-				draw_circle(center+Vector2(25,-24),6.5,Color("182329"))
-				draw_circle(center+Vector2(25,-24),4.5,Color("ff4e57"))
-		var width_text := font.get_string_size(name_text,HORIZONTAL_ALIGNMENT_LEFT,-1,name_size).x
-		var ink := Color("252a2b") if collapsed else color
-		draw_string(font,center+Vector2(-width_text/2,0),name_text,HORIZONTAL_ALIGNMENT_LEFT,-1,name_size,ink)
-		var hp_text := "%d/%d" % [u.hp,u.max_hp]
-		draw_string(font,center+Vector2(-font.get_string_size(hp_text,HORIZONTAL_ALIGNMENT_LEFT,-1,19).x/2,18),hp_text,HORIZONTAL_ALIGNMENT_LEFT,-1,19,ink if collapsed or u.corpse else Color.WHITE)
-		if not u.corpse:
-			if u.braced or u.protecting:
-				var tag := "架镰" if u.braced else "护卫"
-				draw_string(font,center+Vector2(-18,-35),tag,HORIZONTAL_ALIGNMENT_LEFT,-1,18,Color.WHITE)
-			draw_status_icons(u,center+Vector2(0,31))
+				for p in preview: fill_tile(p,Color(range_color,0.33))
+	for p in attack_cells: fill_tile(p,Color(1,0.15,0.22,0.48))
+	var drawing_units := ordered_visible_units()
+	for u in drawing_units:
+		draw_unit_card(u,Rect2(unit_screen_position(u),cell_size()),font)
+	# Bars stay readable even where a foreground portrait overlaps a rear unit.
+	for u in drawing_units:
+		draw_unit_bars(u,unit_card_rect(Rect2(unit_screen_position(u),cell_size())),font)
 	if elapsed < opening_until or Time.get_ticks_msec() < maxi(last_death_until,last_morale_until): draw_battle_dialogue(font)
 	if not busy and mode in ["", "MOVE"] and reachable.has(hover):
 		var text := "%d%s" % [reachable[hover].size(), "AP"]
-		var cursor := get_global_mouse_position()+Vector2(16,-20)
+		var cursor := get_local_mouse_position()+Vector2(16,-20)
 		draw_rect(Rect2(cursor-Vector2(5,19),Vector2(110,28)),Color(0.02,0.04,0.06,0.95))
 		draw_string(font,cursor,text,HORIZONTAL_ALIGNMENT_LEFT,-1,17,Color.WHITE)
 
-func draw_lady(u: Dictionary, center: Vector2, font: Font, color: Color):
-	var pose := 3 if u.id == hit_effect else lady_pose
+func unit_screen_position(u: Dictionary) -> Vector2:
+	if u.id == motion_id: return portrait_origin(motion_from.lerp(motion_to,progress))
+	return portrait_origin(Vector2(Rules.cell(u.position)))
+
+func ordered_visible_units() -> Array:
+	var result: Array = shown.units.filter(func(u): return u.alive)
+	result.sort_custom(func(a,b):
+		var pa := unit_screen_position(a)
+		var pb := unit_screen_position(b)
+		return pa.y < pb.y if not is_equal_approx(pa.y,pb.y) else pa.x < pb.x)
+	return result
+
+func unit_card_rect(tile: Rect2) -> Rect2:
+	# Footprint belongs to the tile; the upright body extends into the row behind it.
+	# Include the foreground card/bars and the shortest portrait pose, not just
+	# portrait-to-portrait overlap. Reserve 3 px for animation and outlines.
+	var shortest_pose_ratio := 585.0/600.0
+	var allowed_height := (tile.size.y-3.0-MAX_UNIT_OCCLUSION*shortest_pose_ratio*25.0)/(1.0-MAX_UNIT_OCCLUSION*shortest_pose_ratio)
+	var size := Vector2(88.0,minf(unit_visual_height,allowed_height))
+	return Rect2(Vector2(tile.get_center().x-size.x/2,tile.end.y-8-size.y),size)
+
+func lady_art_rect(body: Rect2, pose: int) -> Rect2:
 	var region: Rect2 = LADY_REGIONS[pose]
-	var height := 86.0
-	var size := Vector2(region.size.x/region.size.y*height,height)
-	draw_set_transform(center+Vector2(0,12),0,Vector2(1,0.30))
-	draw_circle(Vector2.ZERO,25,Color(0.02,0.04,0.05,0.8))
-	draw_arc(Vector2.ZERO,27,0,TAU,48,Color("a8edee") if u.id == selected else color,3 if u.id == selected else 1.5,true)
-	draw_set_transform(Vector2.ZERO)
+	# Fit all poses using one scale and one bottom anchor; never squash the art.
+	var scale_factor := body.size.y/LADY_SOURCE_HEIGHT
+	return Rect2(Vector2(body.get_center().x-LADY_ANCHORS[pose]*scale_factor,body.end.y-region.size.y*scale_factor),region.size*scale_factor)
+
+func draw_lady_pose(art: Rect2, pose: int, tint: Color):
+	var region: Rect2 = LADY_REGIONS[pose]
+	var points := PackedVector2Array()
+	var uvs := PackedVector2Array()
+	for point in LADY_ATLAS_POLYGONS[pose]:
+		points.append(art.position+(point-region.position)*(art.size/region.size))
+		uvs.append(point/Vector2(LADY_ART.get_size()))
+	draw_polygon(points,PackedColorArray([tint]),uvs,LADY_ART)
+
+func portrait_kind(u: Dictionary) -> String:
+	if u.corpse: return ""
+	var archetype := str(u.type).trim_prefix("hollow_").trim_prefix("bound_")
+	return archetype if archetype in ["zombie","vagrant","scavenger","pale_lady"] else ""
+
+func follower_art_rect(body: Rect2, region: Rect2) -> Rect2:
+	var factor := minf(body.size.y/region.size.y,(cell_size().x-40.0)/region.size.x)
+	var size := region.size*factor
+	return Rect2(Vector2(body.get_center().x-size.x/2,body.end.y-size.y),size)
+
+func draw_follower_portrait(u: Dictionary, body: Rect2, kind: String):
+	var texture: Texture2D = ZOMBIE_ART if kind == "zombie" else VAGRANT_ART
+	var region: Rect2 = ZOMBIE_REGION if kind == "zombie" else VAGRANT_REGION
+	if kind == "scavenger":
+		texture = SCAVENGER_ART
+		region = SCAVENGER_REGION
+	var art := follower_art_rect(body,region)
+	if u.id == actor_effect: art.position.y -= absf(sin(progress*PI*2))*2
+	if u.id == hit_effect: art.position.x += sin(progress*PI*8)*2
 	var tint := Color(1,0.55,0.55) if u.id == hit_effect else Color.WHITE
-	draw_texture_rect_region(LADY_ART,Rect2(center+Vector2(-size.x/2,12-height),size),region,tint)
-	draw_circle(center+Vector2(24,-32),4.5,Color("ff4e57"))
+	# Source art faces right. Enemy portraits face the player's army.
+	if u.team != "undead":
+		draw_set_transform(Vector2(art.get_center().x*2,0),0,Vector2(-1,1))
+	draw_texture_rect_region(texture,art,region,tint)
+	draw_set_transform(Vector2.ZERO)
+
+func draw_unit_card(u: Dictionary, tile: Rect2, font: Font):
+	var card := unit_card_rect(tile)
+	var color := Color("7cddd5") if u.team == "undead" else Color("edb953")
+	if u.corpse: color = Color("969c9e")
+	var foot := Vector2(card.get_center().x,card.end.y)
+	draw_set_transform(foot,0,Vector2(1,0.25))
+	draw_circle(Vector2.ZERO,32,Color(0.02,0.04,0.05,0.65))
+	draw_arc(Vector2.ZERO,34,0,TAU,48,color,2,true)
+	if u.id == selected: draw_arc(Vector2.ZERO,37,0,TAU,48,Color("d9f6ff"),3,true)
+	draw_set_transform(Vector2.ZERO)
+	if portrait_kind(u).is_empty():
+		draw_rect(card,Color(0.06,0.11,0.12,0.75))
+		draw_rect(card,color,false,1.5)
+	if trait_glows.has(u.id) and not u.get("morale_collapsed",false):
+		var glow: Color = trait_glows[u.id]
+		draw_rect(card,Color(glow,0.2+0.05*sin(elapsed*3)))
+	var status_space := 2.0
+	var body := Rect2(card.position+Vector2(5,23),Vector2(card.size.x-10,card.size.y-23-status_space))
+	if u.type == "pale_lady" and not u.corpse:
+		var pose := 3 if u.id == hit_effect else lady_pose
+		var art := lady_art_rect(body,pose)
+		# Upright portraits keep their proportions during pose effects.
+		if u.id == actor_effect: art.position.y -= absf(sin(progress*PI*2))*2
+		var tint := Color(1,0.55,0.55) if u.id == hit_effect else Color.WHITE
+		draw_lady_pose(art,pose,tint)
+	elif portrait_kind(u) in ["zombie","vagrant","scavenger"]:
+		draw_follower_portrait(u,body,portrait_kind(u))
+	else:
+		var name_text: String = "尸体" if u.corpse else ("禁卫" if u.type == "revenant" else str(u.name).replace("缚灵－", "").replace("仆役－", ""))
+		var name_size := 19
+		while name_size > 10 and font.get_string_size(name_text,HORIZONTAL_ALIGNMENT_LEFT,-1,name_size).x > body.size.x: name_size -= 1
+		var baseline := body.position.y+minf(body.size.y-2,25)
+		if not u.corpse:
+			var role: String = Rules.follower_prefix(u) if u.team == "undead" else "敌军"
+			draw_string(font,body.position+Vector2(1,10),role,HORIZONTAL_ALIGNMENT_LEFT,body.size.x,10,Color("aebdbb"))
+		draw_string(font,Vector2(body.get_center().x-font.get_string_size(name_text,HORIZONTAL_ALIGNMENT_LEFT,-1,name_size).x/2,baseline),name_text,HORIZONTAL_ALIGNMENT_LEFT,body.size.x,name_size,color)
+		if u.braced or u.protecting:
+			draw_string(font,Vector2(body.position.x,body.end.y-2),"架镰" if u.braced else "护卫",HORIZONTAL_ALIGNMENT_LEFT,body.size.x,10,Color.WHITE)
+	if u.id == hit_effect or u.id == protected_effect:
+		draw_rect(body,Color(RED if u.id == hit_effect else Color.WHITE,0.2))
+	if u.team == "undead" and not u.corpse and Rules.follower_prefix(u) == "缚灵":
+		draw_circle(card.position+Vector2(card.size.x-6,25),3,Color("ff4e57"))
+	if u.get("morale_collapsed",false):
+		var flag := card.position+Vector2(7,25)
+		draw_line(flag,flag+Vector2(0,12),Color.WHITE,1)
+		draw_colored_polygon(PackedVector2Array([flag,flag+Vector2(9,2),flag+Vector2(0,6)]),Color.WHITE)
+	if not u.corpse:
+		draw_set_transform(Vector2(card.get_center().x,card.end.y-13),0,Vector2.ONE*0.7)
+		draw_status_icons(u,Vector2.ZERO)
+		draw_set_transform(Vector2.ZERO)
+
+func unit_bar_rects(_u: Dictionary, card: Rect2) -> Array[Rect2]:
+	var width := minf(78.0,card.size.x-8.0)
+	var left := card.get_center().x-width/2
+	return [Rect2(left,card.position.y+3, width,10),Rect2(left,card.position.y+15,width,4)]
+
+func horizontal_bar_fill(bar: Rect2, value: float, maximum: float) -> Rect2:
+	return Rect2(bar.position,Vector2(bar.size.x*clampf(value/maxf(1,maximum),0,1),bar.size.y))
+
+func draw_unit_bars(u: Dictionary, card: Rect2, font: Font):
+	var bars := unit_bar_rects(u,card)
+	var hp_bar: Rect2 = bars[0]
+	draw_rect(hp_bar.grow(1),Color("10191b"))
+	draw_rect(hp_bar,Color("38282b"))
+	draw_rect(horizontal_bar_fill(hp_bar,u.hp,u.max_hp),Color("bd5358"))
 	var hp := "%d/%d" % [u.hp,u.max_hp]
-	var width := font.get_string_size(hp,HORIZONTAL_ALIGNMENT_LEFT,-1,17).x
-	draw_rect(Rect2(center+Vector2(-width/2-4,17),Vector2(width+8,21)),Color(0.03,0.06,0.07,0.9))
-	draw_string(font,center+Vector2(-width/2,33),hp,HORIZONTAL_ALIGNMENT_LEFT,-1,17,Color.WHITE)
-	draw_status_icons(u,center+Vector2(0,43))
+	# HP and morale stay above the portrait, with ordinary horizontal text.
+	draw_set_transform(hp_bar.get_center())
+	draw_string(font,Vector2(-font.get_string_size(hp,HORIZONTAL_ALIGNMENT_LEFT,-1,10).x/2,3),hp,HORIZONTAL_ALIGNMENT_LEFT,-1,10,Color.WHITE)
+	draw_set_transform(Vector2.ZERO)
+	if u.has("morale") and not u.corpse:
+		var bar: Rect2 = bars[1]
+		draw_rect(bar.grow(1),Color("10191b"))
+		draw_rect(bar,Color("343a3b"))
+		draw_rect(horizontal_bar_fill(bar,u.morale,u.max_morale),Color("eeeae0"))
 
 func draw_battle_dialogue(font: Font):
 	const FONT_SIZE := 18
@@ -895,8 +1061,7 @@ func draw_battle_dialogue(font: Font):
 			opacity = clampf((opening_until-elapsed)*2.5,0.0,1.0)
 		else:
 			continue
-		var anchor := screen(Rules.cell(u.position)) + Vector2(SIZE/2,0)
-		if u.id == motion_id: anchor = offset + motion_from.lerp(motion_to,progress)*SIZE + Vector2(SIZE/2,0)
+		var anchor := unit_screen_position(u)+Vector2(cell_size().x/2,0)
 		if not viewport.grow(24).has_point(anchor): continue
 		var rows := line.split("\n")
 		var width := 0.0

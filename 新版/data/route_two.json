@@ -32,8 +32,9 @@
     "encounters": [
       {
         "enemies": {
-          "scavenger": 2,
-          "vagrant": 1
+          "scavenger": 3,
+          "vagrant": 2,
+          "raider": 1
         },
         "reward": {}
       }
@@ -73,8 +74,11 @@
       {
         "enemies": {
           "butcher": 1,
+          "raider": 1,
+          "ambusher": 1,
           "dog": 2,
-          "ambusher": 1
+          "scavenger": 3,
+          "vagrant": 1
         },
         "reward": {}
       }
@@ -117,10 +121,13 @@
     "encounters": [
       {
         "enemies": {
-          "raider": 2,
-          "butcher": 1,
-          "ambusher": 2,
-          "dog": 2
+          "executioner": 1,
+          "brute": 1,
+          "headhunter": 1,
+          "ambusher": 1,
+          "dog": 3,
+          "scavenger": 3,
+          "vagrant": 2
         },
         "reward": {}
       }

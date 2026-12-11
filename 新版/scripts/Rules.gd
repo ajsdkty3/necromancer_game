@@ -248,8 +248,8 @@ func actions(id: String, include_moves: bool = true) -> Array:
 	var d: Dictionary = unit_definition(u)
 	if include_moves:
 		for p in paths(id): result.append({"actor":id, "kind":"MOVE", "cell":packed(p)})
-	if can_command(u,"SCATTER"):
-		result.append({"actor":id,"kind":"SCATTER"})
+	for kind in ["SCATTER","AUTO_ATTACK"]:
+		if can_command(u,kind): result.append({"actor":id,"kind":kind})
 	if include_moves:
 		for kind in ["ORDER_ATTACK","ORDER_DEFEND"]:
 			if not can_command(u,kind): continue
@@ -383,14 +383,14 @@ func execute(a: Dictionary) -> Array:
 				u.devour_growth = int(u.get("devour_growth",0))+growth
 				u.hp = u.max_hp
 				emit("heal","%s 吞噬尸体，本场最大生命+%d，生命恢复至%d" % [log_unit(u),growth,u.hp],{"target":u.id})
-			"SCATTER","ORDER_ATTACK","ORDER_DEFEND":
+			"SCATTER","ORDER_ATTACK","ORDER_DEFEND","AUTO_ATTACK":
 				spend(u,int(d.command_costs[a.kind]))
 				hollow_command = a.duplicate(true)
 				hollow_command.origin = u.position.duplicate()
 				for follower in units:
 					follower.defend_steps = 0
 					follower.defend_arrived_column = -1
-				var title: String = {"SCATTER":"分散","ORDER_ATTACK":"进攻","ORDER_DEFEND":"防御"}[a.kind]
+				var title: String = {"SCATTER":"分散","ORDER_ATTACK":"进攻","ORDER_DEFEND":"防御","AUTO_ATTACK":"自动攻击"}[a.kind]
 				var destination := " → (%d,%d)" % a.cell if a.has("cell") else ""
 				emit("order","%s 下令：%s%s" % [log_unit(u),title,destination])
 			"BLESSING":
