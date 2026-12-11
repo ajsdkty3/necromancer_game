@@ -17,6 +17,7 @@ var state := "idle" # choice / relic / shop / camp / battle / reward / complete 
 var nodes: Dictionary
 var relic_definitions: Dictionary
 var relics: Array = []
+var resurrection_limit := 0
 var pending_relic := ""
 var shop_bought: Array = []
 var reward_serial := 0
@@ -51,6 +52,7 @@ func start_new(seed_value: int = -1):
 	stage = 1
 	completed = 0
 	relics.clear()
+	resurrection_limit = 0
 	pending_relic = ""
 	shop_bought.clear()
 	reward_serial = 0
@@ -202,7 +204,7 @@ func launch():
 		for number in int(encounter.enemies[archetype]):
 			entries.append({"id":"%s_%d" % [archetype,number],"name":definitions[archetype].name,"type":archetype,"team":"human","faction":"bandit","position":positions[index]})
 			index += 1
-	var setup := {"name":"%s · 第%d节点 · %s" % [route_name,stage,encounter_label(encounter)],"width":24,"height":rows,"seed":battle_seeds[stage],"obstacles":[],"units":entries,"relics":relics.duplicate()}
+	var setup := {"name":"%s · 第%d节点 · %s" % [route_name,stage,encounter_label(encounter)],"width":24,"height":rows,"seed":battle_seeds[stage],"obstacles":[],"units":entries,"relics":relics.duplicate(),"resurrection_limit":resurrection_limit}
 	battle = Rules.new(int(battle_seeds[stage]),true,1,setup)
 	for member in roster:
 		var unit: Dictionary = battle.unit(member.id)
@@ -262,6 +264,16 @@ func trait_member(id: String) -> Dictionary:
 
 func can_attribute() -> bool:
 	return state in ["camp","choice","relic","shop"] and pending_relic == ""
+
+func can_upgrade_resurrection(ids: Array) -> bool:
+	if not can_attribute() or not valid_payment(ids): return false
+	return ids.all(func(id): return formation_row(trait_member(id)) == 0)
+
+func upgrade_resurrection(ids: Array) -> bool:
+	if not can_upgrade_resurrection(ids): return false
+	consume_payment(ids)
+	resurrection_limit += 1
+	return true
 
 func sacrifice_for_elite(id: String) -> bool:
 	if not can_attribute(): return false

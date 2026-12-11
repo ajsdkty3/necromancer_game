@@ -29,6 +29,8 @@ var initial_team_sizes: Dictionary = {}
 var morale_half_loss_applied: Dictionary = {}
 var relics: Array = []
 var relic_round := -1
+var resurrection_limit := 0
+var resurrection_remaining := 0
 var rng := RandomNumberGenerator.new()
 
 func _init(seed_override: int = -1, load_setup: bool = true, level: int = 1, custom_setup: Dictionary = {}):
@@ -39,6 +41,8 @@ func _init(seed_override: int = -1, load_setup: bool = true, level: int = 1, cus
 	elif setup.seed != null: rng.seed = int(setup.seed)
 	else: rng.randomize()
 	relics = setup.get("relics",[]).duplicate()
+	resurrection_limit = maxi(0,int(setup.get("resurrection_limit",0)))
+	resurrection_remaining = resurrection_limit
 	width = int(setup.width)
 	height = int(setup.height)
 	for p in setup.obstacles: obstacles.append(packed(cell(p)))
@@ -105,7 +109,7 @@ static func adjacent8(a: Vector2i, b: Vector2i) -> bool:
 	return a != b and maxi(absi(a.x-b.x), absi(a.y-b.y)) <= 1
 
 func observation() -> Dictionary:
-	return {"units":units.duplicate(true), "width":width, "height":height, "obstacles":obstacles.duplicate(true), "domination":domination, "cap":cap, "regen":regen, "round":round_number, "phase":phase, "winner":winner, "human_order":human_order.duplicate(), "human_index":human_index, "undead_order":undead_order.duplicate(), "undead_index":undead_index, "undead_base_order":undead_base_order.duplicate(), "definitions":definitions.duplicate(true), "rng_seed":str(rng.seed), "rng_state":str(rng.state),"hollow_command":hollow_command.duplicate(true),"relics":relics.duplicate(),"relic_round":relic_round,"initial_team_sizes":initial_team_sizes.duplicate(true),"morale_half_loss_applied":morale_half_loss_applied.duplicate(true)}
+	return {"units":units.duplicate(true), "width":width, "height":height, "obstacles":obstacles.duplicate(true), "domination":domination, "cap":cap, "regen":regen, "round":round_number, "phase":phase, "winner":winner, "human_order":human_order.duplicate(), "human_index":human_index, "undead_order":undead_order.duplicate(), "undead_index":undead_index, "undead_base_order":undead_base_order.duplicate(), "definitions":definitions.duplicate(true), "rng_seed":str(rng.seed), "rng_state":str(rng.state),"hollow_command":hollow_command.duplicate(true),"relics":relics.duplicate(),"relic_round":relic_round,"resurrection_limit":resurrection_limit,"resurrection_remaining":resurrection_remaining,"initial_team_sizes":initial_team_sizes.duplicate(true),"morale_half_loss_applied":morale_half_loss_applied.duplicate(true)}
 
 static func log_unit(u: Dictionary) -> String:
 	return "%s(%d,%d)" % [u.name,int(u.position[0]),int(u.position[1])]
@@ -291,8 +295,14 @@ func actions(id: String, include_moves: bool = true) -> Array:
 		for target in special_targets(id): result.append({"actor":id, "kind":d.special, "target":target})
 	return result
 
+func resurrection_targets() -> Array:
+	if phase != "undead" or winner != "" or resurrection_remaining <= 0: return []
+	return units.filter(func(u): return u.alive and u.corpse)
+
 func validate(a: Dictionary) -> bool:
 	if winner != "": return false
+	if a.get("kind") == "RESURRECT":
+		return resurrection_targets().any(func(corpse): return a == {"kind":"RESURRECT","target":corpse.id})
 	if a.get("kind") in ["END_TURN","END_ALL"]: return player_turn()
 	if a.get("kind") == "END_UNDEAD": return player_turn() and a.get("actor") == active_undead()
 	if a.get("kind") == "END_AUTO": return active_hollow() != "" and a.get("actor") == active_hollow()
@@ -336,6 +346,13 @@ func execute(a: Dictionary) -> Array:
 		advance_undead()
 	elif a.kind == "END_UNIT":
 		advance_human()
+	elif a.kind == "RESURRECT":
+		resurrection_remaining -= 1
+		var corpse := unit(a.target)
+		var active_index := undead_order.find(active_undead())
+		var acted_and_current := undead_order.slice(0,active_index+1)
+		summon_zombie_from_corpse(corpse,"spell_zombie_"+str(corpse.id),"复生咒",acted_and_current)
+		undead_index = maxi(0,active_index)
 	else:
 		var u := unit(a.actor)
 		var d: Dictionary = unit_definition(u)
@@ -815,21 +832,24 @@ func trigger_relics():
 		var corpses: Array = units.filter(func(u): return u.alive and u.corpse)
 		if corpses.is_empty(): return
 		var corpse: Dictionary = corpses[rng.randi_range(0,corpses.size()-1)]
-		var position: Array = corpse.position.duplicate()
 		var id := "relic_zombie_%d_%s" % [round_number,corpse.id]
-		die(corpse)
-		var d: Dictionary = definitions.hollow_zombie
-		var summoned := {"id":id,"name":d.name,"type":"hollow_zombie","team":"undead","autonomous":true,"temporary":true,
-			"position":position,"deployment_position":position.duplicate(),"hp":int(d.hp),"max_hp":int(d.hp),"ap":int(d.ap),"max_ap":int(d.ap),"speed":int(d.speed),
-			"wounds":0,"bruises":0,"bruise_active":0,"auto_done":false,"alive":true,"corpse":false,"braced":false,"protecting":false,"disarmed":false,"stunned":false,"disarm_active":false,"stun_active":false}
-		units.append(summoned)
-		undead_base_order.append(id)
-		undead_base_order.sort_custom(func(a,b):
-			var first := unit(a)
-			var second := unit(b)
-			if bool(first.get("autonomous",false)) != bool(second.get("autonomous",false)): return not first.get("autonomous",false)
-			if first.speed != second.speed: return first.speed > second.speed
-			if first.deployment_position[1] != second.deployment_position[1]: return first.deployment_position[1] < second.deployment_position[1]
-			return first.deployment_position[0] < second.deployment_position[0])
-		undead_order = undead_base_order.duplicate()
-		emit("summon","唤尸石：尸体化为临时无主僵尸，本场可行动，战后消失",{"target":id})
+		summon_zombie_from_corpse(corpse,id,"唤尸石")
+
+func summon_zombie_from_corpse(corpse: Dictionary, id: String, source: String, acted_and_current: Array = []):
+	var position: Array = corpse.position.duplicate()
+	die(corpse)
+	var d: Dictionary = definitions.hollow_zombie
+	var summoned := {"id":id,"name":d.name,"type":"hollow_zombie","team":"undead","autonomous":true,"temporary":true,
+		"position":position,"deployment_position":position.duplicate(),"hp":int(d.hp),"max_hp":int(d.hp),"ap":int(d.ap),"max_ap":int(d.ap),"speed":int(d.speed),
+		"wounds":0,"bruises":0,"bruise_active":0,"auto_done":false,"alive":true,"corpse":false,"braced":false,"protecting":false,"disarmed":false,"stunned":false,"disarm_active":false,"stun_active":false}
+	units.append(summoned)
+	undead_base_order.append(id)
+	undead_base_order.sort_custom(func(a,b):
+		var first := unit(a)
+		var second := unit(b)
+		if bool(first.get("autonomous",false)) != bool(second.get("autonomous",false)): return not first.get("autonomous",false)
+		if first.speed != second.speed: return first.speed > second.speed
+		if first.deployment_position[1] != second.deployment_position[1]: return first.deployment_position[1] < second.deployment_position[1]
+		return first.deployment_position[0] < second.deployment_position[0])
+	undead_order = acted_and_current + undead_base_order.filter(func(queued): return queued not in acted_and_current)
+	emit("summon","%s：尸体化为临时无主僵尸，本场可行动，战后消失" % source,{"target":id})

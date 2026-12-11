@@ -33,6 +33,8 @@ static func restore(o: Dictionary):
 	if o.has("rng_state"): e.rng.state = int(o.rng_state)
 	e.relics = o.get("relics",[]).duplicate()
 	e.relic_round = int(o.get("relic_round",-1))
+	e.resurrection_limit = int(o.get("resurrection_limit",0))
+	e.resurrection_remaining = int(o.get("resurrection_remaining",0))
 	e.hollow_command = o.get("hollow_command",{}).duplicate(true)
 	e.initial_team_sizes = o.get("initial_team_sizes",{}).duplicate(true)
 	e.morale_half_loss_applied = o.get("morale_half_loss_applied",{}).duplicate(true)

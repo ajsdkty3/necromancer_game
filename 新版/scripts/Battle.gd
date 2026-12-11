@@ -48,6 +48,7 @@ var detail: Label
 var status: Label
 var action_box: VBoxContainer
 var last_active_undead := ""
+var resurrection_button: Button
 var end_all_button: Button
 var end_button: Button
 var restart_button: Button
@@ -201,7 +202,16 @@ func panel(rect: Rect2) -> PanelContainer:
 func create_ui():
 	hud = CanvasLayer.new()
 	add_child(hud)
-	var log_panel := panel(Rect2(12,12,310,355))
+	resurrection_button = Button.new()
+	resurrection_button.position = Vector2(12,12)
+	resurrection_button.size = Vector2(310,42)
+	resurrection_button.tooltip_text = "选择任意尸体，使其在原地变成临时僵尸"
+	resurrection_button.pressed.connect(func():
+		if busy or flow.visible or warning.visible or route_window.visible or engine.resurrection_targets().is_empty(): return
+		mode = "" if mode == "RESURRECT" else "RESURRECT"
+		queue_redraw())
+	hud.add_child(resurrection_button)
+	var log_panel := panel(Rect2(12,64,310,303))
 	log_box = RichTextLabel.new()
 	log_box.scroll_following = true
 	log_box.add_theme_font_size_override("normal_font_size", 16)
@@ -412,6 +422,8 @@ func refresh():
 	end_button.text = "结束当前单位行动"
 	end_button.disabled = busy or not engine.player_turn() or engine.winner != ""
 	end_all_button.disabled = end_button.disabled
+	resurrection_button.text = "复生咒 · %d/%d 次" % [engine.resurrection_remaining,engine.resurrection_limit]
+	resurrection_button.disabled = busy or engine.resurrection_targets().is_empty()
 	restart_button.disabled = busy
 	result_label.text = "" if busy or engine.winner == "" else ("胜利！敌方已被击败" if engine.winner == "undead" else "战败 · 在菜单中重新开始")
 	log_box.text = "战斗记录\n" + "\n".join(logs.slice(maxi(0,logs.size()-160)))
@@ -524,10 +536,10 @@ func select_action(kind: String):
 
 func request_action(a: Dictionary):
 	if busy or flow.visible or route_window.visible or warning.visible or engine.winner != "": return
-	if not engine.player_turn(): return
+	if a.kind != "RESURRECT" and not engine.player_turn(): return
 	if a.has("actor") and engine.unit(a.actor).get("autonomous",false): return
 	if not engine.validate(a): return
-	if a.has("target") and a.kind not in ["BLESSING","GUARD_ALLY","SWAP"] and not skip_warning:
+	if a.has("target") and a.kind not in ["RESURRECT","BLESSING","GUARD_ALLY","SWAP"] and not skip_warning:
 		var target: Dictionary = engine.unit(a.target)
 		if a.kind in ["SHOOT","STONE","HAMSTRING"]:
 			target = engine.shot_target(engine.unit(a.actor),Rules.cell(target.position))
@@ -637,6 +649,9 @@ func _process(delta: float):
 		var direction := Vector2(float(Input.is_physical_key_pressed(KEY_D))-float(Input.is_physical_key_pressed(KEY_A)),float(Input.is_physical_key_pressed(KEY_S))-float(Input.is_physical_key_pressed(KEY_W)))
 		offset -= direction * delta * 380
 		clamp_camera()
+	if mode == "RESURRECT" and not engine.resurrection_targets().is_empty():
+		queue_redraw()
+		return
 	if engine.player_turn() and engine.unit(engine.active_undead()).stunned and not busy and not warning.visible and not route_window.visible:
 		run_action({"actor":engine.active_undead(),"kind":"END_UNDEAD"})
 	elif engine.active_hollow() != "" and not busy and not warning.visible and not route_window.visible:
@@ -674,6 +689,13 @@ func _unhandled_input(event):
 	var p := Vector2i(((click - offset) / SIZE).floor())
 	if not engine.inside(p): return
 	var target: Dictionary = engine.occupant(p)
+	if mode == "RESURRECT":
+		if event.button_index == MOUSE_BUTTON_LEFT and not target.is_empty() and target.corpse:
+			request_action({"kind":"RESURRECT","target":target.id})
+		elif event.button_index == MOUSE_BUTTON_RIGHT:
+			mode = ""
+		queue_redraw()
+		return
 	if engine.player_turn() and selected != "" and not selected_unit().get("autonomous",false):
 		if event.button_index == MOUSE_BUTTON_LEFT and mode == "BRACE":
 			var a := {"actor":selected,"kind":"BRACE"}
@@ -754,7 +776,11 @@ func _draw():
 	if command.has("cell"):
 		var marker := Rect2(screen(Rules.cell(command.cell))+Vector2(5,5),Vector2.ONE*(SIZE-10))
 		draw_rect(marker,RED if command.kind == "ORDER_ATTACK" else BLUE,false,4.0)
-	if not busy and selected != "" and engine.winner == "":
+	if not busy and mode == "RESURRECT":
+		var corpse_cells: Array = engine.resurrection_targets().map(func(corpse): return Rules.cell(corpse.position))
+		outline(corpse_cells,BLUE)
+		if hover in corpse_cells: draw_rect(Rect2(screen(hover),Vector2.ONE*SIZE),Color(BLUE,0.33))
+	elif not busy and selected != "" and engine.winner == "":
 		if mode in ["", "MOVE"]:
 			outline(reachable.keys(),BLUE)
 			if reachable.has(hover): draw_rect(Rect2(screen(hover),Vector2.ONE*SIZE),Color(0.2,0.6,1,0.4))
@@ -1089,14 +1115,15 @@ func show_route_node():
 	flow.button("main","返回主菜单",show_main_menu)
 
 func show_route_payment(product: String, selected_ids: Array):
-	var title: String = "随机遗物" if product == "relic" else campaign.definitions["hollow_"+product].name
-	flow.reset(campaign.route_name+" / 献祭支付",title,"选择3名随从。确认后永久移除这些随从及其强化；苍白夫人不可支付。取消不消耗任何单位。")
+	var resurrection := product == "resurrection"
+	var title: String = "复生咒 · 上限 %d" % campaign.resurrection_limit if resurrection else ("随机遗物" if product == "relic" else campaign.definitions["hollow_"+product].name)
+	flow.reset(campaign.route_name+" / 献祭支付",title,"献祭3名仆从，复生咒每场使用上限永久+1。" if resurrection else "选择3名随从。确认后永久移除这些随从及其强化；苍白夫人不可支付。取消不消耗任何单位。")
 	flow.label("已选择 %d/3" % selected_ids.size(),23,Color("d6c18b"))
 	var grid := GridContainer.new()
 	grid.columns = 3
 	flow.body.add_child(grid)
 	for member in campaign.roster:
-		if member.type == "pale_lady": continue
+		if member.type == "pale_lady" or (resurrection and Campaign.formation_row(member) != 0): continue
 		var id: String = member.id
 		var chosen: bool = id in selected_ids
 		flow.button("pay_"+id,("✓ " if chosen else "")+follower_label(member)+" · %d生命" % member.max_hp,func():
@@ -1106,10 +1133,16 @@ func show_route_payment(product: String, selected_ids: Array):
 			show_route_payment(product,next)
 		,grid,not chosen and selected_ids.size()>=3)
 	flow.button("confirm_payment","确认献祭3名随从",func():
+		if resurrection:
+			if campaign.upgrade_resurrection(selected_ids): show_team()
+			return
 		var ok: bool = campaign.sacrifice_for_relic(selected_ids) if product == "relic" else campaign.buy(product,selected_ids)
 		if ok: show_route_state()
-	,null,not campaign.valid_payment(selected_ids))
-	flow.button("cancel_payment","取消并返回节点",show_route_node)
+	,null,not (campaign.can_upgrade_resurrection(selected_ids) if resurrection else campaign.valid_payment(selected_ids)))
+	flow.button("cancel_payment","取消并返回",func():
+		if resurrection: show_team()
+		else: show_route_node()
+	)
 
 func show_rewards():
 	play_music(ACT1_BGM)
@@ -1331,6 +1364,7 @@ func show_team(id: String = ""):
 	,toolbar)
 	flow.buttons["formation_back"] = flow.buttons.back
 	flow.button("attribute_entry","献祭强化",open_attribution,toolbar,not campaign.can_attribute())
+	flow.button("resurrection_upgrade","复生咒 · 每场%d次" % campaign.resurrection_limit,show_route_payment.bind("resurrection",[]),toolbar,not campaign.can_attribute())
 	flow.button("summon_elite","召唤精英 · %d/5" % campaign.elite_sacrifice_progress,show_elite_summoning,toolbar,not campaign.can_attribute())
 	flow.button("formation","调整站位：选中后点格子",open_formation,toolbar,not campaign.can_edit_formation())
 	var count_label = flow.label("队伍 %d人 · 出战最多12人" % campaign.roster.size(),18,Color("d6c18b"))

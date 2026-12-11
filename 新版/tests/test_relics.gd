@@ -1,5 +1,6 @@
 extends SceneTree
 const Campaign = preload("res://scripts/Campaign.gd")
+const StartingBattle = preload("res://tests/fixtures/StartingBattle.gd")
 const Rules = preload("res://scripts/Rules.gd")
 const Planner = preload("res://scripts/TacticalPlanner.gd")
 const Hollow = preload("res://scripts/HollowPolicy.gd")
@@ -17,7 +18,7 @@ func _initialize():
 	c.start_new(42)
 	c.choose_followers(0)
 	c.relics = ["jade_blood","corpse_stone","soul_talisman"]
-	var e = c.advance()
+	var e = StartingBattle.next_battle(c)
 	assert(e.relic_round == 1 and e.relics.size() == 3)
 	e.unit("pale_lady").hp = 2
 	e.trigger_relics()
@@ -41,21 +42,21 @@ func _initialize():
 		if u.team == "human" and u.alive and not u.corpse: e.die(u)
 	assert(c.resolve(e))
 	assert(c.last_reward.zombie == 1)
-	assert(c.roster.size() == permanent_count+2) # Encounter reward + talisman.
+	assert(c.roster.size() == permanent_count+1) # Talisman only; the fixture has no encounter reward.
 	assert(c.trait_member(summons[0].id).is_empty())
 	assert(not c.resolve(e))
 
-	# Summoning is not capped at the ten deployment slots.
+	# Summoning is not capped at the nine deployment slots.
 	c.start_new(43)
 	c.choose_followers(0)
 	c.grant_followers({"zombie":10})
 	c.relics = ["corpse_stone"]
-	e = c.advance()
-	assert(e.units.filter(func(u): return u.team == "undead" and u.autonomous).size() == 10)
+	e = StartingBattle.next_battle(c)
+	assert(e.units.filter(func(u): return u.team == "undead" and u.autonomous).size() == 9)
 	e.die(e.unit(e.human_order[0]))
 	e.round_number = 2
 	e.begin_phase("undead")
-	assert(e.units.filter(func(u): return u.team == "undead" and u.autonomous and u.alive and not u.corpse).size() == 11)
+	assert(e.units.filter(func(u): return u.team == "undead" and u.autonomous and u.alive and not u.corpse).size() == 10)
 	e.round_number = 3
 	e.begin_phase("undead")
 	assert(e.units.filter(func(u): return u.alive and not u.corpse and u.get("temporary",false)).size() == 1)
