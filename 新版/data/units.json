@@ -4,7 +4,7 @@
     "ap": 6,
     "speed": 3,
     "damage": 5,
-    "role": "缚灵",
+    "role": "亲信",
     "normal": "SWEEP",
     "normal_name": "横扫",
     "normal_cost": 8,
@@ -25,13 +25,7 @@
     "special": "",
     "special_name": "",
     "special_cost": 0,
-    "name": "亡骸禁卫",
-    "surround_upgrades": {
-      "CLEAVE": {
-        "multiplier": 3,
-        "description": "基础伤害×3"
-      }
-    }
+    "name": "亡骸禁卫"
   },
   "hook": {
     "hp": 20,
@@ -46,7 +40,7 @@
     "special": "DISARM",
     "special_name": "缴械",
     "special_cost": 5,
-    "name": "钩镰兵"
+    "name": "持镰的肉体"
   },
   "shield": {
     "hp": 30,
@@ -60,7 +54,7 @@
     "special": "BASH",
     "special_name": "盾击",
     "special_cost": 5,
-    "name": "盾兵"
+    "name": "持盾的肉体"
   },
   "raider": {
     "hp": 12,
@@ -74,13 +68,7 @@
     "special": "",
     "special_name": "",
     "special_cost": 0,
-    "name": "劫掠者",
-    "surround_upgrades": {
-      "CHOP": {
-        "strikes": 3,
-        "description": "攻击3次"
-      }
-    }
+    "name": "凶悍的肉体"
   },
   "ambusher": {
     "hp": 8,
@@ -94,21 +82,15 @@
     "special": "",
     "special_name": "",
     "special_cost": 0,
-    "name": "伏击者",
-    "ranged_range": 5,
-    "surround_upgrades": {
-      "SHOOT": {
-        "multiplier": 2,
-        "description": "基础伤害×2"
-      }
-    }
+    "name": "隐匿的肉体",
+    "ranged_range": 5
   },
   "hollow_hook": {
     "hp": 4,
     "ap": 10,
     "speed": 5,
     "damage": 1,
-    "role": "残魂（自动行动）",
+    "role": "仆从（自动行动）",
     "normal": "BRACE",
     "normal_name": "架镰",
     "normal_cost": 10,
@@ -116,7 +98,7 @@
     "special": "DISARM",
     "special_name": "缴械",
     "special_cost": 5,
-    "name": "钩镰兵"
+    "name": "复生钩镰兵"
   },
   "pale_lady": {
     "name": "苍白夫人",
@@ -142,7 +124,7 @@
     "special": "",
     "special_name": "",
     "special_cost": 0,
-    "role": "缚灵"
+    "role": "亲信"
   },
   "pale_knight": {
     "name": "苍白骑士",
@@ -156,16 +138,10 @@
     "special": "",
     "special_name": "",
     "special_cost": 0,
-    "role": "缚灵",
-    "surround_upgrades": {
-      "SLASH": {
-        "multiplier": 2,
-        "description": "基础伤害×2"
-      }
-    }
+    "role": "亲信"
   },
   "scavenger": {
-    "name": "拾荒者",
+    "name": "衣衫褴褛的肉体",
     "hp": 8,
     "ap": 6,
     "speed": 4,
@@ -176,16 +152,10 @@
     "special": "",
     "special_name": "",
     "special_cost": 0,
-    "role": "强盗",
-    "surround_upgrades": {
-      "CARVE": {
-        "flat": 1,
-        "description": "伤害＋1"
-      }
-    }
+    "role": "强盗"
   },
   "vagrant": {
-    "name": "流民",
+    "name": "骨瘦如柴的肉体",
     "hp": 5,
     "ap": 6,
     "speed": 3,
@@ -197,16 +167,10 @@
     "special_name": "",
     "special_cost": 0,
     "role": "强盗",
-    "ranged_range": 3,
-    "surround_upgrades": {
-      "STONE": {
-        "flat": 1,
-        "description": "伤害＋1"
-      }
-    }
+    "ranged_range": 3
   },
   "hollow_scavenger": {
-    "name": "拾荒者",
+    "name": "复生拾荒者",
     "hp": 8,
     "ap": 6,
     "speed": 4,
@@ -217,16 +181,10 @@
     "special": "",
     "special_name": "",
     "special_cost": 0,
-    "role": "仆役（自动行动）",
-    "surround_upgrades": {
-      "CARVE": {
-        "flat": 1,
-        "description": "伤害＋1"
-      }
-    }
+    "role": "仆从（自动行动）"
   },
   "bound_scavenger": {
-    "name": "拾荒者",
+    "name": "复生拾荒者",
     "hp": 8,
     "ap": 6,
     "speed": 4,
@@ -237,16 +195,10 @@
     "special": "",
     "special_name": "",
     "special_cost": 0,
-    "role": "缚灵",
-    "surround_upgrades": {
-      "CARVE": {
-        "flat": 1,
-        "description": "伤害＋1"
-      }
-    }
+    "role": "亲信"
   },
   "hollow_vagrant": {
-    "name": "流民",
+    "name": "复生流民",
     "hp": 5,
     "ap": 6,
     "speed": 3,
@@ -257,17 +209,11 @@
     "special": "",
     "special_name": "",
     "special_cost": 0,
-    "role": "仆役（自动行动）",
-    "ranged_range": 3,
-    "surround_upgrades": {
-      "STONE": {
-        "flat": 1,
-        "description": "伤害＋1"
-      }
-    }
+    "role": "仆从（自动行动）",
+    "ranged_range": 3
   },
   "bound_vagrant": {
-    "name": "流民",
+    "name": "复生流民",
     "hp": 5,
     "ap": 6,
     "speed": 3,
@@ -278,99 +224,69 @@
     "special": "",
     "special_name": "",
     "special_cost": 0,
-    "role": "缚灵",
-    "ranged_range": 3,
-    "surround_upgrades": {
-      "STONE": {
-        "flat": 1,
-        "description": "伤害＋1"
-      }
-    }
+    "role": "亲信",
+    "ranged_range": 3
   },
   "hollow_raider": {
     "hp": 12,
     "ap": 6,
     "speed": 7,
     "damage": 2,
-    "role": "仆役（自动行动）",
+    "role": "仆从（自动行动）",
     "normal": "CHOP",
     "normal_name": "双劈",
     "normal_cost": 4,
     "special": "",
     "special_name": "",
     "special_cost": 0,
-    "name": "劫掠者",
-    "surround_upgrades": {
-      "CHOP": {
-        "strikes": 3,
-        "description": "攻击3次"
-      }
-    }
+    "name": "复生劫掠者"
   },
   "hollow_ambusher": {
     "hp": 8,
     "ap": 6,
     "speed": 8,
     "damage": 3,
-    "role": "仆役（自动行动）",
+    "role": "仆从（自动行动）",
     "normal": "SHOOT",
     "normal_name": "射击",
     "normal_cost": 4,
     "special": "",
     "special_name": "",
     "special_cost": 0,
-    "name": "伏击者",
-    "ranged_range": 5,
-    "surround_upgrades": {
-      "SHOOT": {
-        "multiplier": 2,
-        "description": "基础伤害×2"
-      }
-    }
+    "name": "复生伏击者",
+    "ranged_range": 5
   },
   "bound_ambusher": {
     "hp": 8,
     "ap": 6,
     "speed": 8,
     "damage": 3,
-    "role": "缚灵",
+    "role": "亲信",
     "normal": "SHOOT",
     "normal_name": "射击",
     "normal_cost": 4,
     "special": "",
     "special_name": "",
     "special_cost": 0,
-    "name": "伏击者",
-    "ranged_range": 5,
-    "surround_upgrades": {
-      "SHOOT": {
-        "multiplier": 2,
-        "description": "基础伤害×2"
-      }
-    }
+    "name": "复生伏击者",
+    "ranged_range": 5
   },
   "bound_raider": {
     "hp": 12,
     "ap": 6,
     "speed": 7,
     "damage": 2,
-    "role": "缚灵",
+    "role": "亲信",
     "normal": "CHOP",
     "normal_name": "双劈",
     "normal_cost": 4,
     "special": "",
     "special_name": "",
     "special_cost": 0,
-    "name": "劫掠者",
-    "surround_upgrades": {
-      "CHOP": {
-        "strikes": 3,
-        "description": "攻击3次"
-      }
-    }
+    "name": "复生劫掠者"
   },
   "headhunter": {
-    "name": "猎命者",
+    "name": "敏锐的肉体",
     "hp": 10,
     "ap": 6,
     "speed": 9,
@@ -382,36 +298,24 @@
     "special": "",
     "special_name": "",
     "special_cost": 0,
-    "ranged_range": 5,
-    "surround_upgrades": {
-      "HAMSTRING": {
-        "wounds": 5,
-        "description": "施加5层创伤"
-      }
-    }
+    "ranged_range": 5
   },
   "brute": {
-    "name": "蛮汉",
+    "name": "魁梧的肉体",
     "hp": 15,
     "ap": 6,
     "speed": 3,
-    "damage": 5,
+    "damage": 4,
     "role": "强盗",
     "normal": "CRUSH_ADVANCE",
     "normal_name": "重击",
     "normal_cost": 6,
     "special": "",
     "special_name": "",
-    "special_cost": 0,
-    "surround_upgrades": {
-      "CRUSH_ADVANCE": {
-        "knockback": true,
-        "description": "附加击退"
-      }
-    }
+    "special_cost": 0
   },
   "butcher": {
-    "name": "屠夫",
+    "name": "血腥的肉体",
     "hp": 10,
     "ap": 6,
     "speed": 4,
@@ -422,13 +326,7 @@
     "normal_cost": 5,
     "special": "",
     "special_name": "",
-    "special_cost": 0,
-    "surround_upgrades": {
-      "LACERATE": {
-        "wounds": 3,
-        "description": "施加3层创伤"
-      }
-    }
+    "special_cost": 0
   },
   "dog": {
     "name": "恶犬",
@@ -442,20 +340,14 @@
     "normal_cost": 3,
     "special": "",
     "special_name": "",
-    "special_cost": 0,
-    "surround_upgrades": {
-      "BITE": {
-        "flat": 1,
-        "description": "伤害＋1"
-      }
-    }
+    "special_cost": 0
   },
   "executioner": {
-    "name": "刽子手",
+    "name": "冷酷的肉体",
     "hp": 15,
     "ap": 6,
     "speed": 3,
-    "damage": 2,
+    "damage": 3,
     "role": "强盗",
     "normal": "SLAUGHTER",
     "normal_name": "屠戮",
@@ -463,12 +355,6 @@
     "special": "",
     "special_name": "",
     "special_cost": 0,
-    "surround_upgrades": {
-      "EXECUTION": {
-        "wound_damage": 2,
-        "description": "附加目标创伤层数×2的伤害"
-      }
-    },
     "extra_actions": {
       "EXECUTION": {
         "name": "行刑",
@@ -477,144 +363,102 @@
     }
   },
   "hollow_brute": {
-    "name": "蛮汉",
+    "name": "复生蛮汉",
     "hp": 15,
     "ap": 6,
     "speed": 3,
-    "damage": 5,
-    "role": "仆役（自动行动）",
+    "damage": 4,
+    "role": "仆从（自动行动）",
     "normal": "CRUSH_ADVANCE",
     "normal_name": "重击",
     "normal_cost": 6,
     "special": "",
     "special_name": "",
-    "special_cost": 0,
-    "surround_upgrades": {
-      "CRUSH_ADVANCE": {
-        "knockback": true,
-        "description": "附加击退"
-      }
-    }
+    "special_cost": 0
   },
   "bound_brute": {
-    "name": "蛮汉",
+    "name": "复生蛮汉",
     "hp": 15,
     "ap": 6,
     "speed": 3,
-    "damage": 5,
-    "role": "缚灵",
+    "damage": 4,
+    "role": "亲信",
     "normal": "CRUSH_ADVANCE",
     "normal_name": "重击",
     "normal_cost": 6,
     "special": "",
     "special_name": "",
-    "special_cost": 0,
-    "surround_upgrades": {
-      "CRUSH_ADVANCE": {
-        "knockback": true,
-        "description": "附加击退"
-      }
-    }
+    "special_cost": 0
   },
   "hollow_butcher": {
-    "name": "屠夫",
+    "name": "复生屠夫",
     "hp": 10,
     "ap": 6,
     "speed": 4,
     "damage": 3,
-    "role": "仆役（自动行动）",
+    "role": "仆从（自动行动）",
     "normal": "LACERATE",
     "normal_name": "割裂",
     "normal_cost": 5,
     "special": "",
     "special_name": "",
-    "special_cost": 0,
-    "surround_upgrades": {
-      "LACERATE": {
-        "wounds": 3,
-        "description": "施加3层创伤"
-      }
-    }
+    "special_cost": 0
   },
   "bound_butcher": {
-    "name": "屠夫",
+    "name": "复生屠夫",
     "hp": 10,
     "ap": 6,
     "speed": 4,
     "damage": 3,
-    "role": "缚灵",
+    "role": "亲信",
     "normal": "LACERATE",
     "normal_name": "割裂",
     "normal_cost": 5,
     "special": "",
     "special_name": "",
-    "special_cost": 0,
-    "surround_upgrades": {
-      "LACERATE": {
-        "wounds": 3,
-        "description": "施加3层创伤"
-      }
-    }
+    "special_cost": 0
   },
   "hollow_dog": {
-    "name": "恶犬",
+    "name": "复生恶犬",
     "hp": 5,
     "ap": 9,
     "speed": 10,
     "damage": 1,
-    "role": "仆役（自动行动）",
+    "role": "仆从（自动行动）",
     "normal": "BITE",
     "normal_name": "撕咬",
     "normal_cost": 3,
     "special": "",
     "special_name": "",
-    "special_cost": 0,
-    "surround_upgrades": {
-      "BITE": {
-        "flat": 1,
-        "description": "伤害＋1"
-      }
-    }
+    "special_cost": 0
   },
   "bound_dog": {
-    "name": "恶犬",
+    "name": "复生恶犬",
     "hp": 5,
     "ap": 9,
     "speed": 10,
     "damage": 1,
-    "role": "缚灵",
+    "role": "亲信",
     "normal": "BITE",
     "normal_name": "撕咬",
     "normal_cost": 3,
     "special": "",
     "special_name": "",
-    "special_cost": 0,
-    "surround_upgrades": {
-      "BITE": {
-        "flat": 1,
-        "description": "伤害＋1"
-      }
-    }
+    "special_cost": 0
   },
   "hollow_executioner": {
-    "name": "刽子手",
+    "name": "复生刽子手",
     "hp": 15,
     "ap": 6,
     "speed": 3,
-    "damage": 2,
-    "role": "仆役（自动行动）",
+    "damage": 3,
+    "role": "仆从（自动行动）",
     "normal": "SLAUGHTER",
     "normal_name": "屠戮",
     "normal_cost": 6,
     "special": "",
     "special_name": "",
     "special_cost": 0,
-    "surround_upgrades": {
-      "EXECUTION": {
-        "wound_damage": 2,
-        "description": "附加目标创伤层数×2的伤害"
-      }
-    },
     "extra_actions": {
       "EXECUTION": {
         "name": "行刑",
@@ -623,24 +467,18 @@
     }
   },
   "bound_executioner": {
-    "name": "刽子手",
+    "name": "复生刽子手",
     "hp": 15,
     "ap": 6,
     "speed": 3,
-    "damage": 2,
-    "role": "缚灵",
+    "damage": 3,
+    "role": "亲信",
     "normal": "SLAUGHTER",
     "normal_name": "屠戮",
     "normal_cost": 6,
     "special": "",
     "special_name": "",
     "special_cost": 0,
-    "surround_upgrades": {
-      "EXECUTION": {
-        "wound_damage": 2,
-        "description": "附加目标创伤层数×2的伤害"
-      }
-    },
     "extra_actions": {
       "EXECUTION": {
         "name": "行刑",
@@ -649,93 +487,70 @@
     }
   },
   "hollow_headhunter": {
-    "name": "猎命者",
+    "name": "复生猎命者",
     "hp": 10,
     "ap": 6,
     "speed": 9,
     "damage": 3,
-    "role": "仆役（自动行动）",
+    "role": "仆从（自动行动）",
     "normal": "HAMSTRING",
     "normal_name": "断筋",
     "normal_cost": 4,
     "special": "",
     "special_name": "",
     "special_cost": 0,
-    "ranged_range": 5,
-    "surround_upgrades": {
-      "HAMSTRING": {
-        "wounds": 5,
-        "description": "施加5层创伤"
-      }
-    }
+    "ranged_range": 5
   },
   "bound_headhunter": {
-    "name": "猎命者",
+    "name": "复生猎命者",
     "hp": 10,
     "ap": 6,
     "speed": 9,
     "damage": 3,
-    "role": "缚灵",
+    "role": "亲信",
     "normal": "HAMSTRING",
     "normal_name": "断筋",
     "normal_cost": 4,
     "special": "",
     "special_name": "",
     "special_cost": 0,
-    "ranged_range": 5,
-    "surround_upgrades": {
-      "HAMSTRING": {
-        "wounds": 5,
-        "description": "施加5层创伤"
-      }
-    }
+    "ranged_range": 5
   },
   "bound_zombie": {
     "name": "僵尸",
-    "hp": 10,
-    "ap": 6,
-    "speed": 3,
-    "damage": 4,
-    "normal": "SCRATCH",
-    "normal_name": "抓挠",
-    "normal_cost": 4,
-    "special": "",
-    "special_name": "",
-    "special_cost": 0,
-    "role": "缚灵",
-    "surround_upgrades": {
-      "SCRATCH": {
-        "flat": 1,
-        "description": "伤害＋1"
-      }
-    }
-  },
-  "hollow_zombie": {
-    "name": "僵尸",
-    "hp": 10,
-    "ap": 6,
+    "hp": 15,
+    "ap": 4,
     "speed": 3,
     "damage": 3,
     "normal": "SCRATCH",
     "normal_name": "抓挠",
-    "normal_cost": 4,
+    "normal_cost": 3,
     "special": "",
     "special_name": "",
     "special_cost": 0,
-    "role": "仆役（自动行动）",
-    "surround_upgrades": {
-      "SCRATCH": {
-        "flat": 1,
-        "description": "伤害＋1"
-      }
-    }
+    "role": "亲信"
+  },
+  "hollow_zombie": {
+    "name": "僵尸",
+    "hp": 15,
+    "ap": 4,
+    "speed": 3,
+    "damage": 3,
+    "normal": "SCRATCH",
+    "normal_name": "抓挠",
+    "normal_cost": 3,
+    "special": "",
+    "special_name": "",
+    "special_cost": 0,
+    "role": "仆从（自动行动）",
+    "trait_description": "抓挠：十字一格单体，基础伤害×1。"
   },
   "hollow_ghoul": {
     "hp": 10,
     "ap": 6,
     "speed": 5,
     "damage": 3,
-    "role": "仆役（自动行动）",
+    "role": "仆从（自动行动）",
     "normal": "REND",
     "normal_name": "撕扯",
     "normal_cost": 4,
@@ -749,12 +564,140 @@
     "special_name": "",
     "special_cost": 0,
     "name": "食尸鬼",
-    "trait_description": "饥渴：十字相邻格有尸体时，优先吞噬尸体。",
-    "surround_upgrades": {
-      "REND": {
-        "flat": 1,
-        "description": "伤害＋1"
-      }
-    }
+    "trait_description": "饥渴：十字相邻格有尸体时，优先吞噬尸体。"
+  },
+  "hollow_bloodkin": {
+    "hp": 10,
+    "damage": 3,
+    "ap": 4,
+    "speed": 3,
+    "role": "仆从（自动行动）",
+    "name": "血裔",
+    "normal": "SCRATCH",
+    "normal_name": "割脉",
+    "normal_cost": 4,
+    "special": "",
+    "special_name": "",
+    "special_cost": 0,
+    "wound_scale": true,
+    "trait_description": "割脉：十字一格单体，基础伤害×1，并施加等量创伤。"
+  },
+  "hollow_wraith": {
+    "hp": 6,
+    "damage": 1,
+    "ap": 4,
+    "speed": 6,
+    "role": "仆从（自动行动）",
+    "name": "游魂",
+    "normal": "SCREAM",
+    "normal_name": "尖啸",
+    "normal_cost": 4,
+    "special": "",
+    "special_name": "",
+    "special_cost": 0,
+    "area_radius": 1,
+    "trait_description": "尖啸：八邻格所有单位（含友军），基础伤害×1，额外造成1＋基础伤害的士气伤害；不包含自身。"
+  },
+  "hollow_skeleton": {
+    "hp": 10,
+    "damage": 3,
+    "ap": 6,
+    "speed": 4,
+    "role": "仆从（自动行动）",
+    "name": "骷髅",
+    "normal": "SCRATCH",
+    "normal_name": "盾击",
+    "normal_cost": 4,
+    "special": "",
+    "special_name": "",
+    "special_cost": 0,
+    "push_on_hit": true,
+    "trait_description": "盾击：十字一格单体，基础伤害×1并击退；撞到障碍或单位时目标眩晕。"
+  },
+  "hollow_skull": {
+    "hp": 5,
+    "damage": 5,
+    "ap": 6,
+    "speed": 3,
+    "role": "仆从（自动行动）",
+    "name": "头骨",
+    "normal": "DETONATE",
+    "normal_name": "自爆",
+    "normal_cost": 1,
+    "special": "",
+    "special_name": "",
+    "special_cost": 0,
+    "area_radius": 1,
+    "trait_description": "自爆：八邻格非亡灵单位受到基础伤害×1及等量创伤，可破坏尸体。自身死亡，不留下任何尸体。至少能炸到一名存活敌人才主动自爆。"
+  },
+  "hollow_abomination": {
+    "hp": 10,
+    "damage": 3,
+    "ap": 6,
+    "speed": 3,
+    "role": "仆从（自动行动）",
+    "name": "畸变体",
+    "normal": "SCRATCH",
+    "normal_name": "撞击",
+    "normal_cost": 4,
+    "special": "",
+    "special_name": "",
+    "special_cost": 0,
+    "extra_corpse": 1,
+    "trait_description": "撞击：十字一格单体，基础伤害×1。死亡后在八邻空格额外生成一具10血尸体，无空格则不生成。"
+  },
+  "hollow_maggot": {
+    "hp": 5,
+    "damage": 1,
+    "ap": 4,
+    "speed": 2,
+    "role": "仆从（自动行动）",
+    "name": "巨大的蛆",
+    "normal": "SCRATCH",
+    "normal_name": "啃咬",
+    "normal_cost": 3,
+    "special": "",
+    "special_name": "",
+    "special_cost": 0,
+    "wound_scale": true,
+    "heal_scale": true,
+    "evolve_hits": 5,
+    "evolve_to": "hollow_rotfly",
+    "trait_description": "啃咬：十字一格单体，基础伤害×1、等量创伤，并恢复等量生命。对存活敌人造成5次攻击伤害后战后进化为腐蝇，计数跨战斗保留。"
+  },
+  "hollow_rotfly": {
+    "hp": 15,
+    "damage": 2,
+    "ap": 6,
+    "speed": 6,
+    "role": "仆从（自动行动）",
+    "name": "腐蝇",
+    "normal": "SHOOT",
+    "normal_name": "腐液",
+    "normal_cost": 4,
+    "special": "",
+    "special_name": "",
+    "special_cost": 0,
+    "ranged_range": 3,
+    "wound_scale": true,
+    "evolve_hits": 10,
+    "evolve_to": "hollow_flydemon",
+    "trait_description": "腐液：八方向直线3格，基础伤害×1及等量创伤；障碍阻挡，首个单位拦截。造成10次攻击伤害后战后进化为蝇魔。"
+  },
+  "hollow_flydemon": {
+    "hp": 20,
+    "damage": 3,
+    "ap": 6,
+    "speed": 7,
+    "role": "仆从（自动行动）",
+    "name": "蝇魔",
+    "normal": "PLAGUE",
+    "normal_name": "蝇灾",
+    "normal_cost": 6,
+    "special": "",
+    "special_name": "",
+    "special_cost": 0,
+    "area_radius": 2,
+    "trait_description": "蝇灾：周围2格（5×5）所有敌人，基础伤害×1及等量创伤；自身只恢复一次基础伤害生命。"
   }
 }

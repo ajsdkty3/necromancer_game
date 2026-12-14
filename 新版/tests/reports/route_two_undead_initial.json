@@ -1,0 +1,137 @@
+[
+  {
+    "actions": 76,
+    "ms": 1005,
+    "node": 2,
+    "rounds": 8,
+    "sample": 0,
+    "survivors": 1,
+    "winner": "undead"
+  },
+  {
+    "actions": 182,
+    "ms": 2439,
+    "node": 4,
+    "rounds": 8,
+    "sample": 0,
+    "survivors": 4,
+    "winner": "undead"
+  },
+  {
+    "actions": 186,
+    "ms": 2642,
+    "node": 6,
+    "rounds": 6,
+    "sample": 0,
+    "survivors": 7,
+    "winner": "undead"
+  },
+  {
+    "actions": 338,
+    "ms": 7274,
+    "node": 8,
+    "rounds": 10,
+    "sample": 0,
+    "survivors": 3,
+    "winner": "undead"
+  },
+  {
+    "actions": 381,
+    "ms": 11752,
+    "node": 10,
+    "rounds": 8,
+    "sample": 0,
+    "survivors": 0,
+    "winner": "human"
+  },
+  {
+    "actions": 76,
+    "ms": 1048,
+    "node": 2,
+    "rounds": 8,
+    "sample": 1,
+    "survivors": 1,
+    "winner": "undead"
+  },
+  {
+    "actions": 177,
+    "ms": 2282,
+    "node": 4,
+    "rounds": 8,
+    "sample": 1,
+    "survivors": 4,
+    "winner": "undead"
+  },
+  {
+    "actions": 232,
+    "ms": 2712,
+    "node": 6,
+    "rounds": 6,
+    "sample": 1,
+    "survivors": 7,
+    "winner": "undead"
+  },
+  {
+    "actions": 337,
+    "ms": 6332,
+    "node": 8,
+    "rounds": 7,
+    "sample": 1,
+    "survivors": 6,
+    "winner": "undead"
+  },
+  {
+    "actions": 422,
+    "ms": 11499,
+    "node": 10,
+    "rounds": 11,
+    "sample": 1,
+    "survivors": 0,
+    "winner": "human"
+  },
+  {
+    "actions": 74,
+    "ms": 794,
+    "node": 2,
+    "rounds": 6,
+    "sample": 2,
+    "survivors": 2,
+    "winner": "undead"
+  },
+  {
+    "actions": 148,
+    "ms": 2260,
+    "node": 4,
+    "rounds": 6,
+    "sample": 2,
+    "survivors": 4,
+    "winner": "undead"
+  },
+  {
+    "actions": 239,
+    "ms": 3180,
+    "node": 6,
+    "rounds": 7,
+    "sample": 2,
+    "survivors": 7,
+    "winner": "undead"
+  },
+  {
+    "actions": 267,
+    "ms": 5825,
+    "node": 8,
+    "rounds": 6,
+    "sample": 2,
+    "survivors": 3,
+    "winner": "undead"
+  },
+  {
+    "actions": 333,
+    "ms": 9279,
+    "node": 10,
+    "rounds": 10,
+    "sample": 2,
+    "survivors": 2,
+    "winner": "undead"
+  }
+]

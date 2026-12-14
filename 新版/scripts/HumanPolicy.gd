@@ -1,5 +1,6 @@
 extends RefCounted
 ## 传统全队规划：读取完整战场，规划当前单位行动，每次只提交当前合法动作。
+const Priority = preload("res://scripts/EncirclementPriority.gd")
 const Clearing = preload("res://scripts/CorpseClearing.gd")
 const Planner = preload("res://scripts/TacticalPlanner.gd")
 const Dogs = preload("res://scripts/DogPolicy.gd")
@@ -19,7 +20,8 @@ static func near(a: Vector2i, b: Vector2i) -> bool:
 static func plan_snapshot(o: Dictionary) -> Dictionary:
 	var e = Planner.restore(o)
 	var id: String = o.human_order[o.human_index]
-	var action := Dogs.choose(e,e.unit(id))
+	var action := Priority.choose(e,e.unit(id))
+	if action.is_empty(): action = Dogs.choose(e,e.unit(id))
 	var result := {"actions":[],"reason":"绕侧后方攻击后排","simulations":0}
 	if action.is_empty():
 		action = Clearing.choose(e,id)

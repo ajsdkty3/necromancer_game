@@ -62,7 +62,7 @@ func run():
 		check(e.unit("target").wounds == row[2],"correct wounds")
 		var hp := int(e.unit("target").hp)
 		e.finish_unit(e.unit("target"))
-		check(e.unit("target").hp == hp-int(row[2]),"wounds independent")
+		check(e.unit("target").hp == hp-(1 if int(row[2]) > 0 else 0),"wounds independent")
 	e = fixture("dog")
 	for i in 3: e.execute({"actor":"actor","kind":"BITE","target":"target"})
 	check(e.unit("actor").ap == 0 and e.unit("target").wounds == 3 and e.unit("target").hp == 47,"dog three bites")

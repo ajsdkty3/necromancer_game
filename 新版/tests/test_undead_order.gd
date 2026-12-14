@@ -21,14 +21,14 @@ func _initialize():
 	e.unit("pale_lady").wounds = 3
 	e.execute({"actor":"pale_lady","kind":"END_UNDEAD"})
 	assert(e.active_undead() == "bound" and e.player_turn())
-	assert(e.unit("pale_lady").hp == 7 and e.unit("pale_lady").wounds == 1)
+	assert(e.unit("pale_lady").hp == 9 and e.unit("pale_lady").wounds == 1)
 	e.execute({"actor":"bound","kind":"END_UNDEAD"})
 	assert(e.active_hollow() == "fast" and not e.player_turn())
 	var snapshot = Planner.restore(e.observation())
 	assert(snapshot.active_hollow() == "fast" and snapshot.undead_order == order)
 	while e.active_hollow() != "":
 		e.execute({"actor":e.active_hollow(),"kind":"END_AUTO"})
-	assert(e.phase == "human" and e.unit("pale_lady").hp == 7)
+	assert(e.phase == "human" and e.unit("pale_lady").hp == 9)
 	while e.phase == "human":
 		e.execute({"actor":e.human_order[e.human_index],"kind":"END_UNIT"})
 	assert(e.undead_order == order and e.active_undead() == "pale_lady")

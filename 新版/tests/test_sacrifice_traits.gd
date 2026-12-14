@@ -84,16 +84,16 @@ func run():
 	e = fixture(["raider","ambusher","headhunter"])
 	e.unit("target").wounds = 1
 	e.hit(e.unit("actor"),e.unit("target"),1,"test")
-	assert(e.unit("target").hp == 11)
+	assert(e.unit("target").hp == 10)
 	e = fixture(["executioner"])
 	e.unit("target").hp = 7 # floor(15/2), not strictly below
 	e.hit(e.unit("actor"),e.unit("target"),1,"test")
-	assert(e.unit("target").hp == 6)
+	assert(e.unit("target").hp == 5)
 	e.hit(e.unit("actor"),e.unit("target"),1,"test")
-	assert(e.unit("target").hp == 4)
+	assert(e.unit("target").hp == 2)
 	e = fixture(["brute"])
 	e.hit(e.unit("actor"),e.unit("target"),1,"test")
-	assert(e.unit("target").position == [5,3] and e.unit("target").hp == 13)
+	assert(e.unit("target").position == [5,3] and e.unit("target").hp == 12)
 	e = fixture(["brute"])
 	e.obstacles.append([5,3])
 	e.hit(e.unit("actor"),e.unit("target"),1,"test")
@@ -102,10 +102,10 @@ func run():
 		e = fixture([],"bound_executioner")
 		e.unit("target").hp = health
 		e.execute({"actor":"actor","kind":"EXECUTION","target":"target"})
-		assert(e.unit("target").hp == (0 if health == 6 else 3))
+		assert(e.unit("target").hp == 0)
 	e = fixture(["dog"],"bound_raider")
 	e.execute({"actor":"actor","kind":"CHOP","target":"target"})
-	assert(e.unit("target").wounds == 3) # Three individually attributed hits.
+	assert(e.unit("target").wounds == 2) # Two individually attributed hits.
 	e = fixture(["dog"],"bound_executioner")
 	e.execute({"actor":"actor","kind":"SLAUGHTER","cell":[4,3]})
 	assert(e.unit("target").wounds == 2 and e.unit("a").wounds == 2)

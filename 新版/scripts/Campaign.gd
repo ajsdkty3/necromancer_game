@@ -22,6 +22,7 @@ var pending_relic := ""
 var shop_bought: Array = []
 var reward_serial := 0
 var last_reward: Dictionary = {}
+var last_evolutions: Array = []
 var checkpoint: Array = []
 var elite_sacrifice_progress := 0
 var elite_summon_serial := 0
@@ -31,6 +32,7 @@ var encounter_pools: Array
 var encounters: Dictionary = {}
 var battle_seeds: Dictionary = {}
 var route_rng := RandomNumberGenerator.new()
+const TIER_ONE = ["zombie","ghoul","bloodkin","wraith","skeleton","skull","abomination","maggot"]
 
 func _init(selected_route := 1):
 	route_id = selected_route
@@ -46,6 +48,16 @@ func _init(selected_route := 1):
 func start_new(seed_value: int = -1):
 	if seed_value < 0: route_rng.randomize()
 	else: route_rng.seed = seed_value
+	if route_id == 2:
+		for key in nodes:
+			if nodes[key].get("random_tier_one",false):
+				nodes[key].offers = []
+				while nodes[key].offers.size() < 3:
+					var bundle := {}
+					for i in 2:
+						var kind: String = TIER_ONE[route_rng.randi_range(0,TIER_ONE.size()-1)]
+						bundle[kind] = int(bundle.get(kind,0))+1
+					if bundle not in nodes[key].offers: nodes[key].offers.append(bundle)
 	formation.clear()
 	encounters.clear()
 	battle_seeds.clear()
@@ -57,6 +69,7 @@ func start_new(seed_value: int = -1):
 	shop_bought.clear()
 	reward_serial = 0
 	last_reward.clear()
+	last_evolutions.clear()
 	elite_sacrifice_progress = 0
 	elite_summon_serial = 0
 	var lady_hp := int(definitions.pale_lady.hp)
@@ -195,7 +208,7 @@ func launch():
 	for member in roster:
 		if not positions_by_id.has(member.id): continue
 		var is_automatic := formation_row(member) != 1
-		entries.append({"id":member.id,"name":definitions[member.type].name,"type":member.type,"team":"undead","position":positions_by_id[member.id],"autonomous":is_automatic,"damage_bonus":int(member.get("damage_bonus",0)),"sacrifice_traits":member.get("sacrifice_traits",[]).duplicate()})
+		entries.append({"id":member.id,"name":definitions[member.type].name,"type":member.type,"team":"undead","position":positions_by_id[member.id],"autonomous":is_automatic,"growth_hits":int(member.get("growth_hits",0)),"damage_bonus":int(member.get("damage_bonus",0)),"sacrifice_traits":member.get("sacrifice_traits",[]).duplicate()})
 	var enemy_count := 0
 	for value in encounter.enemies.values(): enemy_count += int(value)
 	var positions := deployment_cells(13,rows,1,enemy_count)
@@ -221,14 +234,31 @@ func resolve(result) -> bool:
 	for u in result.units:
 		if not u.corpse and u.team == "undead" and not u.get("temporary",false):
 			var permanent_hp := int(u.max_hp)-int(u.get("blessing",0))-int(u.get("devour_growth",0))
-			var updated := {"id":u.id,"type":u.type,"hp":permanent_hp,"max_hp":permanent_hp,"damage_bonus":int(u.get("damage_bonus",0)),"sacrifice_traits":u.get("sacrifice_traits",[]).duplicate()}
+			var updated := {"id":u.id,"type":u.type,"hp":permanent_hp,"max_hp":permanent_hp,"growth_hits":int(u.get("growth_hits",0)),"damage_bonus":int(u.get("damage_bonus",0)),"sacrifice_traits":u.get("sacrifice_traits",[]).duplicate()}
 			var member := trait_member(str(u.id))
 			if member.is_empty(): roster.append(updated)
 			else: member.merge(updated,true)
 	if result.winner != "undead":
 		state = "defeated"
 		return true
+	last_evolutions.clear()
+	for member in roster:
+		var d: Dictionary = definitions[member.type]
+		if d.has("evolve_to") and int(member.get("growth_hits",0)) >= int(d.evolve_hits):
+			last_evolutions.append("%s → %s" % [d.name,definitions[d.evolve_to].name])
+			member.type = d.evolve_to
+			member.growth_hits = 0
+			member.max_hp = int(definitions[member.type].hp)+Traits.hp_bonus(member.get("sacrifice_traits",[]))
+			member.hp = member.max_hp
 	last_reward = current_encounter().get("reward",{}).duplicate(true)
+	if int(node().get("random_recruits",0)) > 0:
+		last_reward = {}
+		var candidates: Array = result.setup.units.filter(func(u): return u.team == "human" and definitions.has("hollow_"+str(u.type)))
+		for i in mini(int(node().random_recruits),candidates.size()):
+			var index := route_rng.randi_range(0,candidates.size()-1)
+			var kind: String = candidates[index].type
+			candidates.remove_at(index)
+			last_reward[kind] = int(last_reward.get(kind,0))+1
 	if node().get("no_rewards",false): last_reward.clear()
 	elif "soul_talisman" in relics: last_reward.zombie = int(last_reward.get("zombie",0))+1
 	grant_followers(last_reward)
@@ -265,8 +295,11 @@ func trait_member(id: String) -> Dictionary:
 func can_attribute() -> bool:
 	return state in ["camp","choice","relic","shop"] and pending_relic == ""
 
+func resurrection_upgrade_cost() -> int:
+	return 1 if resurrection_limit == 0 else 3
+
 func can_upgrade_resurrection(ids: Array) -> bool:
-	if not can_attribute() or not valid_payment(ids): return false
+	if not can_attribute() or not valid_payment(ids,resurrection_upgrade_cost()): return false
 	return ids.all(func(id): return formation_row(trait_member(id)) == 0)
 
 func upgrade_resurrection(ids: Array) -> bool:
@@ -342,8 +375,8 @@ func choose_followers(index: int) -> bool:
 	state = "camp"
 	return true
 
-func valid_payment(ids: Array) -> bool:
-	if ids.size() != 3: return false
+func valid_payment(ids: Array, count: int = 3) -> bool:
+	if ids.size() != count: return false
 	var seen := {}
 	for id in ids:
 		var member := trait_member(str(id))

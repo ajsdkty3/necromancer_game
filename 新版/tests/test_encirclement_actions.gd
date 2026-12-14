@@ -38,7 +38,7 @@ func test_cleave_and_commands():
 		e.undead_order = ["guard","a","b"]
 		e.unit("target").hp = 30
 		attack(e,"guard","CLEAVE","target")
-		assert(e.unit("target").hp == (15 if encircled else 20))
+		assert(e.unit("target").hp == (19 if encircled else 20))
 		assert(e.unit("guard").ap == 1)
 	var scene = load("res://Battle.tscn").instantiate()
 	root.add_child(scene)
@@ -59,10 +59,10 @@ func test_cleave_and_commands():
 
 func test_bandit_attacks():
 	for spec in [
-		["scavenger","CARVE",4,1],["vagrant","STONE",4,0],
-		["raider","CHOP",9,0],["ambusher","SHOOT",8,0],
-		["butcher","LACERATE",4,3],["dog","BITE",3,1],
-		["executioner","EXECUTION",10,2],["headhunter","HAMSTRING",4,5],
+		["scavenger","CARVE",3,1],["vagrant","STONE",3,0],
+		["raider","CHOP",6,0],["ambusher","SHOOT",4,0],
+		["butcher","LACERATE",4,1],["dog","BITE",2,1],
+		["executioner","EXECUTION",7,2],["headhunter","HAMSTRING",4,2],
 	]:
 		var ranged: bool = spec[0] in ["ambusher","vagrant","headhunter"]
 		var e := fixture([
@@ -81,7 +81,7 @@ func test_bandit_attacks():
 		assert(e.special_targets("actor").is_empty())
 		if spec[0] == "headhunter":
 			e.finish_unit(e.unit("target"))
-			assert(e.unit("target").hp == 11 and e.unit("target").wounds == 2)
+			assert(e.unit("target").hp == 15 and e.unit("target").wounds == 1)
 	var e := fixture([
 		entry("zombie","bound_zombie","undead",[3,4]),
 		entry("a","bound_zombie","undead",[4,5]),
@@ -89,7 +89,7 @@ func test_bandit_attacks():
 		entry("victim","brute","human",[4,4],"bandit"),
 	])
 	attack(e,"zombie","SCRATCH","victim")
-	assert(e.unit("victim").hp == 10 and e.unit("zombie").ap == 2)
+	assert(e.unit("victim").hp == 11 and e.unit("zombie").ap == 1)
 
 func test_ghoul():
 	var e := fixture([
@@ -121,9 +121,9 @@ func test_friendly_fire_planning():
 	e = fixture(entries,"human",[[0,1],[1,0],[1,2],[2,0],[2,2]])
 	e.human_order = ["archer"]
 	plan = Planner.new().plan(e.observation())
-	assert(plan.actions.all(func(a): return a.kind != "SHOOT"))
+	assert(plan.actions.any(func(a): return a.kind == "SHOOT"))
 	for action in plan.actions: e.execute(action)
-	assert(e.unit("friend").hp == e.unit("friend").max_hp)
+	assert(e.unit("friend").hp < e.unit("friend").max_hp)
 	e = fixture([
 		entry("executioner","executioner","human",[2,2],"bandit"),
 		entry("east","raider","human",[3,2],"bandit"),
@@ -132,6 +132,6 @@ func test_friendly_fire_planning():
 	],"human")
 	e.human_order = ["executioner"]
 	plan = Planner.new().plan(e.observation())
-	assert(plan.actions.all(func(a): return a.kind != "SLAUGHTER"))
+	assert(plan.actions.any(func(a): return a.kind == "SLAUGHTER"))
 	for action in plan.actions: e.execute(action)
-	assert(e.unit("east").hp == e.unit("east").max_hp and e.unit("south").hp == e.unit("south").max_hp)
+	assert(e.unit("east").hp < e.unit("east").max_hp or e.unit("south").hp < e.unit("south").max_hp)

@@ -15,13 +15,13 @@ func run():
 	var lady: Dictionary = e.unit("pale_lady")
 	lady.wounds = 3
 	e.execute({"actor":lady.id,"kind":"END_UNDEAD"})
-	check(e.active_undead() == "bound" and lady.hp == 7 and lady.wounds == 1,"end current settles effects and advances")
+	check(e.active_undead() == "bound" and lady.hp == 9 and lady.wounds == 1,"end current settles effects and advances")
 	e.unit("bound").wounds = 3
 	var order: Array = e.undead_order.duplicate()
 	e.execute({"kind":"END_ALL"})
 	check(e.phase == "human" and e.human_index == 0,"enters enemy phase")
-	check(e.unit("bound").hp == 7 and e.unit("bound").wounds == 1,"remaining unit effects applied once")
-	check(lady.hp == 7 and lady.wounds == 1,"already finished unit not processed again")
+	check(e.unit("bound").hp == 9 and e.unit("bound").wounds == 1,"remaining unit effects applied once")
+	check(lady.hp == 9 and lady.wounds == 1,"already finished unit not processed again")
 	check(not e.validate({"kind":"END_ALL"}),"enemy turn cannot end all")
 	check(e.undead_order == order,"does not reorder current queue")
 	while e.phase == "human": e.execute({"actor":e.human_order[e.human_index],"kind":"END_UNIT"})

@@ -1,4 +1,5 @@
 extends RefCounted
+const Priority = preload("res://scripts/EncirclementPriority.gd")
 const Clearing = preload("res://scripts/CorpseClearing.gd")
 const Rules = preload("res://scripts/Rules.gd")
 const Dogs = preload("res://scripts/DogPolicy.gd")
@@ -12,6 +13,12 @@ static func choose_action(e) -> Dictionary:
 	# Local feeding takes priority over orders and route planning.
 	var devour := adjacent_devour(e,actor)
 	if not devour.is_empty(): return devour
+	var commander_alive: bool = e.units.any(func(u): return u.alive and u.team == actor.team and u.type == "pale_lady")
+	if not commander_alive or (not e.hollow_command.is_empty() and e.hollow_command.get("kind","") != "SCATTER"):
+		var area := area_action(e,actor)
+		if not area.is_empty(): return area
+		var preferred := Priority.choose(e,actor)
+		if not preferred.is_empty(): return preferred
 	if e.units.any(func(u): return u.alive and u.team == actor.team and u.type == "pale_lady"):
 		if Rules.is_hollow(actor):
 			return end if e.hollow_command.is_empty() else follow_command(e,actor,end)
@@ -430,3 +437,13 @@ static func attack_blocker(e, actor: Dictionary, blocker: Dictionary, legal: Arr
 
 static func distance(a: Vector2i, b: Vector2i) -> int:
 	return absi(a.x-b.x)+absi(a.y-b.y)
+
+
+static func area_action(e, actor: Dictionary) -> Dictionary:
+	var d: Dictionary = e.definitions[actor.type]
+	if d.normal not in ["SCREAM","DETONATE","PLAGUE"] or actor.disarmed or e.resource(actor) < int(d.normal_cost): return {}
+	var targets: Array = e.undead_area_targets(actor)
+	var enemies := targets.filter(func(t): return not t.corpse and t.team != actor.team).size()
+	if enemies == 0: return {}
+	if d.normal == "SCREAM" and targets.filter(func(t): return not t.corpse and t.team == actor.team).size() >= enemies: return {}
+	return {"actor":actor.id,"kind":d.normal}

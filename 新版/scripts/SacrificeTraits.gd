@@ -1,6 +1,14 @@
 extends RefCounted
 ## Permanent, individually replaceable passive slots. Stored as source archetype ids.
 const EFFECTS = {
+	"bloodkin":{"hp":1,"text":"最大生命值+1"},
+	"skeleton":{"hp":1,"text":"最大生命值+1"},
+	"maggot":{"hp":1,"text":"最大生命值+1"},
+	"wraith":{"morale":1,"text":"攻击造成伤害时额外造成1点士气伤害"},
+	"skull":{"death_blast":2,"text":"死亡时对八邻格非亡灵单位造成2点伤害"},
+	"abomination":{"extra_corpse":1,"text":"死亡后在八邻空格额外产生1具尸体"},
+	"rotfly":{"regen":1,"text":"所属阵营回合开始恢复1生命"},
+	"flydemon":{"regen":2,"text":"所属阵营回合开始恢复2生命"},
 	"ghoul":{"corpse_heal":1,"text":"对尸体造成攻击伤害时，按实际伤害恢复等量生命，不超过上限"},
 	"zombie":{"hp":1,"text":"最大生命值+1"},
 	"scavenger":{"hp":1,"text":"最大生命值+1"},

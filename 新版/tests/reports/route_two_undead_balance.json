@@ -1,0 +1,425 @@
+{
+  "description": "路线二：5轮选人+战斗，未使用献祭强化；固定指令策略自动模拟，不代表所有真人战术或随机种子的保证。",
+  "campaign_samples": [
+    {
+      "actions": 44,
+      "ms": 461,
+      "node": 2,
+      "rounds": 4,
+      "sample": 0,
+      "survivors": 3,
+      "winner": "undead"
+    },
+    {
+      "actions": 159,
+      "ms": 1792,
+      "node": 4,
+      "rounds": 6,
+      "sample": 0,
+      "survivors": 5,
+      "winner": "undead"
+    },
+    {
+      "actions": 186,
+      "ms": 2313,
+      "node": 6,
+      "rounds": 4,
+      "sample": 0,
+      "survivors": 8,
+      "winner": "undead"
+    },
+    {
+      "actions": 342,
+      "ms": 6153,
+      "node": 8,
+      "rounds": 12,
+      "sample": 0,
+      "survivors": 1,
+      "winner": "undead"
+    },
+    {
+      "actions": 303,
+      "ms": 6540,
+      "node": 10,
+      "rounds": 8,
+      "sample": 0,
+      "survivors": 4,
+      "winner": "undead"
+    },
+    {
+      "actions": 44,
+      "ms": 486,
+      "node": 2,
+      "rounds": 4,
+      "sample": 1,
+      "survivors": 3,
+      "winner": "undead"
+    },
+    {
+      "actions": 177,
+      "ms": 2311,
+      "node": 4,
+      "rounds": 8,
+      "sample": 1,
+      "survivors": 4,
+      "winner": "undead"
+    },
+    {
+      "actions": 233,
+      "ms": 2624,
+      "node": 6,
+      "rounds": 6,
+      "sample": 1,
+      "survivors": 7,
+      "winner": "undead"
+    },
+    {
+      "actions": 302,
+      "ms": 5938,
+      "node": 8,
+      "rounds": 6,
+      "sample": 1,
+      "survivors": 7,
+      "winner": "undead"
+    },
+    {
+      "actions": 300,
+      "ms": 5980,
+      "node": 10,
+      "rounds": 6,
+      "sample": 1,
+      "survivors": 7,
+      "winner": "undead"
+    },
+    {
+      "actions": 52,
+      "ms": 579,
+      "node": 2,
+      "rounds": 4,
+      "sample": 2,
+      "survivors": 2,
+      "winner": "undead"
+    },
+    {
+      "actions": 153,
+      "ms": 1981,
+      "node": 4,
+      "rounds": 6,
+      "sample": 2,
+      "survivors": 4,
+      "winner": "undead"
+    },
+    {
+      "actions": 193,
+      "ms": 3359,
+      "node": 6,
+      "rounds": 6,
+      "sample": 2,
+      "survivors": 5,
+      "winner": "undead"
+    },
+    {
+      "actions": 279,
+      "ms": 6709,
+      "node": 8,
+      "rounds": 5,
+      "sample": 2,
+      "survivors": 0,
+      "winner": "human"
+    }
+  ],
+  "opener_combinations": [
+    {
+      "party": {
+        "zombie": 2
+      },
+      "rounds": 4,
+      "winner": "undead"
+    },
+    {
+      "party": {
+        "ghoul": 1,
+        "zombie": 1
+      },
+      "rounds": 4,
+      "winner": "undead"
+    },
+    {
+      "party": {
+        "bloodkin": 1,
+        "zombie": 1
+      },
+      "rounds": 4,
+      "winner": "undead"
+    },
+    {
+      "party": {
+        "wraith": 1,
+        "zombie": 1
+      },
+      "rounds": 5,
+      "winner": "undead"
+    },
+    {
+      "party": {
+        "skeleton": 1,
+        "zombie": 1
+      },
+      "rounds": 4,
+      "winner": "undead"
+    },
+    {
+      "party": {
+        "skull": 1,
+        "zombie": 1
+      },
+      "rounds": 4,
+      "winner": "undead"
+    },
+    {
+      "party": {
+        "abomination": 1,
+        "zombie": 1
+      },
+      "rounds": 4,
+      "winner": "undead"
+    },
+    {
+      "party": {
+        "maggot": 1,
+        "zombie": 1
+      },
+      "rounds": 5,
+      "winner": "undead"
+    },
+    {
+      "party": {
+        "ghoul": 2
+      },
+      "rounds": 7,
+      "winner": "undead"
+    },
+    {
+      "party": {
+        "bloodkin": 1,
+        "ghoul": 1
+      },
+      "rounds": 5,
+      "winner": "undead"
+    },
+    {
+      "party": {
+        "ghoul": 1,
+        "wraith": 1
+      },
+      "rounds": 5,
+      "winner": "undead"
+    },
+    {
+      "party": {
+        "ghoul": 1,
+        "skeleton": 1
+      },
+      "rounds": 7,
+      "winner": "undead"
+    },
+    {
+      "party": {
+        "ghoul": 1,
+        "skull": 1
+      },
+      "rounds": 4,
+      "winner": "undead"
+    },
+    {
+      "party": {
+        "abomination": 1,
+        "ghoul": 1
+      },
+      "rounds": 8,
+      "winner": "undead"
+    },
+    {
+      "party": {
+        "ghoul": 1,
+        "maggot": 1
+      },
+      "rounds": 5,
+      "winner": "undead"
+    },
+    {
+      "party": {
+        "bloodkin": 2
+      },
+      "rounds": 3,
+      "winner": "undead"
+    },
+    {
+      "party": {
+        "bloodkin": 1,
+        "wraith": 1
+      },
+      "rounds": 5,
+      "winner": "undead"
+    },
+    {
+      "party": {
+        "bloodkin": 1,
+        "skeleton": 1
+      },
+      "rounds": 5,
+      "winner": "undead"
+    },
+    {
+      "party": {
+        "bloodkin": 1,
+        "skull": 1
+      },
+      "rounds": 4,
+      "winner": "undead"
+    },
+    {
+      "party": {
+        "abomination": 1,
+        "bloodkin": 1
+      },
+      "rounds": 4,
+      "winner": "undead"
+    },
+    {
+      "party": {
+        "bloodkin": 1,
+        "maggot": 1
+      },
+      "rounds": 5,
+      "winner": "undead"
+    },
+    {
+      "party": {
+        "wraith": 2
+      },
+      "rounds": 6,
+      "winner": "undead"
+    },
+    {
+      "party": {
+        "skeleton": 1,
+        "wraith": 1
+      },
+      "rounds": 4,
+      "winner": "undead"
+    },
+    {
+      "party": {
+        "skull": 1,
+        "wraith": 1
+      },
+      "rounds": 4,
+      "winner": "human"
+    },
+    {
+      "party": {
+        "abomination": 1,
+        "wraith": 1
+      },
+      "rounds": 4,
+      "winner": "undead"
+    },
+    {
+      "party": {
+        "maggot": 1,
+        "wraith": 1
+      },
+      "rounds": 4,
+      "winner": "undead"
+    },
+    {
+      "party": {
+        "skeleton": 2
+      },
+      "rounds": 4,
+      "winner": "undead"
+    },
+    {
+      "party": {
+        "skeleton": 1,
+        "skull": 1
+      },
+      "rounds": 3,
+      "winner": "undead"
+    },
+    {
+      "party": {
+        "abomination": 1,
+        "skeleton": 1
+      },
+      "rounds": 4,
+      "winner": "undead"
+    },
+    {
+      "party": {
+        "maggot": 1,
+        "skeleton": 1
+      },
+      "rounds": 4,
+      "winner": "undead"
+    },
+    {
+      "party": {
+        "skull": 2
+      },
+      "rounds": 4,
+      "winner": "human"
+    },
+    {
+      "party": {
+        "abomination": 1,
+        "skull": 1
+      },
+      "rounds": 3,
+      "winner": "undead"
+    },
+    {
+      "party": {
+        "maggot": 1,
+        "skull": 1
+      },
+      "rounds": 4,
+      "winner": "undead"
+    },
+    {
+      "party": {
+        "abomination": 2
+      },
+      "rounds": 5,
+      "winner": "undead"
+    },
+    {
+      "party": {
+        "abomination": 1,
+        "maggot": 1
+      },
+      "rounds": 5,
+      "winner": "undead"
+    },
+    {
+      "party": {
+        "maggot": 2
+      },
+      "rounds": 5,
+      "winner": "undead"
+    }
+  ],
+  "files": {
+    "data/route_two.json": "06b6f095f17d45f9f2435acd583e65e0fcf77310f5f0e2385f22ece622ee586d",
+    "data/units.json": "28e85a6efc416d1099b66e64bc37968344f03f6c9af76a2a8522c093c201d7cd",
+    "scripts/Rules.gd": "7f39fc744f9f022ba5b25e85368dbcdf9f36cce2e5990fb5d03c6b19ff12a981",
+    "scripts/Campaign.gd": "a2ac39552b6b4caf8edf17f1cd19a033d70b3be18399cb797de9f0e7fb02031b",
+    "scripts/HollowPolicy.gd": "c475727fd726f3f7863efbda74720b413c944f63f3c05112e4e6075e92fde1a5",
+    "scripts/HumanPolicy.gd": "b81b89d9a79a0c43e86c2f0fd99d3e49ea2b29a2024adbe49a50d9f111dbfad3",
+    "tests/simulate_new_route_two.gd": "4c7a1a15bca40438657f3df535f7cec324a398cca2b6817f9384908f7b7f9df3",
+    "tests/simulate_route_two_openers.gd": "546b4a6808254bba46776ed83ec3de5d8ff1e7104cb0cf68ca44ee5d4f1b9873"
+  },
+  "opener_wins": 34,
+  "campaign_completions": 2
+}

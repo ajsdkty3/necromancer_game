@@ -1,0 +1,104 @@
+extends "res://tests/test_encirclement_actions.gd"
+const Campaign = preload("res://scripts/Campaign.gd")
+const HollowAI = preload("res://scripts/HollowPolicy.gd")
+func make(kind: String):
+	var e := fixture([entry("actor",kind,"undead",[3,4]),entry("target","brute","human",[4,4],"bandit"),entry("reserve","brute","human",[9,7],"bandit")])
+	e.undead_order = ["actor"]
+	return e
+func run():
+	var e = make("hollow_maggot")
+	e.unit("actor").hp = 1
+	e.unit("actor").blessing = 2
+	attack(e,"actor","SCRATCH","target")
+	assert(e.unit("actor").hp == 4 and e.unit("actor").ap == 1)
+	assert(e.unit("target").hp == 12 and e.unit("target").wounds == 3)
+	assert(e.unit("actor").growth_hits == 1)
+	e.finish_unit(e.unit("target"))
+	assert(e.unit("actor").growth_hits == 1)
+	e = make("hollow_bloodkin")
+	attack(e,"actor","SCRATCH","target")
+	assert(e.unit("target").wounds == 3)
+	e = make("hollow_zombie")
+	attack(e,"actor","SCRATCH","target")
+	assert(e.unit("actor").max_hp == 15 and e.unit("actor").ap == 1 and e.unit("target").wounds == 0)
+	e = make("hollow_skeleton")
+	attack(e,"actor","SCRATCH","target")
+	assert(e.unit("target").position == [5,4])
+	e = make("hollow_wraith")
+	e.execute({"actor":"actor","kind":"SCREAM"})
+	assert(e.unit("target").hp == 14 and e.unit("target").morale == 7)
+	e = make("hollow_skull")
+	e.unit("actor").sacrifice_traits = ["skull","abomination"]
+	e.execute({"actor":"actor","kind":"DETONATE"})
+	assert(not e.unit("actor").alive and e.unit("actor_corpse").is_empty())
+	assert(e.unit("target").hp == 8 and e.unit("target").wounds == 5)
+	assert(e.units.filter(func(u): return u.corpse).is_empty())
+	e = make("hollow_abomination")
+	e.die(e.unit("actor"))
+	assert(e.units.filter(func(u): return u.corpse).size() == 2)
+	e = make("hollow_skull")
+	e.unit("target").corpse = true
+	assert(HollowAI.area_action(e,e.unit("actor")).is_empty())
+	e = make("hollow_rotfly")
+	e.unit("target").position = [6,4]
+	attack(e,"actor","SHOOT","target")
+	assert(e.unit("target").hp == 13 and e.unit("target").wounds == 2)
+	e = make("hollow_flydemon")
+	e.unit("actor").hp = 1
+	e.unit("target").position = [5,6]
+	e.execute({"actor":"actor","kind":"PLAGUE"})
+	assert(e.unit("target").hp == 12 and e.unit("target").wounds == 3 and e.unit("actor").hp == 4)
+	var c := Campaign.new(2)
+	c.start_new(22)
+	assert(c.last_stage == 10 and c.node().offers.size() == 3)
+	for key in c.nodes:
+		if c.nodes[key].kind == "choice":
+			for offer in c.nodes[key].offers:
+				var n := 0
+				for value in offer.values(): n += int(value)
+				assert(n == 2)
+	c.grant_followers({"maggot":1})
+	var m: Dictionary = c.roster[-1]
+	m.growth_hits = 4
+	m.sacrifice_traits = ["zombie"]
+	m.max_hp = 6
+	assert(c.choose_followers(0))
+	c.advance()
+	e = c.battle
+	e.unit(m.id).growth_hits = 5
+	assert(m.type == "hollow_maggot")
+	for u in e.units.duplicate():
+		if u.team == "human": e.die(u)
+	assert(c.resolve(e))
+	assert(m.type == "hollow_rotfly" and m.growth_hits == 0 and m.max_hp == 16 and m.sacrifice_traits == ["zombie"])
+	var recruits := 0
+	for n in c.last_reward.values(): recruits += int(n)
+	assert(recruits == 2)
+	assert(c.last_evolutions.size() == 1)
+	assert(c.confirm_rewards())
+	c.advance()
+	assert(c.choose_followers(0))
+	c.advance()
+	assert(c.battle.unit(m.id).growth_hits == 0)
+	c.battle.unit(m.id).growth_hits = 10
+	for u in c.battle.units.duplicate():
+		if u.team == "human": c.battle.die(u)
+	assert(c.resolve(c.battle))
+	assert(m.type == "hollow_flydemon" and m.max_hp == 21 and m.growth_hits == 0)
+	e = make("hollow_maggot")
+	e.unit("actor").sacrifice_traits = ["rotfly"]
+	e.unit("actor").hp = 1
+	e.begin_phase("undead")
+	assert(e.unit("actor").hp == 2)
+	e = make("hollow_skeleton")
+	e.obstacles.append([5,4])
+	attack(e,"actor","SCRATCH","target")
+	assert(e.unit("target").stunned and e.unit("target").position == [4,4])
+	e = make("hollow_skull")
+	e.unit("target").corpse = true
+	e.unit("target").hp = 10
+	e.execute({"actor":"actor","kind":"DETONATE"})
+	assert(e.unit("target").hp == 5 and e.unit("target").wounds == 0)
+	assert(Campaign.DEPLOYMENT_LIMITS == [9,3])
+	print("New undead, scaled effects, death chains, evolution and route rewards passed")
+	quit()
