@@ -249,14 +249,27 @@ static func approach_defense_column(e, actor: Dictionary, center: Vector2i, end:
 	var clearing := Clearing.choose(e,actor.id)
 	return end if clearing.is_empty() or clearing.kind == "MOVE" else clearing
 
+static func melee_defense_area(e, team: String, center: Vector2i, origin: Vector2i) -> Array:
+	var area: Array = []
+	var max_radius := maxi(maxi(center.x,e.width-1-center.x),maxi(center.y,e.height-1-center.y))
+	for radius in range(1,maxi(1,max_radius)+1):
+		var has_available_cell := false
+		for y in range(maxi(0,center.y-radius),mini(e.height,center.y+radius+1)):
+			for x in range(maxi(0,center.x-radius),mini(e.width,center.x+radius+1)):
+				var p := Vector2i(x,y)
+				if radius > 1 and maxi(absi(x-center.x),absi(y-center.y)) != radius: continue
+				if e.obstacles.has(Rules.packed(p)): continue
+				area.append(p)
+				var resident: Dictionary = e.occupant(p)
+				if p == origin or resident.is_empty() or resident.corpse or resident.team != team:
+					has_available_cell = true
+		if has_available_cell: break
+	return area
+
 static func defend_position(e, actor: Dictionary, center: Vector2i, end: Dictionary) -> Dictionary:
 	var origin := Rules.cell(actor.position)
 	var legal: Array = e.actions(actor.id,false)
-	var area: Array = []
-	for y in range(center.y-1,center.y+2):
-		for x in range(center.x-1,center.x+2):
-			var p := Vector2i(x,y)
-			if e.inside(p) and not e.obstacles.has(Rules.packed(p)): area.append(p)
+	var area := melee_defense_area(e,actor.team,center,origin)
 	var targets: Array = e.units.filter(func(u): return u.alive and (u.corpse or u.team != actor.team) and Rules.cell(u.position) in area)
 	if origin in area:
 		for enemy in e.units:
@@ -266,7 +279,7 @@ static func defend_position(e, actor: Dictionary, center: Vector2i, end: Diction
 		for target in targets:
 			var attack := attack_blocker(e,actor,target,legal,target.corpse)
 			if not attack.is_empty(): return attack
-		# Reposition only inside the defended nine cells to engage intruders.
+		# Reposition inside the assigned defense area to engage intruders.
 		if targets.is_empty(): return end
 	var goals: Array = []
 	for p in area:

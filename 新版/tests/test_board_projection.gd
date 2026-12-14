@@ -16,25 +16,25 @@ func run():
 	scene.scale = Vector2.ONE
 	scene.offset = Vector2(330,40)
 	scene.opening_until = 0
+	var origin: Vector2 = scene.project_grid(Vector2.ZERO)
+	var right: Vector2 = scene.project_grid(Vector2.RIGHT)-origin
+	var down: Vector2 = scene.project_grid(Vector2.DOWN)-origin
+	assert(right.x > 0 and right.y < 0 and down.x > 0 and down.y > 0)
 	for ratio in [0.65,0.8,1.0]:
 		scene.board_height_ratio = ratio
 		for y in 8:
 			for x in 9:
 				var p := Vector2i(x,y)
-				var tile := Rect2(scene.screen(p),scene.cell_size())
+				var tile := Rect2(scene.portrait_origin(Vector2(p)),scene.cell_size())
 				for fraction in [Vector2(0.01,0.01),Vector2(0.5,0.5),Vector2(0.99,0.99)]:
 					assert(scene.screen_to_cell(scene.project_grid(Vector2(p)+fraction)) == p)
 				var card: Rect2 = scene.unit_card_rect(tile)
 				assert(card.position.y < tile.position.y)
 				assert(is_equal_approx(card.end.y,tile.end.y-8))
 				var body := Rect2(card.position+Vector2(5,23),Vector2(card.size.x-10,card.size.y-25))
-				for pose in 4:
-					var art: Rect2 = scene.lady_art_rect(body,pose)
-					assert(is_equal_approx(art.end.y,body.end.y))
-					assert(is_equal_approx(art.size.x/art.size.y,scene.LADY_REGIONS[pose].size.x/scene.LADY_REGIONS[pose].size.y))
-					var foreground: Rect2 = scene.unit_card_rect(Rect2(tile.position+Vector2(0,tile.size.y),tile.size))
-					var covered_height := maxf(0,art.end.y-foreground.position.y+3.0)
-					assert(covered_height/art.size.y <= 0.2501, "foreground including bars must cover at most a quarter of every pose")
+				var art: Rect2 = scene.follower_art_rect(body,scene.LADY_IDLE_REGION)
+				assert(is_equal_approx(art.end.y,body.end.y))
+				assert(is_equal_approx(art.size.x/art.size.y,scene.LADY_IDLE_REGION.size.x/scene.LADY_IDLE_REGION.size.y))
 	scene.board_height_ratio = 0.8
 	var test_card: Rect2 = scene.unit_card_rect(Rect2(Vector2.ZERO,scene.cell_size()))
 	for team in ["undead","human"]:

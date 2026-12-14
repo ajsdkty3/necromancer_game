@@ -15,14 +15,12 @@ func run():
 	scene.offset = Vector2(650,430)-Vector2(lady.position[0],lady.position[1])*scene.cell_size()
 	scene.selected = lady.id
 	scene.refresh()
-	for pose in 4:
-		scene.lady_pose = pose
-		scene.hit_effect = lady.id if pose == 3 else ""
-		scene.queue_redraw()
-		await process_frame
+	scene.queue_redraw()
+	await process_frame
+	if DisplayServer.get_name() != "headless":
 		await RenderingServer.frame_post_draw
-		root.get_texture().get_image().save_png("user://pale_lady_bust_preview_%d.png" % pose)
-	print("Pale Lady: rendered all four poses")
+		root.get_texture().get_image().save_png("user://pale_lady_bust_preview_0.png")
+	print("Pale Lady: rendered idle portrait")
 	scene.queue_free()
 	await process_frame
 	quit()

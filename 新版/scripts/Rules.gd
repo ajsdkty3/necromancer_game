@@ -472,10 +472,12 @@ func resolve_attack(u: Dictionary, a: Dictionary, d: Dictionary):
 	var action: Dictionary = d.get("extra_actions",{}).get(a.kind,{"cost":d.normal_cost,"name":d.normal_name})
 	spend(u,int(action.cost))
 	var target := unit(a.target)
+	var projectile: Dictionary = {}
 	if d.has("ranged_range"):
 		var trace := shot_trace(u,cell(target.position))
+		projectile = {"shape":"stone" if a.kind == "STONE" else "arrow","from":u.position.duplicate(),"to":trace.cell}
 		if trace.get("blocked",false):
-			emit("attack","%s 使用%s，弹道被障碍物挡住" % [log_unit(u),action.name],{"actor":u.id,"targets":[],"impact_cell":trace.cell})
+			emit("attack","%s 使用%s，弹道被障碍物挡住" % [log_unit(u),action.name],{"actor":u.id,"targets":[],"impact_cell":trace.cell,"projectile":projectile})
 			return
 		var intercepted: Dictionary = trace.target
 		if intercepted.id != target.id:
@@ -490,7 +492,9 @@ func resolve_attack(u: Dictionary, a: Dictionary, d: Dictionary):
 	var title: String = action.name + ("（围杀）" if not upgrade.is_empty() else "")
 	for strike in range(strikes):
 		if not target.alive or winner != "": break
-		emit("attack","%s 使用%s（第%d击）" % [log_unit(u),title,strike+1],{"actor":u.id,"targets":[target.id]})
+		var attack_event := {"actor":u.id,"targets":[target.id]}
+		if not projectile.is_empty(): attack_event.projectile = projectile
+		emit("attack","%s 使用%s（第%d击）" % [log_unit(u),title,strike+1],attack_event)
 		var extra_damage := int(upgrade.get("flat",0)) + int(target.wounds) * int(upgrade.get("wound_damage",0))
 		hit(u,target,int(d.damage)*multiplier,title,false,extra_damage,multiplier)
 		apply_wounds(target,wounds)

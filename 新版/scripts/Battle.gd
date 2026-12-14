@@ -15,27 +15,27 @@ const RED := Color(1.0, 0.25, 0.31)
 const MENU_BGM := "res://assets/audio/music/menu_theme.wav"
 const BATTLE_BGM := "res://assets/audio/music/wilderness_battle_bgm.wav"
 const ACT1_BGM := "res://assets/audio/music/act1_exploration.wav"
-const SCAVENGER_ART = preload("res://assets/characters/scavenger/scavenger.png")
-const SCAVENGER_REGION := Rect2(22,27,445,485)
-const ZOMBIE_ART = preload("res://assets/characters/zombie/zombie.png")
-const VAGRANT_ART = preload("res://assets/characters/vagrant/vagrant.png")
+const SCAVENGER_ART = preload("res://assets/characters/scavenger/scavenger_bust.png")
+const SCAVENGER_REGION := Rect2(6,28,1238,1198)
+const ZOMBIE_ART = preload("res://assets/characters/zombie/zombie_bust.png")
+const VAGRANT_ART = preload("res://assets/characters/vagrant/vagrant_stone.jpeg")
 # Visible subject bounds omit transparent padding; original files stay intact.
-const ZOMBIE_REGION := Rect2(226,84,562,858)
-const VAGRANT_REGION := Rect2(55,58,424,410)
-const LADY_ART = preload("res://assets/characters/pale_lady/pale_lady_actions.png")
-const LADY_REGIONS = [Rect2(0,50,380,500),Rect2(380,50,450,500),Rect2(785,50,535,500),Rect2(1280,50,449,500)]
-const LADY_SOURCE_HEIGHT := 500.0
-# The pointing hand and neighbouring robe overlap rectangular atlas bounds.
-# Polygon UVs follow the transparent gaps without editing the supplied image.
-const LADY_ATLAS_POLYGONS = [
-	[Vector2(0,50),Vector2(380,50),Vector2(380,550),Vector2(0,550)],
-	[Vector2(380,50),Vector2(830,50),Vector2(830,300),Vector2(785,300),Vector2(785,550),Vector2(380,550)],
-	[Vector2(830,50),Vector2(1320,50),Vector2(1320,300),Vector2(1280,300),Vector2(1280,550),Vector2(785,550),Vector2(785,300),Vector2(830,300)],
-	[Vector2(1320,50),Vector2(1729,50),Vector2(1729,550),Vector2(1280,550),Vector2(1280,300),Vector2(1320,300)]
+const ZOMBIE_REGION := Rect2(202,67,824,1145)
+const VAGRANT_REGION := Rect2(95,70,815,852)
+# Trace the JPEG silhouette so its dark background does not cover the board.
+const VAGRANT_OUTLINE = [
+	Vector2(99,410),Vector2(117,350),Vector2(159,320),Vector2(204,306),Vector2(241,286),
+	Vector2(266,303),Vector2(278,340),Vector2(321,331),Vector2(286,306),Vector2(300,278),
+	Vector2(275,245),Vector2(313,151),Vector2(408,76),Vector2(501,72),Vector2(557,115),
+	Vector2(608,123),Vector2(628,162),Vector2(677,208),Vector2(662,256),Vector2(648,287),
+	Vector2(642,326),Vector2(705,320),Vector2(744,336),Vector2(791,407),Vector2(812,466),
+	Vector2(832,516),Vector2(859,530),Vector2(853,572),Vector2(906,644),Vector2(891,709),
+	Vector2(854,684),Vector2(832,753),Vector2(801,824),Vector2(726,883),Vector2(723,921),
+	Vector2(220,921),Vector2(234,878),Vector2(166,885),Vector2(129,849),Vector2(98,786),
+	Vector2(127,720),Vector2(145,652),Vector2(144,541),Vector2(121,488)
 ]
-# Anchor the torso rather than the extended hand to the occupied cell.
-const LADY_ANCHORS = [190.0,200.0,215.0,240.0]
-var lady_pose := 0
+const LADY_IDLE_ART = preload("res://assets/characters/pale_lady/pale_lady_ice_eye.png")
+const LADY_IDLE_REGION := Rect2(37,10,1182,1235)
 var music_player: AudioStreamPlayer
 var music_path := ""
 var music_streams: Dictionary = {}
@@ -64,6 +64,7 @@ var motion_id := ""
 var motion_from := Vector2.ZERO
 var motion_to := Vector2.ZERO
 var progress := 0.0
+var projectiles: Array[Dictionary] = []
 var hud: CanvasLayer
 var log_box: RichTextLabel
 var detail: Label
@@ -350,7 +351,6 @@ func restart():
 	install_battle(engine)
 
 func install_battle(next_engine):
-	lady_pose = 0
 	ai_generation += 1
 	ai_steps.clear()
 	last_active_undead = ""
@@ -359,6 +359,7 @@ func install_battle(next_engine):
 		return
 	engine = next_engine
 	play_music(BATTLE_BGM)
+	projectiles.clear()
 	Policy.cached_steps.clear()
 	if flow != null: flow.hide()
 	restart_button.text = engine.setup.name + "　菜单 ▾"
@@ -486,7 +487,7 @@ func refresh():
 				for option in [
 					["SCATTER","分散","仆役单位拉开间距"],
 					["ORDER_ATTACK","进攻","攻击沿途可命中的敌人，目标格友军也会被打"],
-					["ORDER_DEFEND","防御","避战前往目标格及周围8格，攻击区域内敌人并驻守；无路可绕时攻击开路"],
+					["ORDER_DEFEND","防御","近战避战前往目标格周围，内圈满后逐圈向外驻守；远程按防御列寻找射击位置"],
 					["AUTO_ATTACK","自动攻击","仆役自动寻找最近敌人；远程拉开距离、调整角度后攻击"]
 				]:
 					var kind: String = option[0]
@@ -595,10 +596,6 @@ func run_action(a: Dictionary):
 	mode = ""
 	var before_phase: String = engine.phase
 	var events: Array = engine.execute(a)
-	var acting_unit: Dictionary = engine.unit(str(a.get("actor","")))
-	if acting_unit.get("type","") == "pale_lady":
-		if a.kind == "BLESSING": lady_pose = 1
-		elif a.kind in ["SCATTER","ORDER_ATTACK","ORDER_DEFEND","AUTO_ATTACK"]: lady_pose = 2
 	refresh()
 	for e in events:
 		if not e.message.is_empty(): logs.append(e.message)
@@ -613,6 +610,7 @@ func run_action(a: Dictionary):
 			motion_to = Vector2(Rules.cell(e.to))
 		elif e.kind == "attack":
 			actor_effect = e.actor
+			if e.has("projectile"): launch_projectile(e.projectile)
 			if e.has("impact_cell"): attack_cells.append(Rules.cell(e.impact_cell))
 			for id in e.targets:
 				for u in shown.units:
@@ -638,14 +636,12 @@ func run_action(a: Dictionary):
 		if e.kind == "move": duration = 0.16
 		elif e.kind in ["attack", "damage", "protected"]: duration = 0.24
 		elif e.kind == "stance": duration = 0.15
-		elif lady_pose > 0 and e.kind in ["order","status"]: duration = 0.45
 		if duration > 0:
 			progress = 0
 			var tween := create_tween()
 			tween.tween_property(self,"progress",1.0,duration)
 			await tween.finished
 	actor_effect = ""
-	lady_pose = 0
 	hit_effect = ""
 	protected_effect = ""
 	motion_id = ""
@@ -697,7 +693,7 @@ func fit_battle_camera():
 		var footprint := tile.merge(unit_card_rect(tile)).grow(22)
 		bounds = footprint if first else bounds.merge(footprint)
 		first = false
-	if first: bounds = Rect2(Vector2.ZERO,Vector2(engine.width,engine.height)*cell_size())
+	if first: bounds = projected_board_bounds()
 	var area := battle_view_rect()
 	var zoom := minf(1.0,minf(area.size.x/bounds.size.x,area.size.y/bounds.size.y))
 	scale = Vector2.ONE*zoom
@@ -707,8 +703,10 @@ func fit_battle_camera():
 
 func clamp_camera():
 	var area := battle_view_rect()
-	var lower := area.end/scale.x-Vector2(engine.width,engine.height)*cell_size()-Vector2(40,unit_visual_height)
-	var upper := area.position/scale.x+Vector2(40,unit_visual_height)
+	var bounds := projected_board_bounds()
+	var padding := Vector2(40,unit_visual_height)
+	var lower := area.end/scale.x-bounds.end-padding
+	var upper := area.position/scale.x-bounds.position+padding
 	offset.x = clampf(offset.x,minf(lower.x,upper.x),maxf(lower.x,upper.x))
 	offset.y = clampf(offset.y,minf(lower.y,upper.y),maxf(lower.y,upper.y))
 
@@ -789,20 +787,22 @@ func _unhandled_input(event):
 func cell_size() -> Vector2:
 	return Vector2(visual_cell_width,visual_cell_width*board_height_ratio)
 
-# Mild trapezoidal ground projection; portraits retain a uniform upright scale.
-@export_range(0.7,1.0,0.01) var board_far_width := 0.86
+# Both grid axes are diagonal; portraits and the HUD remain upright.
+func projection_scale() -> Vector2:
+	return cell_size()*Vector2(0.5,0.4)
 
 func project_grid(p: Vector2) -> Vector2:
-	var width := float(engine.width)
-	var depth_scale := lerpf(board_far_width,1.0,p.y/float(engine.height))
-	return offset+Vector2((width/2+(p.x-width/2)*depth_scale)*cell_size().x,p.y*cell_size().y)
+	return offset+Vector2(p.x+p.y,p.y-p.x)*projection_scale()
 
 func screen_to_cell(point: Vector2) -> Vector2i:
-	var local := point-offset
-	var y := local.y/cell_size().y
-	var depth_scale := lerpf(board_far_width,1.0,y/float(engine.height))
-	var x := (local.x/cell_size().x-float(engine.width)/2)/depth_scale+float(engine.width)/2
-	return Vector2i(floori(x),floori(y))
+	var projected := (point-offset)/projection_scale()
+	return Vector2i(floori((projected.x-projected.y)/2),floori((projected.x+projected.y)/2))
+
+func projected_board_bounds() -> Rect2:
+	var bounds := Rect2(project_grid(Vector2.ZERO)-offset,Vector2.ZERO)
+	for corner in [Vector2(engine.width,0),Vector2(engine.width,engine.height),Vector2(0,engine.height)]:
+		bounds = bounds.expand(project_grid(corner)-offset)
+	return bounds
 
 func screen(p: Vector2i) -> Vector2:
 	return project_grid(Vector2(p))
@@ -814,7 +814,7 @@ func fill_tile(p: Vector2i, color: Color):
 	draw_colored_polygon(tile_polygon(p),color)
 
 func portrait_origin(p: Vector2) -> Vector2:
-	return project_grid(p+Vector2(0.5,1))-Vector2(cell_size().x/2,cell_size().y)
+	return project_grid(p+Vector2(0.5,0.5))-Vector2(cell_size().x/2,cell_size().y*0.85)
 
 func outline(cells: Array, color: Color, line_width := 3.0):
 	for p in cells:
@@ -832,6 +832,45 @@ func around(p: Vector2i, diagonal: bool) -> Array:
 			if q == p or not engine.inside(q): continue
 			if diagonal or absi(x)+absi(y) == 1: cells.append(q)
 	return cells
+
+func launch_projectile(shot: Dictionary):
+	var flight := shot.duplicate()
+	flight.progress = 0.0
+	projectiles.append(flight)
+	var tween := create_tween()
+	var duration := 0.23 if flight.shape == "stone" else 0.17
+	tween.tween_method(func(value: float):
+		flight.progress = value
+		queue_redraw()
+	,0.0,1.0,duration)
+	tween.tween_callback(func():
+		projectiles.erase(flight)
+		queue_redraw())
+
+func projectile_position(flight: Dictionary, time: float) -> Vector2:
+	var from := Vector2(Rules.cell(flight.from))
+	var to := Vector2(Rules.cell(flight.to))
+	var center := project_grid(from.lerp(to,time)+Vector2(0.5,0.5))
+	var height := 88.0 if flight.shape == "stone" else 7.0
+	return center-Vector2(0,lerpf(30.0,17.0,time)+height*4*time*(1-time))
+
+func draw_projectiles():
+	for flight in projectiles:
+		var time := float(flight.progress)
+		var point := projectile_position(flight,time)
+		if flight.shape == "stone":
+			var rock := PackedVector2Array()
+			for corner in [Vector2(-8,-2),Vector2(-3,-7),Vector2(5,-6),Vector2(9,0),Vector2(4,7),Vector2(-6,5)]:
+				rock.append(point+corner.rotated(time*TAU))
+			draw_colored_polygon(rock,Color("a59e8f"))
+			draw_line(rock[1],rock[2],Color("dbd1be"),2.0,true)
+		else:
+			var forward := (projectile_position(flight,time+0.01)-point).normalized()
+			var side := forward.orthogonal()
+			draw_line(point-forward*22,point,Color("c29668"),2.4,true)
+			draw_colored_polygon(PackedVector2Array([point+forward*8,point-forward*2+side*4,point-forward*2-side*4]),Color("dee4e6"))
+			draw_line(point-forward*17,point-forward*23+side*3,Color("eee0cb"),2.0,true)
+			draw_line(point-forward*17,point-forward*23-side*3,Color("eee0cb"),2.0,true)
 
 func _draw():
 	if engine == null: return
@@ -895,6 +934,7 @@ func _draw():
 	var drawing_units := ordered_visible_units()
 	for u in drawing_units:
 		draw_unit_card(u,Rect2(unit_screen_position(u),cell_size()),font)
+	draw_projectiles()
 	# Bars stay readable even where a foreground portrait overlaps a rear unit.
 	for u in drawing_units:
 		draw_unit_bars(u,unit_card_rect(Rect2(unit_screen_position(u),cell_size())),font)
@@ -926,21 +966,6 @@ func unit_card_rect(tile: Rect2) -> Rect2:
 	var size := Vector2(88.0,minf(unit_visual_height,allowed_height))
 	return Rect2(Vector2(tile.get_center().x-size.x/2,tile.end.y-8-size.y),size)
 
-func lady_art_rect(body: Rect2, pose: int) -> Rect2:
-	var region: Rect2 = LADY_REGIONS[pose]
-	# Fit all poses using one scale and one bottom anchor; never squash the art.
-	var scale_factor := body.size.y/LADY_SOURCE_HEIGHT
-	return Rect2(Vector2(body.get_center().x-LADY_ANCHORS[pose]*scale_factor,body.end.y-region.size.y*scale_factor),region.size*scale_factor)
-
-func draw_lady_pose(art: Rect2, pose: int, tint: Color):
-	var region: Rect2 = LADY_REGIONS[pose]
-	var points := PackedVector2Array()
-	var uvs := PackedVector2Array()
-	for point in LADY_ATLAS_POLYGONS[pose]:
-		points.append(art.position+(point-region.position)*(art.size/region.size))
-		uvs.append(point/Vector2(LADY_ART.get_size()))
-	draw_polygon(points,PackedColorArray([tint]),uvs,LADY_ART)
-
 func portrait_kind(u: Dictionary) -> String:
 	if u.corpse: return ""
 	var archetype := str(u.type).trim_prefix("hollow_").trim_prefix("bound_")
@@ -954,17 +979,32 @@ func follower_art_rect(body: Rect2, region: Rect2) -> Rect2:
 func draw_follower_portrait(u: Dictionary, body: Rect2, kind: String):
 	var texture: Texture2D = ZOMBIE_ART if kind == "zombie" else VAGRANT_ART
 	var region: Rect2 = ZOMBIE_REGION if kind == "zombie" else VAGRANT_REGION
-	if kind == "scavenger":
+	if kind == "pale_lady":
+		texture = LADY_IDLE_ART
+		region = LADY_IDLE_REGION
+	elif kind == "scavenger":
 		texture = SCAVENGER_ART
 		region = SCAVENGER_REGION
 	var art := follower_art_rect(body,region)
+	if kind == "scavenger":
+		var shrink := art.size*0.13
+		art.position += Vector2(shrink.x/2,shrink.y)
+		art.size -= shrink
 	if u.id == actor_effect: art.position.y -= absf(sin(progress*PI*2))*2
 	if u.id == hit_effect: art.position.x += sin(progress*PI*8)*2
 	var tint := Color(1,0.55,0.55) if u.id == hit_effect else Color.WHITE
 	# Source art faces right. Enemy portraits face the player's army.
 	if u.team != "undead":
 		draw_set_transform(Vector2(art.get_center().x*2,0),0,Vector2(-1,1))
-	draw_texture_rect_region(texture,art,region,tint)
+	if kind == "vagrant":
+		var points := PackedVector2Array()
+		var uvs := PackedVector2Array()
+		for point in VAGRANT_OUTLINE:
+			points.append(art.position+(point-region.position)*(art.size/region.size))
+			uvs.append(point/Vector2(texture.get_size()))
+		draw_polygon(points,PackedColorArray([tint]),uvs,texture)
+	else:
+		draw_texture_rect_region(texture,art,region,tint)
 	draw_set_transform(Vector2.ZERO)
 
 func draw_unit_card(u: Dictionary, tile: Rect2, font: Font):
@@ -985,14 +1025,7 @@ func draw_unit_card(u: Dictionary, tile: Rect2, font: Font):
 		draw_rect(card,Color(glow,0.2+0.05*sin(elapsed*3)))
 	var status_space := 2.0
 	var body := Rect2(card.position+Vector2(5,23),Vector2(card.size.x-10,card.size.y-23-status_space))
-	if u.type == "pale_lady" and not u.corpse:
-		var pose := 3 if u.id == hit_effect else lady_pose
-		var art := lady_art_rect(body,pose)
-		# Upright portraits keep their proportions during pose effects.
-		if u.id == actor_effect: art.position.y -= absf(sin(progress*PI*2))*2
-		var tint := Color(1,0.55,0.55) if u.id == hit_effect else Color.WHITE
-		draw_lady_pose(art,pose,tint)
-	elif portrait_kind(u) in ["zombie","vagrant","scavenger"]:
+	if not portrait_kind(u).is_empty():
 		draw_follower_portrait(u,body,portrait_kind(u))
 	else:
 		var name_text: String = "尸体" if u.corpse else ("禁卫" if u.type == "revenant" else str(u.name).replace("缚灵－", "").replace("仆役－", ""))

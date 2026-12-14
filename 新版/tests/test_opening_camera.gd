@@ -9,14 +9,14 @@ func run():
 		var area: Rect2 = scene.battle_view_rect()
 		for u in scene.engine.units:
 			if not u.alive or u.corpse: continue
-			var tile := Rect2(scene.screen(Vector2i(u.position[0],u.position[1])),scene.cell_size())
+			var tile := Rect2(scene.portrait_origin(Vector2(u.position[0],u.position[1])),scene.cell_size())
 			var card: Rect2 = scene.unit_card_rect(tile)
 			var projected := Rect2(scene.to_global(card.position),card.size*scene.scale)
 			assert(area.encloses(projected), "opening overview must show both sides outside HUD panels")
 			var click := InputEventMouseButton.new()
 			click.button_index = MOUSE_BUTTON_LEFT
 			click.pressed = true
-			click.position = scene.to_global(tile.get_center())
+			click.position = scene.to_global(scene.project_grid(Vector2(u.position[0],u.position[1])+Vector2(0.5,0.5)))
 			scene.selected = ""
 			scene._unhandled_input(click)
 			assert(scene.selected == u.id,"zoomed board picking")

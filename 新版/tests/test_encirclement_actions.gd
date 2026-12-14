@@ -119,6 +119,17 @@ func test_friendly_fire_planning():
 	e = fixture(entries,"human",[[0,1],[1,0],[1,2],[2,0],[2,2]])
 	e.human_order = ["archer"]
 	plan = Planner.new().plan(e.observation())
-	assert(plan.actions[0].kind == "SHOOT")
-	e.execute(plan.actions[0])
-	assert(e.unit("friend").hp == 9)
+	assert(plan.actions.all(func(a): return a.kind != "SHOOT"))
+	for action in plan.actions: e.execute(action)
+	assert(e.unit("friend").hp == e.unit("friend").max_hp)
+	e = fixture([
+		entry("executioner","executioner","human",[2,2],"bandit"),
+		entry("east","raider","human",[3,2],"bandit"),
+		entry("south","raider","human",[2,3],"bandit"),
+		entry("target","revenant","undead",[3,3]),
+	],"human")
+	e.human_order = ["executioner"]
+	plan = Planner.new().plan(e.observation())
+	assert(plan.actions.all(func(a): return a.kind != "SLAUGHTER"))
+	for action in plan.actions: e.execute(action)
+	assert(e.unit("east").hp == e.unit("east").max_hp and e.unit("south").hp == e.unit("south").max_hp)
