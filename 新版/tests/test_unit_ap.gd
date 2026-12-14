@@ -43,8 +43,8 @@ func run():
 	scene.selected = zombie.id
 	scene.refresh()
 	assert(scene.detail.text.contains("AP 6/6") and not scene.status.text.contains("支配力"))
-	assert(scene.buttons[1].text.contains("抓挠") and scene.buttons[1].text.contains("围杀自动强化"))
-	assert(scene.buttons[2].text.contains("取消"))
+	assert(scene.buttons[1].tooltip_text.contains("抓挠") and scene.buttons[1].tooltip_text.contains("围杀自动强化"))
+	assert(scene.buttons[2].tooltip_text.contains("取消"))
 	scene.queue_free()
 	await process_frame
 	print("Independent AP and normal attack upgrades passed")

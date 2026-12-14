@@ -47,7 +47,7 @@ func run():
 	scene.selected = "hollow_hook"
 	scene.refresh()
 	assert(scene.detail.text.contains("HP 4/4") and scene.detail.text.contains("独立AP 10/10"))
-	assert(scene.buttons[1].text.contains("移动触发1基础伤害"))
+	assert(scene.buttons[1].tooltip_text.contains("移动触发1基础伤害"))
 	assert(scene.buttons[1].disabled)
 	assert(not scene.end_button.disabled)
 	await scene.run_action({"actor":"guard","kind":"END_UNDEAD"})
@@ -59,7 +59,7 @@ func run():
 	scene.selected = "ambusher_0"
 	scene.refresh()
 	assert(scene.detail.text.contains("恃众凌弱") and not scene.detail.text.contains("众志成城"))
-	assert(scene.buttons[1].text.contains("八方向直线5格"))
+	assert(scene.buttons[1].tooltip_text.contains("八方向直线5格"))
 	scene.mode = "SHOOT"
 	await process_frame
 	print("UI: startup, availability, movement, cancel, restart, full AI turn playback passed")

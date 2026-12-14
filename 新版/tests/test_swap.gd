@@ -35,7 +35,7 @@ func run():
 	scene.install_battle(e)
 	scene.selected = "guard"
 	scene.refresh()
-	assert(scene.buttons.any(func(button): return button.text.contains("换位") and button.text.contains("1AP")))
+	assert(scene.buttons.any(func(button): return button.tooltip_text.contains("换位") and button.tooltip_text.contains("1AP")))
 	scene.queue_free()
 	await process_frame
 	print("Swap: diagonal allies, AP, states, invalid targets, atomic positions and UI passed")

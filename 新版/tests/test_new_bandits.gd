@@ -106,7 +106,7 @@ func run():
 	scene.install_battle(e)
 	scene.selected = "actor"
 	scene.refresh()
-	check(scene.buttons[1].text.contains("屠戮") and scene.buttons[1].text.contains("6"),"action description")
+	check(scene.buttons[1].tooltip_text.contains("屠戮") and scene.buttons[1].tooltip_text.contains("6"),"action description")
 	scene.request_action({"actor":"actor","kind":"SLAUGHTER","cell":[5,5]})
 	check(scene.warning.visible and e.unit("target").hp == 50,"friendly AOE confirmation before execution")
 	scene.queue_free()

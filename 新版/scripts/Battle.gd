@@ -1,4 +1,13 @@
 extends Node2D
+
+class PauseOverlay extends ColorRect:
+	signal resume_requested
+
+	func _input(event):
+		if visible and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+			get_viewport().set_input_as_handled()
+			resume_requested.emit()
+
 const Campaign = preload("res://scripts/Campaign.gd")
 const JourneyScreen = preload("res://scripts/JourneyScreen.gd")
 const Rules = preload("res://scripts/Rules.gd")
@@ -46,6 +55,8 @@ var flow
 var flow_layer: CanvasLayer
 var level := 1
 var route_window: AcceptDialog
+var pause_overlay: PauseOverlay
+var pause_return_button: Button
 var route_buttons: Array = []
 var shown: Dictionary
 var selected := ""
@@ -69,7 +80,7 @@ var hud: CanvasLayer
 var log_box: RichTextLabel
 var detail: Label
 var status: Label
-var action_box: VBoxContainer
+var action_box: HBoxContainer
 var last_active_undead := ""
 var resurrection_button: Button
 var end_all_button: Button
@@ -246,7 +257,8 @@ func create_ui():
 	detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	detail.add_theme_font_size_override("font_size", 17)
 	col.add_child(detail)
-	action_box = VBoxContainer.new()
+	action_box = HBoxContainer.new()
+	action_box.add_theme_constant_override("separation",4)
 	col.add_child(action_box)
 	var stat_panel := panel(Rect2(1158,12,270,160))
 	status = Label.new()
@@ -291,7 +303,7 @@ func create_ui():
 	hud.add_child(result_label)
 	hint = Label.new()
 	hint.position = Vector2(350,760)
-	hint.text = "左键选中／再次点击取消 · 右键移动 · 1/2/3 选择动作 · Esc取消\nWASD／中键平移 · 滚轮缩放 · F总览　蓝框：可达　红色：架镰　白框：护卫\n平地每格1点 · 尸体占格 · 包围需上下左右至少三名友军"
+	hint.text = "左键选中／再次点击取消 · 右键移动 · 数字键选择动作 · Esc菜单\nWASD／中键平移 · 滚轮缩放 · F总览　蓝框：可达　红色：架镰　白框：护卫\n平地每格1点 · 尸体占格 · 包围需上下左右至少三名友军"
 	hint.add_theme_font_size_override("font_size",16)
 	hud.add_child(hint)
 	warning = ConfirmationDialog.new()
@@ -316,6 +328,7 @@ func create_ui():
 	route_window.min_size = Vector2i(720,330)
 	route_window.ok_button_text = "返回战场"
 	hud.add_child(route_window)
+	create_pause_menu()
 	var route_layout := VBoxContainer.new()
 	route_window.add_child(route_layout)
 	var route_info := Label.new()
@@ -343,6 +356,72 @@ func create_ui():
 				install_battle(campaign.launch()))
 		grid.add_child(button)
 		route_buttons.append(button)
+
+func create_pause_menu():
+	pause_overlay = PauseOverlay.new()
+	pause_overlay.process_mode = Node.PROCESS_MODE_ALWAYS
+	pause_overlay.color = Color(0.018,0.027,0.035,0.78)
+	pause_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	hud.add_child(pause_overlay)
+	pause_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var center := CenterContainer.new()
+	pause_overlay.add_child(center)
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var menu := PanelContainer.new()
+	menu.custom_minimum_size.x = 280
+	center.add_child(menu)
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color("111c23")
+	style.border_color = Color("52666e")
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(6)
+	style.set_content_margin_all(16)
+	menu.add_theme_stylebox_override("panel",style)
+	var items := VBoxContainer.new()
+	items.add_theme_constant_override("separation",8)
+	menu.add_child(items)
+	var title := Label.new()
+	title.text = "暂停"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size",22)
+	items.add_child(title)
+	pause_return_button = Button.new()
+	pause_return_button.text = "返回"
+	pause_return_button.custom_minimum_size.y = 42
+	pause_return_button.pressed.connect(close_pause_menu)
+	items.add_child(pause_return_button)
+	var main_button := Button.new()
+	main_button.text = "回到主菜单"
+	main_button.custom_minimum_size.y = 42
+	main_button.pressed.connect(leave_paused_battle)
+	items.add_child(main_button)
+	pause_overlay.resume_requested.connect(close_pause_menu)
+	pause_overlay.hide()
+
+func open_pause_menu():
+	dragging = false
+	pause_overlay.show()
+	get_tree().paused = true
+	pause_return_button.grab_focus()
+
+func close_pause_menu():
+	pause_overlay.hide()
+	get_tree().paused = false
+
+func leave_paused_battle():
+	actor_effect = ""
+	hit_effect = ""
+	protected_effect = ""
+	motion_id = ""
+	attack_cells.clear()
+	ai_generation += 1
+	ai_steps.clear()
+	busy = false
+	mode = ""
+	if campaign_mode and campaign != null and engine.winner != "":
+		campaign.resolve(engine)
+	close_pause_menu()
+	show_main_menu()
 
 func restart():
 	if busy: return
@@ -540,13 +619,45 @@ func has_kind(kind: String) -> bool:
 		if a.kind == kind: return true
 	return false
 
+# Each stroke uses a 16×16 icon grid.
+const ACTION_STROKES := {
+	"MOVE": [[8,2,8,14],[2,8,14,8],[5,5,8,2,11,5],[5,11,8,14,11,11]],
+	"SCATTER": [[6,6,2,2,2,6],[2,2,6,2],[10,10,14,14,14,10],[14,14,10,14]],
+	"ORDER_ATTACK": [[2,8,14,8],[9,3,14,8,9,13],[5,4,9,8,5,12]],
+	"ORDER_DEFEND": [[8,2,14,4,13,10,8,14,3,10,2,4,8,2]],
+	"AUTO_ATTACK": [[4,3,11,3,14,6],[11,6,14,6,14,3],[12,13,5,13,2,10],[5,10,2,10,2,13]],
+	"BLESSING": [[8,1,10,6,15,8,10,10,8,15,6,10,1,8,6,6,8,1]],
+	"SWAP": [[2,5,14,5,11,2],[14,11,2,11,5,14]],
+	"GUARD_ALLY": [[8,2,14,4,13,10,8,14,3,10,2,4,8,2],[5,8,7,10,11,6]],
+	"DEVOUR": [[2,6,5,10,8,6,11,10,14,6],[2,12,14,12]],
+	"RANGED": [[3,2,7,8,3,14],[3,2,3,14],[2,8,14,8,11,5],[14,8,11,11]],
+	"STONE": [[2,7,6,3,12,4,14,9,10,13,4,12,2,7]],
+	"": [[3,3,13,13],[13,3,3,13]],
+	"MELEE": [[4,12,13,3,12,8,7,13],[2,9,8,15]],
+}
+
+func draw_action_icon(button: Button, kind: String, shortcut: int):
+	var icon_key := kind
+	if kind in ["SHOOT","HAMSTRING"]: icon_key = "RANGED"
+	var strokes: Array = ACTION_STROKES.get(icon_key,ACTION_STROKES.MELEE)
+	var color := Color("cde9e4") if not button.disabled else Color("87969a")
+	if kind == "BLESSING" and not button.disabled: color = Color("e6c78a")
+	var origin := Vector2(button.size.x/2-8,8)
+	for stroke in strokes:
+		var points := PackedVector2Array()
+		for pair in range(0,stroke.size(),2):
+			points.append(origin+Vector2(stroke[pair],stroke[pair+1]))
+		button.draw_polyline(points,color,1.6,true)
+	button.draw_string(ThemeDB.fallback_font,Vector2(4,button.size.y-4),str(shortcut),HORIZONTAL_ALIGNMENT_LEFT,-1,10,color)
+
 func add_action(label_text: String, kind: String, enabled: bool, reason: String):
 	var button := Button.new()
-	button.text = "[%d] %s" % [buttons.size()+1,label_text]
-	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	button.custom_minimum_size = Vector2(280,42)
+	var shortcut := buttons.size()+1
+	button.custom_minimum_size = Vector2(32,38)
 	button.disabled = not enabled or busy or not engine.player_turn() or (kind != "" and (selected != engine.active_undead() or selected_unit().get("autonomous",false)))
-	button.tooltip_text = reason if button.disabled else label_text
+	button.tooltip_text = "[%d] %s" % [shortcut,label_text]
+	if button.disabled and not reason.is_empty(): button.tooltip_text += "\n不可用 · " + reason
+	button.draw.connect(func(): draw_action_icon(button,kind,shortcut))
 	button.pressed.connect(func(): select_action(kind))
 	action_box.add_child(button)
 	buttons.append(button)
@@ -595,6 +706,7 @@ func run_action(a: Dictionary):
 	busy = true
 	mode = ""
 	var before_phase: String = engine.phase
+	var generation := ai_generation
 	var events: Array = engine.execute(a)
 	refresh()
 	for e in events:
@@ -639,8 +751,11 @@ func run_action(a: Dictionary):
 		if duration > 0:
 			progress = 0
 			var tween := create_tween()
-			tween.tween_property(self,"progress",1.0,duration)
+			tween.tween_method(func(value: float):
+				if generation == ai_generation: progress = value
+			,0.0,1.0,duration)
 			await tween.finished
+			if generation != ai_generation: return
 	actor_effect = ""
 	hit_effect = ""
 	protected_effect = ""
@@ -651,7 +766,8 @@ func run_action(a: Dictionary):
 		var remaining := maxi(last_death_until,last_morale_until)-Time.get_ticks_msec()
 		if remaining > 0:
 			queue_redraw()
-			await get_tree().create_timer(remaining/1000.0).timeout
+			await get_tree().create_timer(remaining/1000.0,false).timeout
+			if generation != ai_generation: return
 	busy = false
 	if engine.phase != before_phase: selected = ""
 	refresh()
@@ -722,6 +838,10 @@ func zoom_battle(factor: float, cursor: Vector2):
 
 func _input(event):
 	if flow != null and flow.visible: return
+	if engine != null and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE and not warning.visible and not route_window.visible:
+		get_viewport().set_input_as_handled()
+		open_pause_menu()
+		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_MIDDLE and not event.pressed: dragging = false
 	if event is InputEventMouseMotion:
 		hover = screen_to_cell(get_local_mouse_position())
@@ -741,7 +861,6 @@ func _unhandled_input(event):
 		if event.keycode == KEY_F:
 			fit_battle_camera()
 			return
-		if event.keycode == KEY_ESCAPE: mode = ""
 		var index: int = event.keycode - KEY_1
 		if event.keycode >= KEY_KP_1 and event.keycode <= KEY_KP_9: index = event.keycode - KEY_KP_1
 		if index >= 0 and index < buttons.size() and not buttons[index].disabled: buttons[index].pressed.emit()
