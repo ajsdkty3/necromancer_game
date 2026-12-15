@@ -44,10 +44,25 @@ func run():
 	scene.campaign_mode = true
 	scene.campaign = c
 	scene.show_team(outgoing)
-	assert(scene.flow.buttons.has("bench_member"))
-	scene.flow.buttons.bench_member.pressed.emit()
+	var before_clicks = c.formation_positions().duplicate(true)
+	scene.click_team_position(0,4,outgoing)
+	scene.click_team_position(1,5,"guard_0")
+	assert(scene.team_selection == "guard_0" and c.formation_positions() == before_clicks)
+	scene.click_team_position(0,11,"")
+	assert(c.formation_positions() == before_clicks)
+	var target_id: String = c.formation_slots()[0].filter(func(id): return id != "" and id != outgoing)[0]
+	var target_column: int = c.formation_slots()[0].find(target_id)
+	var source_column: int = c.formation_slots()[0].find(outgoing)
+	var target_slot = scene.flow.buttons["team_0_%d_%s" % [target_column,target_id]]
+	target_slot._drop_data(Vector2.ZERO,{"team_member":outgoing,"rank":0})
+	assert(c.formation_slots()[0][target_column] == outgoing and c.formation_slots()[0][source_column] == target_id)
+	scene.move_team_member(outgoing,-1,-1)
 	assert(not c.formation_positions().has(outgoing))
-	scene.click_team_position(0,4,"")
+	var before_reserve_click = c.formation_positions().duplicate(true)
+	scene.click_team_reserve(outgoing)
+	scene.click_team_position(0,target_column,"")
+	assert(c.formation_positions() == before_reserve_click)
+	scene.move_team_member(outgoing,0,target_column)
 	assert(c.formation_positions().has(outgoing))
 	scene.show_team("guard_0")
 	if OS.get_environment("NECRO_CAPTURE") == "1" and DisplayServer.get_name() != "headless":

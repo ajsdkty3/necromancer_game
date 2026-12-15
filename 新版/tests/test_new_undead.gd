@@ -15,6 +15,16 @@ func run():
 	assert(e.unit("actor").growth_hits == 1)
 	e.finish_unit(e.unit("target"))
 	assert(e.unit("actor").growth_hits == 1)
+	# 蛆按进攻次数计数：尸体、友军、零伤害均计数，非法动作不计。
+	for victim_kind in ["corpse","friend","zero"]:
+		e = make("hollow_maggot")
+		if victim_kind == "corpse": e.unit("target").corpse = true
+		if victim_kind == "friend": e.unit("target").team = "undead"
+		if victim_kind == "zero": e.unit("actor").bruises = 1
+		attack(e,"actor","SCRATCH","target")
+		assert(e.unit("actor").growth_hits == 1)
+		e.execute({"actor":"actor","kind":"SCRATCH","target":"target"})
+		assert(e.unit("actor").growth_hits == 1) # 剩余1AP，第二次攻击无效。
 	e = make("hollow_bloodkin")
 	attack(e,"actor","SCRATCH","target")
 	assert(e.unit("target").wounds == 3)

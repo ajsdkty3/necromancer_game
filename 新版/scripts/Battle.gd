@@ -524,7 +524,7 @@ func refresh():
 	end_button.text = "结束当前单位行动"
 	end_button.disabled = busy or not engine.player_turn() or engine.winner != ""
 	end_all_button.disabled = end_button.disabled
-	resurrection_button.text = "欲石 · %d/%d 次" % [engine.resurrection_remaining,engine.resurrection_limit]
+	resurrection_button.text = "献祭石 · %d/%d 次" % [engine.resurrection_remaining,engine.resurrection_limit]
 	resurrection_button.disabled = busy or engine.resurrection_targets().is_empty()
 	restart_button.disabled = busy
 	result_label.text = "" if busy or engine.winner == "" else ("胜利！敌方已被击败" if engine.winner == "undead" else "战败 · 在菜单中重新开始")
@@ -557,7 +557,7 @@ func refresh():
 				detail.text += "\n献祭强化："+Campaign.Traits.EFFECTS[key].text
 			if u.get("temporary",false): detail.text += "\n临时召唤：遵循无主指令，战后消失"
 			if u.type == "pale_lady": detail.text += "\n主角已死去的妻子"
-			if d.has("evolve_to"): detail.text += "\n蝇王之赐：%d/%d次伤害；达标后战后进化，继承献祭" % [int(u.get("growth_hits",0)),int(d.evolve_hits)]
+			if d.has("evolve_to"): detail.text += "\n蝇王之赐：%d/%d次%s；达标后战后进化，继承献祭" % [int(u.get("growth_hits",0)),int(d.evolve_hits),"进攻" if d.get("growth_on_attack",false) else "伤害"]
 			if d.get("extra_corpse",0) > 0: detail.text += "\n死亡后在八邻空格额外产生一具尸体"
 			if int(u.get("wounds",0)) > 0: detail.text += "\n创伤%d层：回合结束固定扣1血，层数减半向下取整" % u.wounds
 			if int(u.get("bruises",0)) > 0: detail.text += "\n挫伤（不可叠加）：基础伤害降至%d" % maxi(0,int(d.damage)-1)
@@ -566,10 +566,8 @@ func refresh():
 			add_action("移动 · 每格1点", "MOVE", not reachable.is_empty(), "没有可达空格／无法行动")
 			if d.has("command_costs"):
 				for option in [
-					["SCATTER","分散","仆从单位拉开间距"],
 					["ORDER_ATTACK","进攻","攻击沿途可命中的敌人，目标格友军也会被打"],
 					["ORDER_DEFEND","防御","近战避战前往目标格周围，内圈满后逐圈向外驻守；远程按防御列寻找射击位置"],
-					["AUTO_ATTACK","自动攻击","仆从自动寻找最近敌人；远程拉开距离、调整角度后攻击"]
 				]:
 					var kind: String = option[0]
 					var cost: int = d.command_costs[kind]
@@ -1331,8 +1329,8 @@ func show_main_menu():
 	play_music(MENU_BGM)
 	flow.reset("EXILED NECROMANCER / 流放死亡法师", "她已死去，却仍与你同行。", "率领亡灵穿过荒野，带领随从继续前行。")
 	var columns = flow.row()
-	var route = flow.card("路线一 · 荒野", "11个节点：集结、战斗、祭坛与商店。\n苍白夫人独自出发，在节点1选择3僵尸或2食尸鬼。",columns)
-	flow.button("start","开始游戏",start_campaign,route)
+	var route = flow.card("路线一 · 荒野", "11个节点：集结、战斗、祭坛与商店。\n冥王使徒独自出发，在节点1选择3僵尸或2食尸鬼。",columns)
+	flow.button("start","开始游戏",show_opening_story,route)
 	if campaign != null and campaign.route_id == 1:
 		flow.button("continue","继续"+campaign.route_name,resume_campaign,route)
 	var route_two = flow.card("路线二 · 雾中猎场", "5轮集结与战斗，共10个节点。\n每轮从三组随机一阶亡灵中选两名；战后随机复生两名参战敌人。",columns)
@@ -1342,6 +1340,14 @@ func show_main_menu():
 	var tests = flow.card("测试关卡", "独立战斗，不影响路线进度、队伍。",columns)
 	flow.button("tests","进入测试关卡",show_tests,tests)
 	flow.label("开始新游戏会重新建立队伍。当前路线进度保存在本次运行中。",15,Color("829696"))
+
+func show_opening_story():
+	if flow_layer.has_node("OpeningStory"): return
+	play_music(ACT1_BGM)
+	var story = preload("res://scripts/OpeningStory.gd").new()
+	story.name = "OpeningStory"
+	story.finished.connect(start_campaign.bind(1))
+	flow_layer.add_child(story)
 
 func start_campaign(selected_route := 1):
 	campaign = Campaign.new(selected_route)
@@ -1359,23 +1365,23 @@ func show_tests():
 	play_music(MENU_BGM)
 	flow.reset("测试关卡", "独立战斗", "测试关卡与正式路线的资源、队伍互不影响。")
 	var columns = flow.row()
-	var first = flow.card("荒野远射阵", "亲信苍白夫人、亡骸禁卫\n仆从恶犬、伏击者、劫掠者、屠夫各2\n对阵2猎命者、6伏击者、8流民",columns)
+	var first = flow.card("荒野远射阵", "亲信冥王使徒、亡骸禁卫\n仆从恶犬、伏击者、劫掠者、屠夫各2\n对阵2猎命者、6伏击者、8流民",columns)
 	flow.button("test1","开始测试一",func(): start_test(1),first)
 	flow.button("formation_test1","调整站位",open_test_formation.bind(1),first)
-	var second = flow.card("屠戮猎群", "亲信苍白夫人、亡骸禁卫\n仆从恶犬、伏击者、劫掠者、屠夫各2\n对阵2刽子手、8恶犬、6屠夫",columns)
+	var second = flow.card("屠戮猎群", "亲信冥王使徒、亡骸禁卫\n仆从恶犬、伏击者、劫掠者、屠夫各2\n对阵2刽子手、8恶犬、6屠夫",columns)
 	flow.button("test2","开始测试二",func(): start_test(2),second)
 	flow.button("formation_test2","调整站位",open_test_formation.bind(2),second)
 	var more_tests = flow.row()
 	var third = flow.card("屠夫与恶犬", "亲信苍白骑士、亲信僵尸、3仆从拾荒者\n对阵2屠夫、4恶犬",more_tests)
 	flow.button("test3","开始测试三",func(): start_test(3),third)
 	flow.button("formation_test3","调整站位",open_test_formation.bind(3),third)
-	var fourth = flow.card("流民与拾荒者", "亲信苍白夫人、8仆从僵尸\n对阵4流民、4拾荒者",more_tests)
+	var fourth = flow.card("流民与拾荒者", "亲信冥王使徒、8仆从僵尸\n对阵4流民、4拾荒者",more_tests)
 	flow.button("test4","开始测试四",func(): start_test(4),fourth)
 	flow.button("formation_test4","调整站位",open_test_formation.bind(4),fourth)
-	var fifth = flow.card("禁卫与强盗", "亲信苍白夫人、亡骸禁卫\n仆从：2僵尸、2拾荒者、2劫掠者\n对阵6劫掠者、2伏击者、2流民",flow.row())
+	var fifth = flow.card("禁卫与强盗", "亲信冥王使徒、亡骸禁卫\n仆从：2僵尸、2拾荒者、2劫掠者\n对阵6劫掠者、2伏击者、2流民",flow.row())
 	flow.button("test5","开始测试五",func(): start_test(5),fifth)
 	flow.button("formation_test5","调整站位",open_test_formation.bind(5),fifth)
-	var sixth = flow.card("食尸鬼与强盗","苍白夫人、食尸鬼对阵拾荒者、流民、屠夫",flow.row())
+	var sixth = flow.card("食尸鬼与强盗","冥王使徒、食尸鬼对阵拾荒者、流民、屠夫",flow.row())
 	flow.button("test6","开始测试六",start_test.bind(6),sixth)
 	flow.button("formation_test6","调整站位",open_test_formation.bind(6),sixth)
 	flow.button("back","返回主菜单",show_main_menu)
@@ -1479,8 +1485,8 @@ func show_route_node():
 func show_route_payment(product: String, selected_ids: Array):
 	var resurrection := product == "resurrection"
 	var payment_count: int = campaign.resurrection_upgrade_cost() if resurrection else 3
-	var title: String = "欲石 · 上限 %d" % campaign.resurrection_limit if resurrection else ("随机遗物" if product == "relic" else campaign.definitions["hollow_"+product].name)
-	flow.reset(("献祭欲石 / 充能" if resurrection else campaign.route_name+" / 献祭支付"),title,"献祭%d名仆从，欲石每场使用上限永久+1。" % payment_count if resurrection else "选择3名随从。确认后永久移除这些随从及其强化；苍白夫人不可支付。取消不消耗任何单位。")
+	var title: String = "献祭石 · 上限 %d" % campaign.resurrection_limit if resurrection else ("随机遗物" if product == "relic" else campaign.definitions["hollow_"+product].name)
+	flow.reset(("献祭石 / 充能" if resurrection else campaign.route_name+" / 献祭支付"),title,"献祭%d名仆从，献祭石每场使用上限永久+1。" % payment_count if resurrection else "选择3名随从。确认后永久移除这些随从及其强化；冥王使徒不可支付。取消不消耗任何单位。")
 	flow.label("已选择 %d/%d" % [selected_ids.size(),payment_count],23,Color("d6c18b"))
 	var grid := GridContainer.new()
 	grid.columns = 3
@@ -1518,10 +1524,10 @@ func show_rewards():
 
 func show_camp():
 	play_music(ACT1_BGM)
-	flow.reset(campaign.route_name+" / 节点完成", "整顿队伍", "战斗无永久损耗；主动献祭仍永久消耗随从。队伍管理可调整出战阵型，也可向欲石献祭。")
+	flow.reset(campaign.route_name+" / 节点完成", "整顿队伍", "战斗无永久损耗；主动献祭仍永久消耗随从。队伍管理可调整出战阵型，也可向献祭石献祭。")
 	flow.route_progress(campaign.completed,campaign.stage,campaign.nodes)
 	var columns = flow.row()
-	var team = flow.card("队伍 · %d名随从" % campaign.roster.size(),"出战上限：3亲信（含夫人）、9仆从。\n其余单位留在候补。",columns)
+	var team = flow.card("队伍 · %d名随从" % campaign.roster.size(),"出战上限：3亲信（含冥王使徒）、9仆从。\n其余单位留在候补。",columns)
 	flow.button("manage","管理队伍",show_team,team)
 	if campaign.stage < campaign.last_stage:
 		var next: Dictionary = campaign.nodes[str(campaign.stage+1)]
@@ -1579,7 +1585,7 @@ func open_formation():
 	show_team()
 
 func show_formation():
-	flow.reset("测试关卡" if formation_test_level > 0 else campaign.route_name+" / 队伍管理","初始布阵","拖动兵牌，或先选兵牌再点同排格子。落到已有兵牌的格子会交换位置。")
+	flow.reset("测试关卡" if formation_test_level > 0 else campaign.route_name+" / 队伍管理","初始布阵","点击兵牌只选中；拖动兵牌调整位置，拖到同排已有兵牌的格子可交换位置。")
 	var slots: Array = formation_campaign.formation_slots()
 	var by_id := {}
 	for member in formation_campaign.roster: by_id[member.id] = member
@@ -1616,12 +1622,8 @@ func show_formation():
 	else:
 		flow.button("formation_back","返回队伍",finish_formation)
 
-func click_formation_slot(row: int, column: int, id: String):
-	if selected_formation_id != "" and selected_formation_id != id and formation_campaign.move_formation_member(selected_formation_id,row,column):
-		selected_formation_id = ""
-		formation_dirty = true
-	else:
-		selected_formation_id = "" if selected_formation_id == id else id
+func click_formation_slot(_row: int, _column: int, id: String):
+	selected_formation_id = id
 	show_formation()
 
 func move_formation_slot(id: String, row: int, column: int):
@@ -1692,26 +1694,10 @@ func move_team_member(id: String, rank: int, column: int):
 	if changed and campaign.state == "battle": install_battle(campaign.retry())
 	show_team(id)
 
-func click_team_position(rank: int, column: int, id: String):
-	if team_selection != "" and team_selection != id and campaign.can_edit_formation():
-		if campaign.move_formation_member(team_selection,rank,column):
-			if campaign.state == "battle": install_battle(campaign.retry())
-			show_team(team_selection)
-			return
+func click_team_position(_rank: int, _column: int, id: String):
 	show_team(id)
 
 func click_team_reserve(id: String):
-	if team_selection != "" and campaign.can_edit_formation():
-		var positions: Dictionary = campaign.formation_positions()
-		if positions.has(team_selection):
-			if id == "":
-				move_team_member(team_selection,-1,-1)
-				return
-			var recipient: Dictionary = campaign.trait_member(team_selection)
-			if campaign.move_formation_member(id,Campaign.formation_row(recipient),int(positions[team_selection][1])):
-				if campaign.state == "battle": install_battle(campaign.retry())
-				show_team(id)
-				return
 	show_team(id)
 
 func show_team(id: String = ""):
@@ -1720,7 +1706,7 @@ func show_team(id: String = ""):
 		flow.button("back","返回战斗",func(): flow.hide())
 		return
 	team_selection = id
-	flow.reset(campaign.route_name+" / 队伍管理", "亡者名册", "上方调整出战位置，下方存放候补。拖动兵牌，或先选兵牌再点目标格；同类单位可交换，战斗开始行动后锁定布阵。")
+	flow.reset(campaign.route_name+" / 队伍管理", "亡者名册", "上方调整出战位置，下方存放候补。点击只选择兵牌；拖动才会移动或交换同类单位，战斗开始行动后锁定布阵。")
 	var toolbar = flow.row()
 	flow.button("back","返回战斗" if campaign.state == "battle" else "返回旅程",func():
 		if campaign.state == "battle": flow.hide()
@@ -1728,7 +1714,7 @@ func show_team(id: String = ""):
 	,toolbar)
 	flow.buttons["formation_back"] = flow.buttons.back
 	flow.button("sacrifice_entry","献祭",show_sacrifice_menu,toolbar,not campaign.can_attribute())
-	flow.button("formation","调整站位：选中后点格子",open_formation,toolbar,not campaign.can_edit_formation())
+	flow.button("formation","调整站位：拖动兵牌",open_formation,toolbar,not campaign.can_edit_formation())
 	var count_label = flow.label("队伍 %d人 · 出战最多12人" % campaign.roster.size(),18,Color("d6c18b"))
 	count_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var slots: Array = campaign.formation_slots()
@@ -1752,10 +1738,15 @@ func show_team(id: String = ""):
 		if d.has("evolve_to"): flow.label("蝇王之赐：%d/%d次；战后进化为%s" % [int(chosen.get("growth_hits",0)),int(d.evolve_hits),campaign.definitions[d.evolve_to].name],17,Color("bbc8c7"),info)
 		if d.has("trait_description"): flow.label(str(d.trait_description),17,Color("d6c18b"),info)
 		for kind in d.get("extra_actions",{}): flow.label("%s · %dAP" % [d.extra_actions[kind].name,d.extra_actions[kind].cost],16,Color("bbc8c7"),info)
+		var sacrifice_source := Campaign.Traits.source(str(chosen.type))
+		if chosen.type == "pale_lady":
+			flow.label("作为祭品：不可献祭",17,Color("bbc8c7"),info)
+		elif Campaign.Traits.EFFECTS.has(sacrifice_source):
+			flow.label("作为祭品的效果："+str(Campaign.Traits.EFFECTS[sacrifice_source].text),17,Color("d6c18b"),info)
+		else:
+			flow.label("作为祭品：暂无强化效果",17,Color("bbc8c7"),info)
 		flow.label("献祭强化 %d/%d" % [chosen.get("sacrifice_traits",[]).size(),Campaign.Traits.capacity(chosen)],18,Color("d6c18b"),info)
 		for key in chosen.get("sacrifice_traits",[]): flow.label(Campaign.Traits.EFFECTS[key].text,16,Color("b9d8d3"),info)
-		if campaign.formation_positions().has(chosen.id):
-			flow.button("bench_member","移至候补",move_team_member.bind(str(chosen.id),-1,-1),info,not campaign.can_edit_formation() or campaign.formation_positions().size() <= 1)
 	var reserves: Array = campaign.reserve_members()
 	var stash = flow.card("候补随从 · %d人" % reserves.size(),"不上场的随从仍保留，可献祭或换入；空格也可接收拖入的出战单位。",columns)
 	var scroll := ScrollContainer.new()
@@ -1773,7 +1764,7 @@ func show_team(id: String = ""):
 
 func show_sacrifice_menu():
 	if campaign == null or not campaign.can_attribute(): return
-	flow.reset("队伍管理 / 献祭","献祭欲石","")
+	flow.reset("队伍管理 / 献祭","献祭石","")
 	var columns = flow.row()
 	var charge = flow.card("充能","每场可用%d次。献祭%d名仆从，上限加1。" % [campaign.resurrection_limit,campaign.resurrection_upgrade_cost()],columns)
 	flow.button("resurrection_upgrade","充能",show_route_payment.bind("resurrection",[]),charge)
@@ -1783,18 +1774,91 @@ func show_sacrifice_menu():
 	flow.button("summon_elite","召唤",show_elite_summoning,summon)
 	flow.button("back_sacrifice","返回队伍",func(): show_team(team_selection))
 
-func open_attribution():
+class AttributeSlot extends Button:
+	var member_id := ""
+	var is_material := false
+	var accepts: Callable
+	var dropped: Callable
+	func _get_drag_data(_position: Vector2) -> Variant:
+		if not is_material or member_id == "": return null
+		var preview := Label.new()
+		preview.text = "献祭材料\n"+text
+		set_drag_preview(preview)
+		return {"sacrifice_material":member_id}
+	func _can_drop_data(_position: Vector2, data: Variant) -> bool:
+		return data is Dictionary and data.has("sacrifice_material") and accepts.call(str(data.sacrifice_material),member_id)
+	func _drop_data(_position: Vector2, data: Variant):
+		if _can_drop_data(_position,data): dropped.call(str(data.sacrifice_material),member_id)
+
+func can_drop_attribute(donor_id: String, recipient_id: String) -> bool:
+	if campaign == null or not campaign.can_attribute() or donor_id == recipient_id: return false
+	var donor: Dictionary = campaign.trait_member(donor_id)
+	return not donor.is_empty() and donor.type != "pale_lady" and not campaign.trait_member(recipient_id).is_empty() and Campaign.Traits.EFFECTS.has(Campaign.Traits.source(str(donor.type)))
+
+func drop_attribute(donor_id: String, recipient_id: String):
+	if can_drop_attribute(donor_id,recipient_id): show_attribution.call_deferred(recipient_id,donor_id)
+
+func attribute_slot(parent: Node, member: Dictionary, column: int, selected_id: String):
+	var slot := AttributeSlot.new()
+	slot.member_id = str(member.get("id",""))
+	slot.accepts = can_drop_attribute
+	slot.dropped = drop_attribute
+	slot.custom_minimum_size = Vector2(68,70)
+	slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	slot.add_theme_font_size_override("font_size",13)
+	slot.clip_text = true
+	slot.text = str(column+1) if column >= 0 else "+"
+	if not member.is_empty():
+		var source := Campaign.Traits.source(str(member.type))
+		slot.is_material = member.type != "pale_lady" and Campaign.Traits.EFFECTS.has(source)
+		slot.text = "%s\n%s\n%d/%d" % ["亲信" if Campaign.formation_row(member) == 1 else "仆从",campaign.definitions[member.type].name,member.hp,member.max_hp]
+		slot.tooltip_text = ("拖到其他单位身上作为强化材料：\n"+str(Campaign.Traits.EFFECTS[source].text)) if slot.is_material else "可接受强化，不能作为献祭材料。"
+		slot.pressed.connect(open_attribution.bind(str(member.id)))
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color("242820") if column < 0 else Color("1b302e")
+	style.border_color = Color("b49a63") if slot.member_id == selected_id and selected_id != "" else Color("526054")
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(4)
+	slot.add_theme_stylebox_override("normal",style)
+	var hover_style := style.duplicate()
+	hover_style.border_color = Color("e4c780")
+	hover_style.set_border_width_all(2)
+	slot.add_theme_stylebox_override("hover",hover_style)
+	parent.add_child(slot)
+	if slot.member_id != "": flow.buttons["attribute_unit_"+slot.member_id] = slot
+
+func open_attribution(selected_id: String = ""):
 	if campaign == null or not campaign.can_attribute(): return
-	if not campaign.trait_member(team_selection).is_empty():
-		show_attribution(team_selection)
-		return
-	flow.reset("献祭欲石 / 强化", "选择强化对象", "先选择接受强化的随从，再选择祭品。确认献祭前不会消耗单位。")
+	flow.reset("献祭石 / 强化", "献祭强化", "将材料随从拖到要强化的单位身上。松开后预览并确认；这里不会改变出战位置。")
 	flow.button("back_attribute_selection","返回献祭",show_sacrifice_menu)
+	var slots: Array = campaign.formation_slots()
+	for rank in [0,1]:
+		flow.label("仆从 · 前排" if rank == 0 else "亲信 · 后排",19,Color("d6c18b"))
+		var grid := GridContainer.new()
+		grid.columns = Campaign.FORMATION_COLUMNS
+		grid.add_theme_constant_override("h_separation",5)
+		flow.body.add_child(grid)
+		for column in Campaign.FORMATION_COLUMNS:
+			attribute_slot(grid,campaign.trait_member(slots[rank][column]),column,selected_id)
+	var columns = flow.row()
+	var chosen: Dictionary = campaign.trait_member(selected_id)
+	var info = flow.card("随从详情" if chosen.is_empty() else follower_label(chosen),"点击兵牌查看词条；拖动材料到目标身上进行强化。",columns)
+	info.get_parent().custom_minimum_size.x = 300
+	info.get_parent().size_flags_horizontal = Control.SIZE_FILL
+	if not chosen.is_empty():
+		flow.label("生命 %d/%d · 强化 %d/%d" % [chosen.hp,chosen.max_hp,chosen.get("sacrifice_traits",[]).size(),Campaign.Traits.capacity(chosen)],18,Color("bbc8c7"),info)
+		for key in chosen.get("sacrifice_traits",[]): flow.label(Campaign.Traits.EFFECTS[key].text,17,Color("d6c18b"),info)
+		var source := Campaign.Traits.source(str(chosen.type))
+		if chosen.type != "pale_lady" and Campaign.Traits.EFFECTS.has(source): flow.label("作为材料："+str(Campaign.Traits.EFFECTS[source].text),17,Color("bbc8c7"),info)
+	var reserves: Array = campaign.reserve_members()
+	var stash = flow.card("候补随从 · %d人" % reserves.size(),"候补也可作为材料或接受强化。",columns)
 	var grid := GridContainer.new()
-	grid.columns = 3
-	flow.body.add_child(grid)
-	for member in campaign.roster:
-		flow.button("recipient_"+str(member.id),follower_label(member),show_attribution.bind(str(member.id)),grid)
+	grid.columns = 8
+	grid.add_theme_constant_override("h_separation",5)
+	grid.add_theme_constant_override("v_separation",5)
+	stash.add_child(grid)
+	for member in reserves: attribute_slot(grid,member,-1,selected_id)
+	for i in maxi(1,16-reserves.size()): attribute_slot(grid,{},-1,selected_id)
 
 func retry_current():
 	if busy: return
@@ -1811,7 +1875,7 @@ func show_defeat():
 
 func show_elite_summoning(donor_id := "", notice := ""):
 	if campaign == null or not campaign.can_attribute(): return
-	flow.reset("献祭欲石 / 召唤", "召唤亡骸禁卫", "累计献祭5名随从，获得1名可操控的禁卫。可以逐次献祭，进度跨关保留。")
+	flow.reset("献祭石 / 召唤", "召唤亡骸禁卫", "累计献祭5名随从，获得1名可操控的禁卫。可以逐次献祭，进度跨关保留。")
 	var columns = flow.row()
 	var d: Dictionary = campaign.definitions.revenant
 	var preview = flow.card("献祭进度 %d / 5" % campaign.elite_sacrifice_progress,"禁卫 · 亲信 · 可操控\n%d生命 · 基础伤害%d · %dAP · 速度%d\n每累计5名，自动加入队伍；随后可继续积累下一名。" % [d.hp,d.damage,d.ap,d.speed],columns)
@@ -1825,7 +1889,7 @@ func show_elite_summoning(donor_id := "", notice := ""):
 			if campaign.sacrifice_for_elite(donor_id):
 				show_elite_summoning("","亡骸禁卫已加入队伍！" if complete else "献祭已完成，累计进度已保留。")
 		,preview)
-	var offerings = flow.card("选择献祭随从","苍白夫人不能献祭。选择后需点击确认。",columns)
+	var offerings = flow.card("选择献祭随从","冥王使徒不能献祭。选择后需点击确认。",columns)
 	var count := 0
 	for member in campaign.roster:
 		if member.type == "pale_lady": continue
@@ -1840,46 +1904,31 @@ func show_attribution(recipient_id: String, donor_id := "", replace_slot := -1):
 	if recipient.is_empty(): return
 	var donor: Dictionary = campaign.trait_member(donor_id)
 	var slots: Array = recipient.get("sacrifice_traits",[])
-	var same_source := -1
-	if not donor.is_empty():
-		same_source = slots.find(Campaign.Traits.source(str(donor.type)))
-		if same_source >= 0: replace_slot = same_source
 	var capacity: int = Campaign.Traits.capacity(recipient)
-	flow.reset("献祭欲石 / 强化", "强化随从", "同兵种献祭只保留一条，再次献祭自动替换原词条。确认后祭品永久消失；取消不消耗随从。")
+	flow.reset("献祭石 / 强化", "选择强化材料", "同名强化可重复占槽；有空位时新增，槽位已满需选择旧词条替换。确认后祭品永久消失；取消不消耗随从。")
 	var columns = flow.row()
 	var equipped = flow.card(follower_label(recipient),"生命 %d/%d · 强化 %d/%d" % [recipient.hp,recipient.max_hp,slots.size(),capacity],columns)
 	for index in capacity:
 		if index < slots.size():
 			var key: String = slots[index]
-			var source_name: String = campaign.definitions.get(key,campaign.definitions.get("hollow_"+key,{})).get("name",key)
+			var source_name: String = campaign.definitions.get("hollow_"+key,campaign.definitions.get("bound_"+key,campaign.definitions.get(key,{}))).get("name",key)
 			var text: String = ("▶ " if index == replace_slot else "")+"槽%d · %s\n%s" % [index+1,source_name,Campaign.Traits.EFFECTS[key].text]
 			var button = flow.button("slot_%d" % index,text,show_attribution.bind(recipient_id,donor_id,index),equipped)
 			button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		else:
 			flow.button("slot_%d" % index,"＋ 空词条槽",show_attribution.bind(recipient_id,donor_id,-1),equipped)
-	var preview = flow.card("本次强化", "选择右侧随从，预览其献祭效果",columns)
+	var preview = flow.card("本次强化", "确认材料及效果后献祭；材料将永久消失。",columns)
 	if not donor.is_empty():
 		var key := Campaign.Traits.source(str(donor.type))
 		flow.label(follower_label(donor),22,Color("d6c18b"),preview)
 		flow.label(Campaign.Traits.EFFECTS[key].text,20,Color("c3e5df"),preview)
 		flow.label("祭品及其已有强化永久消失，不会转移或返还。",16,Color("dca990"),preview)
-		if same_source >= 0:
-			flow.label("已有同兵种词条：自动替换原槽，不增加效果或占用新槽。",17,Color("dfad88"),preview)
 		if replace_slot >= 0:
 			flow.label("替换槽%d：%s" % [replace_slot+1,Campaign.Traits.EFFECTS[slots[replace_slot]].text],17,Color("dfad88"),preview)
 		elif slots.size() >= capacity:
 			flow.label("槽位已满，请先点击左侧一个旧词条。",17,Color("dfad88"),preview)
 		flow.button("confirm_attribute","确认献祭",func():
-			if campaign.attribute(donor_id,recipient_id,replace_slot): show_attribution(recipient_id)
+			if campaign.attribute(donor_id,recipient_id,replace_slot): open_attribution(recipient_id)
 		,preview,slots.size() >= capacity and replace_slot < 0)
-	var offerings = flow.card("可献祭随从","夫人不可献祭；未设献祭效果的单位不列出。",columns)
-	var count := 0
-	for member in campaign.roster:
-		if member.id == recipient_id or member.type == "pale_lady": continue
-		var key := Campaign.Traits.source(str(member.type))
-		if not Campaign.Traits.EFFECTS.has(key): continue
-		count += 1
-		var button = flow.button("donor_"+str(member.id),follower_label(member)+"\n"+Campaign.Traits.EFFECTS[key].text,show_attribution.bind(recipient_id,str(member.id),replace_slot),offerings)
-		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	if count == 0: flow.label("没有可用祭品",18,Color("9faeae"),offerings)
+	flow.button("change_recipient","返回强化队伍（取消未确认选择）",open_attribution)
 	flow.button("cancel_attribute","返回献祭",show_sacrifice_menu)

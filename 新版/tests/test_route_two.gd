@@ -25,6 +25,15 @@ func run():
 				var friendlies: Array = c.battle.units.filter(func(u): return u.team == "undead")
 				assert(friendlies.filter(func(u): return u.autonomous).size() <= 9)
 				assert(friendlies.filter(func(u): return not u.autonomous).size() <= 3)
+				assert(c.battle.width == 20 and c.battle.height == 15)
+				var cells := {}
+				for unit in c.battle.units:
+					assert(not cells.has(str(unit.position)))
+					cells[str(unit.position)] = true
+					if unit.team != "human": continue
+					var ranged: bool = int(c.definitions[unit.type].get("ranged_range",0)) > 0
+					assert(unit.position[0] >= (16 if ranged else 13) and unit.position[0] <= (18 if ranged else 15))
+				assert(c.scattered_bandit_deployment(c.current_encounter().enemies,c.battle.height,int(c.battle_seeds[c.stage])) == c.scattered_bandit_deployment(c.current_encounter().enemies,c.battle.height,int(c.battle_seeds[c.stage])))
 				var enemy_types: Array = c.battle.setup.units.filter(func(u): return u.team == "human").map(func(u): return u.type)
 				for u in c.battle.units.duplicate():
 					if u.alive and u.team == "human": c.battle.die(u)

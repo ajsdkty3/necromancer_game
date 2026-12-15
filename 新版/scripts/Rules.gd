@@ -361,7 +361,7 @@ func execute(a: Dictionary) -> Array:
 		var corpse := unit(a.target)
 		var active_index := undead_order.find(active_undead())
 		var acted_and_current := undead_order.slice(0,active_index+1)
-		summon_zombie_from_corpse(corpse,"spell_zombie_"+str(corpse.id),"欲石",acted_and_current)
+		summon_zombie_from_corpse(corpse,"spell_zombie_"+str(corpse.id),"献祭石",acted_and_current)
 		undead_index = maxi(0,active_index)
 	else:
 		var u := unit(a.actor)
@@ -484,6 +484,8 @@ func execute(a: Dictionary) -> Array:
 func resolve_attack(u: Dictionary, a: Dictionary, d: Dictionary):
 	var action: Dictionary = d.get("extra_actions",{}).get(a.kind,{"cost":d.normal_cost,"name":d.normal_name})
 	spend(u,int(action.cost))
+	if d.get("growth_on_attack",false):
+		u.growth_hits = int(u.get("growth_hits",0))+1
 	var target := unit(a.target)
 	var projectile: Dictionary = {}
 	if d.has("ranged_range"):
@@ -671,7 +673,7 @@ func hit(source: Dictionary, target: Dictionary, base_damage: int, reason: Strin
 			emit("heal","%s 食尸鬼献祭词条：对尸体实际造成%d伤害，回复%d生命" % [log_unit(source),hp_before-int(receiver.hp),recovered],{"target":source.id,"amount":recovered})
 	var transfer := "（护卫替%s承伤）" % log_unit(target) if receiver.id != target.id else ""
 	emit("damage", "%s → %s%s【%s】：%s；HP %d→%d" % [log_unit(source), log_unit(receiver), transfer, reason, formula, hp_before, receiver.hp], {"source":source.id, "original_target":target.id, "target":receiver.id, "amount":amount, "base_damage":base_damage, "trait_bonus":trait_bonus, "hp_before":hp_before, "hp_after":receiver.hp, "hp_loss":hp_before-int(receiver.hp)})
-	if not independent and source.alive and not receiver.corpse and receiver.team != source.team and receiver.hp < hp_before:
+	if not independent and source.alive and not definitions[source.type].get("growth_on_attack",false) and not receiver.corpse and receiver.team != source.team and receiver.hp < hp_before:
 		source.growth_hits = int(source.get("growth_hits",0))+1
 	if not independent and receiver.hp < hp_before and not receiver.corpse:
 		for key in source.get("sacrifice_traits",[]): lose_morale(receiver,int(Traits.EFFECTS.get(key,{}).get("morale",0)))

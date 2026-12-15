@@ -2,6 +2,18 @@ extends SceneTree
 const Campaign = preload("res://scripts/Campaign.gd")
 
 func _initialize():
+	var route_two = Campaign.new(2)
+	route_two.start_new(42)
+	assert(route_two.choose_followers(0))
+	route_two.advance()
+	assert(route_two.battle.height == 15)
+	assert(route_two.battle.unit("pale_lady").position == [3,7])
+	for u in route_two.battle.units:
+		if u.team == "undead" and u.id != "pale_lady":
+			assert(u.position[1] in [6,8])
+	var servant: String = route_two.roster[1].id
+	assert(route_two.move_formation_member(servant,0,11))
+	assert(route_two.formation_positions()[servant] == [5,12])
 	for choice in [0,1]:
 		var initial = Campaign.new()
 		initial.start_new(42)

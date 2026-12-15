@@ -53,11 +53,13 @@ func run():
 	assert(c.attribute("z1","guard"))
 	assert(c.attribute("z2","guard"))
 	assert(c.attribute("s","guard"))
-	assert(c.trait_member("guard").max_hp == 12)
-	assert(c.trait_member("guard").sacrifice_traits == ["zombie","scavenger"])
-	assert(c.attribute("d","guard"))
+	assert(c.trait_member("guard").max_hp == 13)
+	assert(c.trait_member("guard").sacrifice_traits == ["zombie","zombie","scavenger"])
+	assert(not c.attribute("d","guard"))
+	assert(not c.trait_member("d").is_empty())
+	assert(c.attribute("d","guard",1))
 	assert(c.roster.size() == 1 and c.roster[0].max_hp == 12)
-	assert(c.roster[0].sacrifice_traits == ["zombie","scavenger","dog"])
+	assert(c.roster[0].sacrifice_traits == ["zombie","dog","scavenger"])
 	c.roster.append(member("z3"))
 	c.state = "battle"
 	assert(not c.attribute("z3","guard"))
@@ -65,8 +67,8 @@ func run():
 	c.roster = [member("h"),member("z1"),member("z2","hollow_scavenger"),member("z3"),member("d","hollow_dog")]
 	assert(c.attribute("z1","h") and c.attribute("z2","h"))
 	assert(not c.attribute("d","h"))
-	assert(c.attribute("z3","h",1)) # Same source replaces its own slot even when full.
-	assert(c.trait_member("h").sacrifice_traits == ["zombie","scavenger"])
+	assert(c.attribute("z3","h",1)) # Explicitly replace the chosen slot, even with a duplicate source.
+	assert(c.trait_member("h").sacrifice_traits == ["zombie","zombie"])
 	c.stage = 4
 	var e = c.launch()
 	assert(e.unit("h").sacrifice_traits.size() == 2 and e.unit("h").max_hp == 12)
@@ -117,6 +119,19 @@ func run():
 	scene.campaign = Campaign.new()
 	scene.campaign.state = "camp"
 	scene.campaign.roster = [member("guard","revenant"),member("donor")]
+	scene.open_attribution()
+	var target_slot = scene.flow.buttons.attribute_unit_guard
+	assert(target_slot._can_drop_data(Vector2.ZERO,{"sacrifice_material":"donor"}))
+	assert(not target_slot._can_drop_data(Vector2.ZERO,{"sacrifice_material":"guard"}))
+	assert(not target_slot._can_drop_data(Vector2.ZERO,{"team_member":"donor"}))
+	var positions = scene.campaign.formation_positions().duplicate(true)
+	target_slot._drop_data(Vector2.ZERO,{"sacrifice_material":"donor"})
+	await process_frame
+	assert(scene.campaign.roster.size() == 2)
+	assert(scene.campaign.formation_positions() == positions)
+	assert(scene.flow.buttons.has("confirm_attribute"))
+	scene.flow.buttons.change_recipient.pressed.emit()
+	assert(scene.campaign.roster.size() == 2 and scene.flow.buttons.has("attribute_unit_guard"))
 	scene.show_attribution("guard","donor")
 	assert(scene.flow.buttons.has("confirm_attribute"))
 	assert(scene.campaign.roster.size() == 2)
@@ -127,6 +142,7 @@ func run():
 		root.get_texture().get_image().save_png(OS.get_environment("TEMP")+"/necro_sacrifice.png")
 	scene.flow.buttons.confirm_attribute.pressed.emit()
 	assert(scene.campaign.roster.size() == 1)
+	assert(scene.flow.buttons.has("attribute_unit_guard") and not scene.flow.buttons.has("attribute_unit_donor"))
 	scene.queue_free()
 	await process_frame
 	print("Sacrifice slots, combat effects, persistence and UI passed")

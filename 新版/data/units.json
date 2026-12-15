@@ -68,7 +68,7 @@
     "special": "",
     "special_name": "",
     "special_cost": 0,
-    "name": "凶悍的肉体"
+    "name": "挥舞双斧的肉体"
   },
   "ambusher": {
     "hp": 8,
@@ -82,7 +82,7 @@
     "special": "",
     "special_name": "",
     "special_cost": 0,
-    "name": "隐匿的肉体",
+    "name": "暗中放箭的肉体",
     "ranged_range": 5
   },
   "hollow_hook": {
@@ -101,7 +101,7 @@
     "name": "复生钩镰兵"
   },
   "pale_lady": {
-    "name": "苍白夫人",
+    "name": "冥王使徒",
     "hp": 10,
     "ap": 6,
     "speed": 10,
@@ -116,10 +116,8 @@
       }
     },
     "command_costs": {
-      "SCATTER": 1,
       "ORDER_ATTACK": 1,
-      "ORDER_DEFEND": 1,
-      "AUTO_ATTACK": 1
+      "ORDER_DEFEND": 1
     },
     "special": "",
     "special_name": "",
@@ -141,7 +139,7 @@
     "role": "亲信"
   },
   "scavenger": {
-    "name": "衣衫褴褛的肉体",
+    "name": "割肉的肉体",
     "hp": 8,
     "ap": 6,
     "speed": 4,
@@ -155,7 +153,7 @@
     "role": "强盗"
   },
   "vagrant": {
-    "name": "骨瘦如柴的肉体",
+    "name": "投石的肉体",
     "hp": 5,
     "ap": 6,
     "speed": 3,
@@ -286,7 +284,7 @@
     "name": "复生强盗"
   },
   "headhunter": {
-    "name": "敏锐的肉体",
+    "name": "远程狙杀的肉体",
     "hp": 10,
     "ap": 6,
     "speed": 9,
@@ -301,7 +299,7 @@
     "ranged_range": 5
   },
   "brute": {
-    "name": "魁梧的肉体",
+    "name": "蛮力的肉体",
     "hp": 15,
     "ap": 6,
     "speed": 3,
@@ -315,7 +313,7 @@
     "special_cost": 0
   },
   "butcher": {
-    "name": "血腥的肉体",
+    "name": "肢解血肉的肉体",
     "hp": 10,
     "ap": 6,
     "speed": 4,
@@ -329,7 +327,7 @@
     "special_cost": 0
   },
   "dog": {
-    "name": "恶犬",
+    "name": "撕咬的肉体",
     "hp": 5,
     "ap": 9,
     "speed": 10,
@@ -343,7 +341,7 @@
     "special_cost": 0
   },
   "executioner": {
-    "name": "冷酷的肉体",
+    "name": "处决者的肉体",
     "hp": 15,
     "ap": 6,
     "speed": 3,
@@ -662,8 +660,9 @@
     "wound_scale": true,
     "heal_scale": true,
     "evolve_hits": 5,
+    "growth_on_attack": true,
     "evolve_to": "hollow_rotfly",
-    "trait_description": "啃咬：十字一格单体，基础伤害×1、等量创伤，并恢复等量生命。对存活敌人造成5次攻击伤害后战后进化为腐蝇，计数跨战斗保留。"
+    "trait_description": "啃咬：十字一格单体，基础伤害×1、等量创伤，并恢复等量生命。执行5次进攻后战后进化为腐蝇（攻击尸体、友军或未造成伤害也计数），计数跨战斗保留。"
   },
   "hollow_rotfly": {
     "hp": 15,

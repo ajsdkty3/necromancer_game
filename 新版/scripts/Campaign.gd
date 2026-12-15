@@ -107,7 +107,7 @@ func formation_slots() -> Array:
 	var rows := [[],[]]
 	# Reserve slots are not the board height. Center default deployments on
 	# the actual battlefield, expanding only for large armies or manual slots.
-	var board_rows := 10
+	var board_rows := FORMATION_COLUMNS if route_id == 2 else 10
 	for member in roster:
 		board_rows = maxi(board_rows,int(formation.get(member.id,-1))+1)
 	var default_slots := deployment_cells(0,board_rows,0,1)
@@ -140,7 +140,7 @@ func formation_positions() -> Dictionary:
 	for row in 2:
 		for column in FORMATION_COLUMNS:
 			var id: String = slots[row][column]
-			if id != "": positions[id] = [5 if row == 0 else 3,column]
+			if id != "": positions[id] = [5 if row == 0 else 3,column + (1 if route_id == 2 else 0)]
 	return positions
 
 func can_edit_formation() -> bool:
@@ -182,6 +182,40 @@ func reserve_members() -> Array:
 	var deployed := formation_positions()
 	return roster.filter(func(member): return not deployed.has(member.id))
 
+func scattered_bandit_deployment(enemies: Dictionary, rows: int, seed_value: int) -> Array:
+	var deployment_rng := RandomNumberGenerator.new()
+	deployment_rng.seed = seed_value
+	var groups: Array = [[],[]]
+	for archetype in enemies:
+		var group := 1 if int(definitions[archetype].get("ranged_range",0)) > 0 else 0
+		for number in int(enemies[archetype]):
+			groups[group].append({"id":"%s_%d" % [archetype,number],"name":definitions[archetype].name,"type":archetype,"team":"human","faction":"bandit"})
+	var deployed: Array = []
+	for group in 2:
+		var members: Array = groups[group]
+		# 独立部署随机源：重试站位固定，不影响战斗与奖励随机数。
+		for i in range(members.size()-1,0,-1):
+			var other := deployment_rng.randi_range(0,i)
+			var saved = members[i]
+			members[i] = members[other]
+			members[other] = saved
+		var columns := [0,1,2]
+		for i in range(2,0,-1):
+			var other := deployment_rng.randi_range(0,i)
+			var saved = columns[i]
+			columns[i] = columns[other]
+		var available: Array = [[],[],[]]
+		for column in 3:
+			for y in rows:
+				available[column].append({"y":y,"score":absf(y-(rows-1)*0.5)*0.6+deployment_rng.randf_range(0,2.5)})
+			available[column].sort_custom(func(a,b): return a.score < b.score)
+		for i in members.size():
+			var column: int = columns[i%3]
+			var slot: Dictionary = available[column].pop_front()
+			members[i].position = [13+group*3+column,int(slot.y)]
+			deployed.append(members[i])
+	return deployed
+
 func launch():
 	if state != "camp" or stage > last_stage or roster.is_empty(): return null
 	if node().kind != "battle":
@@ -201,7 +235,7 @@ func launch():
 		if fallback.is_empty(): fallback = roster[0]
 		formation.erase(fallback.id)
 		positions_by_id = formation_positions()
-	var rows := 10
+	var rows := 15 if route_id == 2 else 10
 	for position in positions_by_id.values():
 		rows = maxi(rows,int(position[1])+1)
 	var entries: Array = []
@@ -209,15 +243,18 @@ func launch():
 		if not positions_by_id.has(member.id): continue
 		var is_automatic := formation_row(member) != 1
 		entries.append({"id":member.id,"name":definitions[member.type].name,"type":member.type,"team":"undead","position":positions_by_id[member.id],"autonomous":is_automatic,"growth_hits":int(member.get("growth_hits",0)),"damage_bonus":int(member.get("damage_bonus",0)),"sacrifice_traits":member.get("sacrifice_traits",[]).duplicate()})
-	var enemy_count := 0
-	for value in encounter.enemies.values(): enemy_count += int(value)
-	var positions := deployment_cells(13,rows,1,enemy_count)
-	var index := 0
-	for archetype in encounter.enemies:
-		for number in int(encounter.enemies[archetype]):
-			entries.append({"id":"%s_%d" % [archetype,number],"name":definitions[archetype].name,"type":archetype,"team":"human","faction":"bandit","position":positions[index]})
-			index += 1
-	var setup := {"name":"%s · 第%d节点 · %s" % [route_name,stage,encounter_label(encounter)],"width":24,"height":rows,"seed":battle_seeds[stage],"obstacles":[],"units":entries,"relics":relics.duplicate(),"resurrection_limit":resurrection_limit}
+	if route_id == 2:
+		entries.append_array(scattered_bandit_deployment(encounter.enemies,rows,int(battle_seeds[stage])))
+	else:
+		var enemy_count := 0
+		for value in encounter.enemies.values(): enemy_count += int(value)
+		var positions := deployment_cells(13,rows,1,enemy_count)
+		var index := 0
+		for archetype in encounter.enemies:
+			for number in int(encounter.enemies[archetype]):
+				entries.append({"id":"%s_%d" % [archetype,number],"name":definitions[archetype].name,"type":archetype,"team":"human","faction":"bandit","position":positions[index]})
+				index += 1
+	var setup := {"name":"%s · 第%d节点 · %s" % [route_name,stage,encounter_label(encounter)],"width":20 if route_id == 2 else 24,"height":rows,"seed":battle_seeds[stage],"obstacles":[],"units":entries,"relics":relics.duplicate(),"resurrection_limit":resurrection_limit}
 	battle = Rules.new(int(battle_seeds[stage]),true,1,setup)
 	for member in roster:
 		var unit: Dictionary = battle.unit(member.id)
@@ -334,7 +371,6 @@ func attribute(donor_id: String, recipient_id: String, replace_slot := -1) -> bo
 	var source := Traits.source(str(donor.type))
 	if not Traits.EFFECTS.has(source): return false
 	var slots: Array = recipient.get("sacrifice_traits",[]).duplicate()
-	if source in slots: replace_slot = slots.find(source)
 	if replace_slot < -1 or replace_slot >= slots.size(): return false
 	if replace_slot == -1 and slots.size() >= Traits.capacity(recipient): return false
 	var previous_hp := Traits.hp_bonus(slots)
