@@ -361,7 +361,7 @@ func execute(a: Dictionary) -> Array:
 		var corpse := unit(a.target)
 		var active_index := undead_order.find(active_undead())
 		var acted_and_current := undead_order.slice(0,active_index+1)
-		summon_zombie_from_corpse(corpse,"spell_zombie_"+str(corpse.id),"复生咒",acted_and_current)
+		summon_zombie_from_corpse(corpse,"spell_zombie_"+str(corpse.id),"欲石",acted_and_current)
 		undead_index = maxi(0,active_index)
 	else:
 		var u := unit(a.actor)
@@ -442,7 +442,7 @@ func execute(a: Dictionary) -> Array:
 					var victim := occupant(position)
 					if victim.is_empty(): continue
 					targets.append(victim.id)
-				emit("attack","%s 使用%s" % [log_unit(u),d.normal_name],{"actor":u.id,"targets":targets})
+				emit("attack","%s 使用%s" % [log_unit(u),d.normal_name],{"actor":u.id,"targets":targets,"affected_cells":cells.map(packed)})
 				for id in targets:
 					if winner != "": break
 					var victim := unit(id)
@@ -457,7 +457,7 @@ func execute(a: Dictionary) -> Array:
 				var targets: Array = []
 				for target in units:
 					if target.alive and target.id != u.id and adjacent8(cell(u.position), cell(target.position)): targets.append(target.id)
-				emit("attack", "%s 使用横扫" % log_unit(u), {"actor":u.id, "targets":targets})
+				emit("attack", "%s 使用横扫" % log_unit(u), {"actor":u.id,"targets":targets,"affected_cells":attack_area_cells(u,1)})
 				for id in targets:
 					if winner != "": break
 					if unit(id).alive: hit(u, unit(id), int(d.damage), "横扫",false,0,1,false,false)
@@ -905,6 +905,15 @@ func area_contains(actor: Dictionary, p: Vector2i) -> bool:
 	var delta := (p-cell(actor.position)).abs()
 	return p != cell(actor.position) and maxi(delta.x,delta.y) <= int(definitions[actor.type].get("area_radius",1))
 
+func attack_area_cells(actor: Dictionary, radius: int) -> Array:
+	var origin := cell(actor.position)
+	var cells: Array = []
+	for y in range(maxi(0,origin.y-radius),mini(height,origin.y+radius+1)):
+		for x in range(maxi(0,origin.x-radius),mini(width,origin.x+radius+1)):
+			var position := Vector2i(x,y)
+			if position != origin: cells.append(packed(position))
+	return cells
+
 func undead_area_targets(actor: Dictionary) -> Array:
 	var kind: String = definitions[actor.type].normal
 	return units.filter(func(t): return t.alive and t.id != actor.id and area_contains(actor,cell(t.position)) and (kind == "SCREAM" or (t.team != "undead" if kind == "DETONATE" else t.team != actor.team and not t.corpse)))
@@ -913,7 +922,7 @@ func resolve_undead_area(actor: Dictionary):
 	var d := unit_definition(actor)
 	var targets := undead_area_targets(actor)
 	effect_depth += 1
-	emit("attack","%s 使用%s" % [log_unit(actor),d.normal_name],{"actor":actor.id,"targets":targets.map(func(t): return t.id)})
+	emit("attack","%s 使用%s" % [log_unit(actor),d.normal_name],{"actor":actor.id,"targets":targets.map(func(t): return t.id),"affected_cells":attack_area_cells(actor,int(d.get("area_radius",1)))})
 	var healing := maxi(0,int(d.damage)-int(actor.get("bruises",0)))
 	for target in targets:
 		if not target.alive: continue

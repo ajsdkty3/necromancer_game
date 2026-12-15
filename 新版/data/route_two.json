@@ -76,7 +76,19 @@
           "brute": 1,
           "butcher": 2,
           "dog": 3,
-          "ambusher": 2
+          "ambusher": 2,
+          "vagrant": 1
+        },
+        "reward": {}
+      },
+      {
+        "enemies": {
+          "executioner": 1,
+          "brute": 1,
+          "butcher": 2,
+          "raider": 3,
+          "ambusher": 2,
+          "headhunter": 1
         },
         "reward": {}
       }
@@ -99,6 +111,18 @@
           "brute": 2,
           "headhunter": 1,
           "dog": 3,
+          "butcher": 2,
+          "ambusher": 2
+        },
+        "reward": {}
+      },
+      {
+        "enemies": {
+          "executioner": 1,
+          "brute": 2,
+          "headhunter": 1,
+          "ambusher": 3,
+          "raider": 2,
           "butcher": 2
         },
         "reward": {}

@@ -17,5 +17,6 @@ func _initialize():
 	var c = Campaign.new(1)
 	assert(c.definitions.hollow_vagrant.name == "复生流民")
 	assert(c.definitions.hollow_scavenger.name == "复生拾荒者")
+	assert(c.bundle_label({"raider":1,"scavenger":2,"zombie":1}) == "1复生强盗、2复生拾荒者、1僵尸")
 	print("Names: human bodies, resurrected followers, ranks and unchanged stats passed")
 	quit()

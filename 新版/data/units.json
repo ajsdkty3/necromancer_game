@@ -239,7 +239,7 @@
     "special": "",
     "special_name": "",
     "special_cost": 0,
-    "name": "复生劫掠者"
+    "name": "复生强盗"
   },
   "hollow_ambusher": {
     "hp": 8,
@@ -283,7 +283,7 @@
     "special": "",
     "special_name": "",
     "special_cost": 0,
-    "name": "复生劫掠者"
+    "name": "复生强盗"
   },
   "headhunter": {
     "name": "敏锐的肉体",
@@ -546,7 +546,7 @@
     "trait_description": "抓挠：十字一格单体，基础伤害×1。"
   },
   "hollow_ghoul": {
-    "hp": 10,
+    "hp": 8,
     "ap": 6,
     "speed": 5,
     "damage": 3,

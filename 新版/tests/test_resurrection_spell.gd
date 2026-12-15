@@ -16,6 +16,9 @@ func run():
 	scene.campaign = c
 	scene.campaign_mode = true
 	scene.show_team()
+	assert(scene.flow.buttons.has("sacrifice_entry") and not scene.flow.buttons.has("resurrection_upgrade"))
+	scene.flow.buttons.sacrifice_entry.pressed.emit()
+	assert(scene.flow.buttons.has("attribute_entry") and scene.flow.buttons.has("summon_elite"))
 	scene.flow.buttons.resurrection_upgrade.pressed.emit()
 	assert(scene.flow.buttons.confirm_payment.disabled)
 	var ids: Array = c.roster.filter(func(m): return Campaign.formation_row(m) == 0).map(func(m): return m.id)

@@ -354,7 +354,7 @@ func node() -> Dictionary:
 func bundle_label(bundle: Dictionary) -> String:
 	var parts: Array = []
 	for kind in bundle:
-		var d: Dictionary = definitions.get(kind,definitions.get("hollow_"+kind,{}))
+		var d: Dictionary = definitions.get("hollow_"+kind,definitions.get(kind,{}))
 		parts.append("%d%s" % [bundle[kind],d.get("name",kind)])
 	return "、".join(parts)
 

@@ -255,19 +255,11 @@ func unit_options(e) -> Array:
 			prefix.append(move)
 		for style in ["control","support"]:
 			var branch = fork(moved)
-			var has_clear_angle: bool = moved.winner == "" and moved.unit(id).alive and e.definitions[actor.type].has("ranged_range") and living(moved,"undead").any(func(target): return moved.clear_shot(moved.unit(id),target))
 			var sequence := prefix.duplicate(true)
-			var friendly_fire := false
-			var safe_attack := false
 			for action_index in 4:
 				if branch.winner != "" or not branch.unit(id).alive: break
 				var action := select_ability(branch,id,style)
 				if action.is_empty(): break
-				if is_attack(action):
-					var hits_friend := hits_ally(branch,branch.unit(id),action)
-					if safe_attack and hits_friend: break
-					friendly_fire = friendly_fire or hits_friend
-					safe_attack = safe_attack or not hits_friend
 				branch.execute(action)
 				sequence.append(action)
 			if branch.phase == "human" and branch.winner == "":
@@ -275,27 +267,8 @@ func unit_options(e) -> Array:
 				branch.execute(end)
 				sequence.append(end)
 			explored += 1
-			options.append({"state":branch,"actions":sequence,"score":evaluate(branch),"friendly_fire":friendly_fire,"safe_attack":safe_attack,"clear_angle":has_clear_angle})
-	if actor.get("faction","") == "bandit":
-		if options.any(func(option): return option.safe_attack and not option.friendly_fire):
-			return options.filter(func(option): return not option.friendly_fire)
-		if options.any(func(option): return option.friendly_fire):
-			var safe_positions := options.filter(func(option): return option.clear_angle and not option.friendly_fire)
-			return safe_positions if not safe_positions.is_empty() else options.filter(func(option): return option.friendly_fire)
+			options.append({"state":branch,"actions":sequence,"score":evaluate(branch)})
 	return options
-
-func is_attack(a: Dictionary) -> bool:
-	return a.kind in ["SLAUGHTER","CRUSH_ADVANCE","LACERATE","BITE","EXECUTION","CHOP","SHOOT","CARVE","STONE","HAMSTRING","DISARM","BASH"]
-
-func hits_ally(e, actor: Dictionary, a: Dictionary) -> bool:
-	if a.kind == "SLAUGHTER":
-		for p in e.slaughter_cells(actor,Rules.cell(a.cell)):
-			var target: Dictionary = e.occupant(p)
-			if not target.is_empty() and not target.corpse and target.team == actor.team: return true
-	elif e.definitions[actor.type].has("ranged_range"):
-		var target: Dictionary = e.shot_target(actor,Rules.cell(e.unit(a.target).position))
-		return not target.is_empty() and not target.corpse and target.team == actor.team
-	return false
 
 func select_ability(e, id: String, style: String) -> Dictionary:
 	var priority := Priority.choose(e,e.unit(id))
@@ -314,15 +287,13 @@ func select_ability(e, id: String, style: String) -> Dictionary:
 				if target.is_empty() or target.corpse: continue
 				if target.team == actor.team: friends_hit += 1
 				else: enemies_hit += 1
-			if enemies_hit == 0: continue
-			rank = 20.0 + enemies_hit*25.0 - (200.0 + friends_hit*50.0 if a.kind == "SLAUGHTER" and friends_hit > 0 else 0.0)
+			if enemies_hit == 0 or friends_hit > 0: continue
+			rank = 20.0 + enemies_hit*25.0
 		elif a.kind in ["CRUSH_ADVANCE","LACERATE","BITE","EXECUTION","CHOP","SHOOT","CARVE","STONE","HAMSTRING"]:
 			var target: Dictionary = e.unit(a.target)
 			if target.team == actor.team or target.corpse: continue
 			rank = 20.0 + (12.0 if e.surrounded(actor,target) or a.kind == "EXECUTION" else 0.0)
-			if e.definitions[actor.type].has("ranged_range") and not e.clear_shot(actor,target):
-				if not hits_ally(e,actor,a): continue
-				rank -= 250.0
+			if e.definitions[actor.type].has("ranged_range") and not e.clear_shot(actor,target): continue
 			var preferred: Dictionary = e.unit(focus_id) if e.definitions[actor.type].has("ranged_range") else melee_target(e,actor)
 			if not preferred.is_empty() and target.id == preferred.id: rank += 100.0
 		elif a.kind in ["DISARM","BASH"]:

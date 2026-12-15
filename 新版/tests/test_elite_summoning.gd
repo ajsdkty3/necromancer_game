@@ -38,6 +38,7 @@ func run():
 	scene.campaign = c
 	c.state = "camp"
 	scene.show_team()
+	scene.flow.buttons.sacrifice_entry.pressed.emit()
 	assert(scene.flow.buttons.has("summon_elite"))
 	scene.show_elite_summoning("zombie_2")
 	assert(c.elite_sacrifice_progress == 0)

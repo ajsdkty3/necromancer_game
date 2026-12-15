@@ -105,7 +105,7 @@ func test_ghoul():
 	assert(Hollow.choose_action(e).kind == "DEVOUR")
 	attack(e,"ghoul","DEVOUR","target_corpse")
 	assert(not e.unit("target_corpse").alive)
-	assert(e.unit("ghoul").hp == 17 and e.unit("ghoul").max_hp == 17 and e.unit("ghoul").ap == 2)
+	assert(e.unit("ghoul").hp == 15 and e.unit("ghoul").max_hp == 15 and e.unit("ghoul").ap == 2)
 
 func test_friendly_fire_planning():
 	var entries := [
@@ -121,9 +121,9 @@ func test_friendly_fire_planning():
 	e = fixture(entries,"human",[[0,1],[1,0],[1,2],[2,0],[2,2]])
 	e.human_order = ["archer"]
 	plan = Planner.new().plan(e.observation())
-	assert(plan.actions.any(func(a): return a.kind == "SHOOT"))
+	assert(plan.actions.all(func(a): return a.kind != "SHOOT"))
 	for action in plan.actions: e.execute(action)
-	assert(e.unit("friend").hp < e.unit("friend").max_hp)
+	assert(e.unit("friend").hp == e.unit("friend").max_hp)
 	e = fixture([
 		entry("executioner","executioner","human",[2,2],"bandit"),
 		entry("east","raider","human",[3,2],"bandit"),
@@ -132,6 +132,6 @@ func test_friendly_fire_planning():
 	],"human")
 	e.human_order = ["executioner"]
 	plan = Planner.new().plan(e.observation())
-	assert(plan.actions.any(func(a): return a.kind == "SLAUGHTER"))
+	assert(plan.actions.all(func(a): return a.kind != "SLAUGHTER"))
 	for action in plan.actions: e.execute(action)
-	assert(e.unit("east").hp < e.unit("east").max_hp or e.unit("south").hp < e.unit("south").max_hp)
+	assert(e.unit("east").hp == e.unit("east").max_hp and e.unit("south").hp == e.unit("south").max_hp)
