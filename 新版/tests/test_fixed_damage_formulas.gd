@@ -17,7 +17,7 @@ func run():
 	e.unit("actor").max_ap = 8
 	assert(e.surrounded(e.unit("actor"),e.unit("target")))
 	e.execute({"actor":"actor","kind":"SWEEP"})
-	assert(e.unit("target").hp == 10)
+	assert(e.unit("target").hp == 15)
 	assert(e.unit("a").hp == 10 and e.unit("b").hp == 10)
 	assert(e.unit("actor").ap == 0)
 	print("Fixed damage formulas and sweep exemption passed")

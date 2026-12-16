@@ -1,6 +1,7 @@
 extends RefCounted
-## Only clear corpses when no attack position is reachable with corpses intact.
+## Clear corpses when they block the attack route or force a long detour.
 const Rules = preload("res://scripts/Rules.gd")
+const CORPSE_PATH_COST := 3
 
 static func choose(e, id: String) -> Dictionary:
 	var actor: Dictionary = e.unit(id)
@@ -15,13 +16,15 @@ static func choose(e, id: String) -> Dictionary:
 	# Search the entire connected region, not just this turn's AP allowance.
 	var paths := {origin: []}
 	var queue := [origin]
+	var detour_cost: float = INF
 	while not queue.is_empty():
 		var p: Vector2i = queue.pop_front()
 		var probe := actor.duplicate(true)
 		probe.position = Rules.packed(p)
 		for enemy in enemies:
 			if e.attack_range(probe,Rules.cell(enemy.position)) and (not ranged or e.clear_shot(probe,enemy)):
-				return {}
+				detour_cost = minf(detour_cost,paths[p].size())
+				if detour_cost <= int(actor.max_ap): return {}
 		for direction in Rules.DIRS:
 			var q: Vector2i = p + direction
 			if paths.has(q) or e.blocked(q): continue
@@ -32,14 +35,17 @@ static func choose(e, id: String) -> Dictionary:
 	var costs := {origin: 0}
 	var routes := {origin: []}
 	var blocker_id := ""
+	var best_cost := detour_cost
 	while not frontier.is_empty():
 		frontier.sort_custom(func(a,b): return costs[a] < costs[b])
 		var p: Vector2i = frontier.pop_front()
+		if costs[p] >= best_cost: break
 		var probe := actor.duplicate(true)
 		probe.position = Rules.packed(p)
 		for enemy in enemies:
 			if not e.attack_range(probe,Rules.cell(enemy.position)): continue
 			var ray_blocker := ""
+			var ray_cost := 0
 			var clear := true
 			if ranged:
 				var delta := Rules.cell(enemy.position)-p
@@ -50,23 +56,26 @@ static func choose(e, id: String) -> Dictionary:
 					if e.obstacles.has(Rules.packed(ray)) or (not occupant.is_empty() and not occupant.corpse and occupant.id != id):
 						clear = false
 						break
-					if not occupant.is_empty() and occupant.corpse and ray_blocker == "": ray_blocker = occupant.id
+					if not occupant.is_empty() and occupant.corpse:
+						if ray_blocker == "": ray_blocker = occupant.id
+						ray_cost += CORPSE_PATH_COST
 					ray += direction
-			if not clear: continue
+			if not clear or costs[p] + ray_cost >= best_cost: continue
+			var candidate := ray_blocker
 			for step in routes[p]:
 				var occupant: Dictionary = e.occupant(Rules.cell(step))
 				if not occupant.is_empty() and occupant.corpse:
-					blocker_id = occupant.id
+					candidate = occupant.id
 					break
-			if blocker_id == "": blocker_id = ray_blocker
-			if blocker_id != "": break
-		if blocker_id != "": break
+			if candidate != "":
+				blocker_id = candidate
+				best_cost = costs[p] + ray_cost
 		for direction in Rules.DIRS:
 			var q: Vector2i = p+direction
 			if not e.inside(q) or e.obstacles.has(Rules.packed(q)): continue
 			var occupant: Dictionary = e.occupant(q)
 			if not occupant.is_empty() and not occupant.corpse and occupant.id != id: continue
-			var cost: int = costs[p]+1+(10 if not occupant.is_empty() and occupant.corpse else 0)
+			var cost: int = costs[p]+1+(CORPSE_PATH_COST if not occupant.is_empty() and occupant.corpse else 0)
 			if costs.has(q) and costs[q] <= cost: continue
 			costs[q] = cost
 			routes[q] = routes[p]+[Rules.packed(q)]

@@ -58,7 +58,7 @@ func test_cleave_and_commands():
 	assert(scene.buttons.all(func(button): return button.custom_minimum_size.x == 32))
 	scene.open_test_formation(6)
 	scene.start_test(6)
-	assert(Rules.is_hollow(scene.engine.unit("ghoul")) and scene.engine.unit("butcher").hp == 10)
+	assert(Rules.is_hollow(scene.engine.unit("ghoul")) and scene.engine.unit("butcher").hp == 14)
 	scene.queue_free()
 
 func test_bandit_attacks():
@@ -93,7 +93,7 @@ func test_bandit_attacks():
 		entry("victim","brute","human",[4,4],"bandit"),
 	])
 	attack(e,"zombie","SCRATCH","victim")
-	assert(e.unit("victim").hp == 11 and e.unit("zombie").ap == 1)
+	assert(e.unit("victim").hp == 16 and e.unit("zombie").ap == 1)
 
 func test_ghoul():
 	var e := fixture([

@@ -56,7 +56,12 @@ func run():
 	var target_slot = scene.flow.buttons["team_0_%d_%s" % [target_column,target_id]]
 	target_slot._drop_data(Vector2.ZERO,{"team_member":outgoing,"rank":0})
 	assert(c.formation_slots()[0][target_column] == outgoing and c.formation_slots()[0][source_column] == target_id)
-	scene.move_team_member(outgoing,-1,-1)
+	var reserve_index: int = c.reserve_slots().rfind("")
+	var reserve_slot = scene.flow.buttons["team_-1_%d_" % reserve_index]
+	assert(reserve_slot._can_drop_data(Vector2.ZERO,{"team_member":outgoing,"rank":0}))
+	reserve_slot._drop_data(Vector2.ZERO,{"team_member":outgoing,"rank":0})
+	assert(c.reserve_slots()[reserve_index] == outgoing)
+	assert(scene.flow.buttons.has("team_-1_%d_%s" % [reserve_index,outgoing]))
 	assert(not c.formation_positions().has(outgoing))
 	var before_reserve_click = c.formation_positions().duplicate(true)
 	scene.click_team_reserve(outgoing)

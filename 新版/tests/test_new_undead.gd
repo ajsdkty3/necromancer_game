@@ -3,6 +3,8 @@ const Campaign = preload("res://scripts/Campaign.gd")
 const HollowAI = preload("res://scripts/HollowPolicy.gd")
 func make(kind: String):
 	var e := fixture([entry("actor",kind,"undead",[3,4]),entry("target","brute","human",[4,4],"bandit"),entry("reserve","brute","human",[9,7],"bandit")])
+	e.unit("target").hp = 15
+	e.unit("target").max_hp = 15
 	e.undead_order = ["actor"]
 	return e
 func run():
@@ -103,7 +105,7 @@ func run():
 	e = make("hollow_skeleton")
 	e.obstacles.append([5,4])
 	attack(e,"actor","SCRATCH","target")
-	assert(e.unit("target").stunned and e.unit("target").position == [4,4])
+	assert(not e.unit("target").stunned and e.unit("target").position == [4,4] and e.unit("target").hp == 11)
 	e = make("hollow_skull")
 	e.unit("target").corpse = true
 	e.unit("target").hp = 10

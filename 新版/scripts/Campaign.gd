@@ -1,5 +1,6 @@
 extends RefCounted
 ## 路线与队伍状态；战斗UI只提交结算、收编、前进请求。
+const ELITE_SACRIFICE_COST := 5
 const FORMATION_COLUMNS := 12
 const DEPLOYMENT_LIMITS := [9,3]
 const LAST_STAGE := 11
@@ -13,6 +14,7 @@ var stage := 1
 var completed := 0
 var roster: Array = []
 var formation: Dictionary = {}
+var reserve_placement: Dictionary = {}
 var state := "idle" # choice / relic / shop / camp / battle / reward / complete / defeated
 var nodes: Dictionary
 var relic_definitions: Dictionary
@@ -59,6 +61,7 @@ func start_new(seed_value: int = -1):
 						bundle[kind] = int(bundle.get(kind,0))+1
 					if bundle not in nodes[key].offers: nodes[key].offers.append(bundle)
 	formation.clear()
+	reserve_placement.clear()
 	encounters.clear()
 	battle_seeds.clear()
 	stage = 1
@@ -161,21 +164,64 @@ func move_formation_member(id: String, row: int, column: int) -> bool:
 	var previous: int = slots[row].find(id)
 	if previous == column: return false
 	if previous < 0 and slots[row][column] == "" and slots[row].count("") <= FORMATION_COLUMNS-DEPLOYMENT_LIMITS[row]: return false
-	if previous >= 0: slots[row][previous] = slots[row][column]
+	if previous >= 0:
+		slots[row][previous] = slots[row][column]
+	else:
+		var reserves := reserve_slots()
+		var reserve_index := reserves.find(id)
+		reserves[reserve_index] = slots[row][column]
+		save_reserve_slots(reserves)
 	slots[row][column] = id
 	save_formation_slots(slots)
 	return true
 
-func bench_member(id: String) -> bool:
+func reserve_slots() -> Array:
+	var members := reserve_members()
+	var slots := []
+	slots.resize(maxi(16,members.size()+1))
+	slots.fill("")
+	var unplaced := []
+	for member in members:
+		var index: int = reserve_placement.get(member.id,-1)
+		if index < 0:
+			unplaced.append(member.id)
+			continue
+		while index >= slots.size(): slots.append("")
+		slots[index] = member.id
+	var next := 0
+	for id in unplaced:
+		while slots[next] != "": next += 1
+		slots[next] = id
+	return slots
+
+func save_reserve_slots(slots: Array):
+	reserve_placement.clear()
+	for index in slots.size():
+		if slots[index] != "": reserve_placement[slots[index]] = index
+
+func bench_member(id: String, target := -1) -> bool:
 	if not can_edit_formation(): return false
 	var member := trait_member(id)
 	if member.is_empty(): return false
-	var slots := formation_slots()
-	var row := formation_row(member)
-	var previous: int = slots[row].find(id)
-	if previous < 0 or formation_positions().size() <= 1: return false
-	slots[row][previous] = ""
-	save_formation_slots(slots)
+	var reserves := reserve_slots()
+	if target == -1: target = reserves.find("")
+	if target < 0 or target >= reserves.size(): return false
+	var displaced: String = reserves[target]
+	var previous_reserve := reserves.find(id)
+	if previous_reserve == target: return false
+	if previous_reserve >= 0:
+		reserves[previous_reserve] = displaced
+	else:
+		var slots := formation_slots()
+		var row := formation_row(member)
+		var previous: int = slots[row].find(id)
+		if previous < 0: return false
+		if displaced != "" and formation_row(trait_member(displaced)) != row: return false
+		if displaced == "" and formation_positions().size() <= 1: return false
+		slots[row][previous] = displaced
+		save_formation_slots(slots)
+	reserves[target] = id
+	save_reserve_slots(reserves)
 	return true
 
 func reserve_members() -> Array:
@@ -333,7 +379,7 @@ func can_attribute() -> bool:
 	return state in ["camp","choice","relic","shop"] and pending_relic == ""
 
 func resurrection_upgrade_cost() -> int:
-	return 1 if resurrection_limit == 0 else 3
+	return resurrection_limit + 1
 
 func can_upgrade_resurrection(ids: Array) -> bool:
 	if not can_attribute() or not valid_payment(ids,resurrection_upgrade_cost()): return false
@@ -346,14 +392,17 @@ func upgrade_resurrection(ids: Array) -> bool:
 	return true
 
 func sacrifice_for_elite(id: String) -> bool:
-	if not can_attribute(): return false
-	var donor := trait_member(id)
-	if donor.is_empty() or donor.type == "pale_lady": return false
-	roster = roster.filter(func(member): return member.id != id)
-	formation.erase(id)
-	elite_sacrifice_progress += 1
-	if elite_sacrifice_progress >= 5:
-		elite_sacrifice_progress -= 5
+	return sacrifice_batch_for_elite([id])
+
+func can_sacrifice_for_elite(ids: Array) -> bool:
+	return can_attribute() and ids.size() in range(1,ELITE_SACRIFICE_COST+1) and valid_payment(ids,ids.size())
+
+func sacrifice_batch_for_elite(ids: Array) -> bool:
+	if not can_sacrifice_for_elite(ids): return false
+	consume_payment(ids)
+	elite_sacrifice_progress += ids.size()
+	if elite_sacrifice_progress >= ELITE_SACRIFICE_COST:
+		elite_sacrifice_progress -= ELITE_SACRIFICE_COST
 		elite_summon_serial += 1
 		var summoned_id := "summoned_revenant_%d" % elite_summon_serial
 		while not trait_member(summoned_id).is_empty():

@@ -33,17 +33,18 @@ func _initialize(): call_deferred("run")
 func run():
 	var e = fixture("brute")
 	e.execute({"actor":"actor","kind":"CRUSH_ADVANCE","target":"target"})
-	check(e.unit("actor").position == [4,5] and e.unit("target").position == [5,5],"ordinary hit does not push")
-	check(e.unit("actor").ap == 0 and e.unit("target").hp == 45,"crush damage and cost")
+	check(e.unit("actor").position == [4,5] and e.unit("target").position == [6,5],"ordinary hit pushes")
+	check(e.unit("actor").ap == 0 and e.unit("target").hp == 46,"crush damage and cost")
 	for blocker in ["rock","ally","enemy","edge"]:
 		e = fixture("brute")
 		surround(e)
 		if blocker == "rock": e.obstacles = [[6,5]]
 		elif blocker == "edge": e.width = 6
 		else: ally(e,"blocker",[6,5],"human" if blocker == "ally" else "undead")
-		e.execute({"actor":"actor","kind":"CRUSH_ADVANCE","target":"target"})
+		var events: Array = e.execute({"actor":"actor","kind":"CRUSH_ADVANCE","target":"target"})
 		check(e.unit("actor").position == [4,5] and e.unit("target").position == [5,5],"blocked push no follow")
-		check(e.unit("target").stunned,"collision stuns target")
+		var hits: Array = events.filter(func(event): return event.kind == "damage" and event.target == "target")
+		check(hits.size() == 2 and hits.back().amount == 1 and not e.unit("target").stunned,"collision deals one damage without stun")
 		if blocker in ["ally","enemy"]: check(not e.unit("blocker").stunned,"blocker not stunned")
 	e = fixture("brute")
 	e.unit("target").hp = 1
@@ -53,13 +54,13 @@ func run():
 	surround(e)
 	e.unit("actor").bruises = 1
 	e.execute({"actor":"actor","kind":"CRUSH_ADVANCE","target":"target"})
-	check(e.unit("target").hp == 45 and e.unit("target").position == [6,5],"surrounded attack deals 5 and pushes")
+	check(e.unit("target").hp == 46 and e.unit("target").position == [6,5],"surrounded bruised attack deals 4 and pushes")
 	for row in [["butcher","LACERATE",1],["butcher","LACERATE",3],["dog","BITE",1]]:
 		e = fixture(row[0])
 		if row[2] == 3: surround(e)
 		check(e.validate({"actor":"actor","kind":row[1],"target":"target"}),"new action legal")
 		e.execute({"actor":"actor","kind":row[1],"target":"target"})
-		check(e.unit("target").wounds == row[2],"correct wounds")
+		check(e.unit("target").wounds == 1,"each hit applies one wound")
 		var hp := int(e.unit("target").hp)
 		e.finish_unit(e.unit("target"))
 		check(e.unit("target").hp == hp-(1 if int(row[2]) > 0 else 0),"wounds independent")
@@ -72,13 +73,13 @@ func run():
 	check(e.slaughter_cells(e.unit("actor"),Vector2i(5,5)).size() == 3,"three forward cells")
 	e.execute({"actor":"actor","kind":"SLAUGHTER","cell":[5,5]})
 	for id in ["target","friend","victim"]:
-		check(e.unit(id).hp == 48 and e.unit(id).wounds == 1,"slaughter including friendly fire")
+		check(e.unit(id).hp == 47 and e.unit(id).wounds == 1,"slaughter including friendly fire")
 	check(e.unit("actor").ap == 0,"slaughter cost")
 	e = fixture("executioner")
 	surround(e)
 	e.unit("target").wounds = 5
 	e.execute({"actor":"actor","kind":"EXECUTION","target":"target"})
-	check(e.unit("target").hp == 34,"execution (2+1)*2+10, wounds bonus once")
+	check(e.unit("target").hp == 43,"execution adds 3 to surrounded base damage")
 	# Each added archetype has a legal useful AI attack and a playable hollow variant.
 	for archetype in ["brute","butcher","dog","executioner"]:
 		e = fixture(archetype)

@@ -86,20 +86,20 @@ func run():
 	e = fixture(["raider","ambusher","headhunter"])
 	e.unit("target").wounds = 1
 	e.hit(e.unit("actor"),e.unit("target"),1,"test")
-	assert(e.unit("target").hp == 10)
+	assert(e.unit("target").hp == 15)
 	e = fixture(["executioner"])
-	e.unit("target").hp = 7 # floor(15/2), not strictly below
+	e.unit("target").hp = 10 # floor(20/2), not strictly below
+	e.hit(e.unit("actor"),e.unit("target"),1,"test")
+	assert(e.unit("target").hp == 8)
 	e.hit(e.unit("actor"),e.unit("target"),1,"test")
 	assert(e.unit("target").hp == 5)
-	e.hit(e.unit("actor"),e.unit("target"),1,"test")
-	assert(e.unit("target").hp == 2)
 	e = fixture(["brute"])
 	e.hit(e.unit("actor"),e.unit("target"),1,"test")
-	assert(e.unit("target").position == [5,3] and e.unit("target").hp == 12)
+	assert(e.unit("target").position == [5,3] and e.unit("target").hp == 17)
 	e = fixture(["brute"])
 	e.obstacles.append([5,3])
 	e.hit(e.unit("actor"),e.unit("target"),1,"test")
-	assert(e.unit("target").stunned and e.unit("target").position == [4,3])
+	assert(not e.unit("target").stunned and e.unit("target").position == [4,3] and e.unit("target").hp == 16)
 	for health in [6,7]:
 		e = fixture([],"bound_executioner")
 		e.unit("target").hp = health
@@ -133,6 +133,8 @@ func run():
 	scene.flow.buttons.change_recipient.pressed.emit()
 	assert(scene.campaign.roster.size() == 2 and scene.flow.buttons.has("attribute_unit_guard"))
 	scene.show_attribution("guard","donor")
+	assert(not scene.flow.buttons.has("slot_0"))
+	assert(not scene.flow.buttons.confirm_attribute.disabled)
 	assert(scene.flow.buttons.has("confirm_attribute"))
 	assert(scene.campaign.roster.size() == 2)
 	if OS.get_environment("NECRO_CAPTURE") == "1" and DisplayServer.get_name() != "headless":

@@ -21,7 +21,7 @@ func _initialize():
 			if not encircled: e.unit("b").position = [7,7]
 			var damage: int = 3 + (1 if encircled else 0)
 			e.execute({"actor":"actor","kind":"REND" if kind == "hollow_ghoul" else "SCRATCH","target":"enemy"})
-			assert(e.unit("enemy").hp == 10-damage)
+			assert(e.unit("enemy").hp == 14-damage)
 			assert(e.unit("actor").ap == (2 if kind == "hollow_ghoul" else 1))
 	for order in [{},{"kind":"ORDER_ATTACK","cell":[9,9]},{"kind":"ORDER_DEFEND","cell":[9,9]},{"kind":"SCATTER"}]:
 		var e = fixture()

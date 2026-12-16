@@ -79,6 +79,8 @@ var projectiles: Array[Dictionary] = []
 var hud: CanvasLayer
 var log_box: RichTextLabel
 var detail: Label
+var automatic_skill_scroll: ScrollContainer
+var automatic_skill_detail: Label
 var status: Label
 var action_box: HBoxContainer
 var last_active_undead := ""
@@ -260,6 +262,17 @@ func create_ui():
 	action_box = HBoxContainer.new()
 	action_box.add_theme_constant_override("separation",4)
 	col.add_child(action_box)
+	automatic_skill_scroll = ScrollContainer.new()
+	automatic_skill_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	automatic_skill_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	col.add_child(automatic_skill_scroll)
+	automatic_skill_detail = Label.new()
+	automatic_skill_detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	automatic_skill_detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	automatic_skill_detail.add_theme_font_size_override("font_size",15)
+	automatic_skill_detail.modulate = Color("cde9e4")
+	automatic_skill_scroll.add_child(automatic_skill_detail)
+	automatic_skill_scroll.hide()
 	var stat_panel := panel(Rect2(1158,12,270,160))
 	status = Label.new()
 	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -533,6 +546,8 @@ func refresh():
 		action_box.remove_child(child)
 		child.queue_free()
 	buttons.clear()
+	automatic_skill_detail.text = ""
+	automatic_skill_scroll.hide()
 	var u := selected_unit()
 	if u.is_empty():
 		detail.text = "选择一个单位查看属性与动作\n\n包围：目标十字相邻至少三名友军。"
@@ -582,7 +597,7 @@ func refresh():
 				"BLESSING": normal_text += "9×9内一名友军（可选自己）\n最大生命与基础伤害各+%d，持续一轮" % d.damage
 				"SLASH", "SCRATCH": normal_text += "十字一格单体 · 基础伤害×1"
 				"LACERATE", "BITE": normal_text += "十字一格 · 基础伤害×1＋1创伤"
-				"CRUSH_ADVANCE": normal_text += "十字一格 · 基础伤害×1并击退；受阻时目标眩晕"
+				"CRUSH_ADVANCE": normal_text += "十字一格 · 基础伤害×1并击退；受阻时目标受到1点碰撞伤害"
 				"REND": normal_text += "十字一格 · 一名敌人，基础伤害×1"
 				"SLAUGHTER": normal_text += "选择十字方向：前方及其两侧3格\n各基础伤害×1＋1创伤，含友伤"
 				"CARVE": normal_text = "割肉 · %d%s\n十字一格单体 · %d基础伤害＋1创伤" % [d.normal_cost,"AP",d.damage]
@@ -593,7 +608,7 @@ func refresh():
 				_: normal_text = "护卫 · 5AP\n承受八邻格友军伤害\n移动解除"
 			if d.get("wound_scale",false): normal_text = "%s · %dAP\n%s · 基础伤害×1及等量创伤" % [d.normal_name,d.normal_cost,"八方向直线3格，障碍阻挡、首个单位拦截" if d.has("ranged_range") else "十字一格单体"]
 			if d.get("heal_scale",false): normal_text += "\n回复基础伤害×1生命，不超过上限"
-			if d.get("push_on_hit",false): normal_text = "盾击 · 4AP\n十字一格单体 · 基础伤害×1并击退，碰撞使目标眩晕"
+			if d.get("push_on_hit",false): normal_text = "盾击 · 4AP\n十字一格单体 · 基础伤害×1并击退，受阻时目标受到1点碰撞伤害"
 			normal_text += surround_description(d,d.normal)
 			add_action(normal_text,d.normal,has_kind(d.normal),"资源不足／无目标／当前状态不可用")
 			for kind in d.get("extra_actions",{}):
@@ -663,7 +678,14 @@ func add_action(label_text: String, kind: String, enabled: bool, reason: String)
 	button.custom_minimum_size = Vector2(32,38)
 	button.disabled = not enabled or busy or not engine.player_turn() or (kind != "" and (selected != engine.active_undead() or selected_unit().get("autonomous",false)))
 	button.tooltip_text = "[%d] %s" % [shortcut,label_text]
-	if button.disabled and not reason.is_empty(): button.tooltip_text += "\n不可用 · " + reason
+	if selected_unit().get("autonomous",false):
+		if kind != "" and kind != "MOVE":
+			if not automatic_skill_detail.text.is_empty(): automatic_skill_detail.text += "\n\n"
+			automatic_skill_detail.text += label_text
+			automatic_skill_scroll.show()
+			button.tooltip_text = label_text + "\n仆从自动使用"
+	elif button.disabled and not reason.is_empty():
+		button.tooltip_text += "\n不可用 · " + reason
 	button.draw.connect(func(): draw_action_icon(button,kind,shortcut))
 	button.pressed.connect(func(): select_action(kind))
 	action_box.add_child(button)
@@ -1095,8 +1117,9 @@ func _draw():
 			draw_circle(marker-Vector2(0,7),13,Color(0.12,0.02,0.03,0.95))
 			draw_string(font,marker-Vector2(6,0),"!",HORIZONTAL_ALIGNMENT_LEFT,-1,27,Color("ff253b"))
 	# Bars stay readable even where a foreground portrait overlaps a rear unit.
+	var turn_labels := unit_turn_labels()
 	for u in drawing_units:
-		draw_unit_bars(u,unit_card_rect(Rect2(unit_screen_position(u),cell_size())),font)
+		draw_unit_bars(u,unit_card_rect(Rect2(unit_screen_position(u),cell_size())),font,turn_labels.get(u.id,""))
 	if elapsed < opening_until or Time.get_ticks_msec() < maxi(last_death_until,last_morale_until): draw_battle_dialogue(font)
 	if not busy and mode in ["", "MOVE"] and reachable.has(hover):
 		var text := "%d%s" % [reachable[hover].size(), "AP"]
@@ -1122,7 +1145,7 @@ func unit_card_rect(tile: Rect2) -> Rect2:
 	# portrait-to-portrait overlap. Reserve 3 px for animation and outlines.
 	var shortest_pose_ratio := 585.0/600.0
 	var allowed_height := (tile.size.y-3.0-MAX_UNIT_OCCLUSION*shortest_pose_ratio*25.0)/(1.0-MAX_UNIT_OCCLUSION*shortest_pose_ratio)
-	var size := Vector2(88.0,minf(unit_visual_height,allowed_height))
+	var size := Vector2(72.0,minf(unit_visual_height,allowed_height)*0.8)
 	return Rect2(Vector2(tile.get_center().x-size.x/2,tile.end.y-8-size.y),size)
 
 func portrait_kind(u: Dictionary) -> String:
@@ -1131,7 +1154,7 @@ func portrait_kind(u: Dictionary) -> String:
 	return archetype if archetype in ["zombie","vagrant","scavenger","pale_lady"] else ""
 
 func follower_art_rect(body: Rect2, region: Rect2) -> Rect2:
-	var factor := minf(body.size.y/region.size.y,(cell_size().x-40.0)/region.size.x)
+	var factor := minf(body.size.y/region.size.y,body.size.x/region.size.x)
 	var size := region.size*factor
 	return Rect2(Vector2(body.get_center().x-size.x/2,body.end.y-size.y),size)
 
@@ -1172,9 +1195,9 @@ func draw_unit_card(u: Dictionary, tile: Rect2, font: Font):
 	if u.corpse: color = Color("969c9e")
 	var foot := Vector2(card.get_center().x,card.end.y)
 	draw_set_transform(foot,0,Vector2(1,0.25))
-	draw_circle(Vector2.ZERO,32,Color(0.02,0.04,0.05,0.65))
-	draw_arc(Vector2.ZERO,34,0,TAU,48,color,2,true)
-	if u.id == selected: draw_arc(Vector2.ZERO,37,0,TAU,48,Color("d9f6ff"),3,true)
+	draw_circle(Vector2.ZERO,25,Color(0.02,0.04,0.05,0.65))
+	draw_arc(Vector2.ZERO,27,0,TAU,48,color,2,true)
+	if u.id == selected: draw_arc(Vector2.ZERO,30,0,TAU,48,Color("d9f6ff"),3,true)
 	draw_set_transform(Vector2.ZERO)
 	if portrait_kind(u).is_empty():
 		draw_rect(card,Color(0.06,0.11,0.12,0.75))
@@ -1187,14 +1210,8 @@ func draw_unit_card(u: Dictionary, tile: Rect2, font: Font):
 	if not portrait_kind(u).is_empty():
 		draw_follower_portrait(u,body,portrait_kind(u))
 	else:
-		var name_text: String = "尸体" if u.corpse else ("禁卫" if u.type == "revenant" else str(u.name).replace("亲信－", "").replace("仆从－", ""))
-		var name_size := 19
-		while name_size > 10 and font.get_string_size(name_text,HORIZONTAL_ALIGNMENT_LEFT,-1,name_size).x > body.size.x: name_size -= 1
-		var baseline := body.position.y+minf(body.size.y-2,25)
-		if not u.corpse:
-			var role: String = Rules.follower_prefix(u) if u.team == "undead" else "敌军"
-			draw_string(font,body.position+Vector2(1,10),role,HORIZONTAL_ALIGNMENT_LEFT,body.size.x,10,Color("aebdbb"))
-		draw_string(font,Vector2(body.get_center().x-font.get_string_size(name_text,HORIZONTAL_ALIGNMENT_LEFT,-1,name_size).x/2,baseline),name_text,HORIZONTAL_ALIGNMENT_LEFT,body.size.x,name_size,color)
+		var label := "尸体" if u.corpse else (Rules.follower_prefix(u) if u.team == "undead" else "敌军")
+		draw_string(font,Vector2(body.get_center().x-font.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,11).x/2,body.position.y+13),label,HORIZONTAL_ALIGNMENT_LEFT,-1,11,color)
 		if u.braced or u.protecting:
 			draw_string(font,Vector2(body.position.x,body.end.y-2),"架镰" if u.braced else "护卫",HORIZONTAL_ALIGNMENT_LEFT,body.size.x,10,Color.WHITE)
 	if u.id == hit_effect or u.id == protected_effect:
@@ -1218,7 +1235,37 @@ func unit_bar_rects(_u: Dictionary, card: Rect2) -> Array[Rect2]:
 func horizontal_bar_fill(bar: Rect2, value: float, maximum: float) -> Rect2:
 	return Rect2(bar.position,Vector2(bar.size.x*clampf(value/maxf(1,maximum),0,1),bar.size.y))
 
-func draw_unit_bars(u: Dictionary, card: Rect2, font: Font):
+func unit_turn_labels() -> Dictionary:
+	var automatic := {}
+	for u in shown.units:
+		if u.team == "undead" and not u.corpse:
+			automatic[u.id] = u.get("autonomous",false)
+	var labels := {}
+	var confidant_rank := 0
+	var servant_rank := 0
+	for id in shown.undead_order:
+		if automatic.get(id,false):
+			servant_rank += 1
+			labels[id] = "仆%d" % servant_rank
+		else:
+			confidant_rank += 1
+			labels[id] = "亲%d" % confidant_rank
+	for index in shown.human_order.size():
+		labels[shown.human_order[index]] = "敌%d" % (index+1)
+	return labels
+
+func draw_unit_bars(u: Dictionary, card: Rect2, font: Font, turn_label: String):
+	if not u.corpse:
+		var unit_name: String = u.name if turn_label.is_empty() else "%s · %s" % [u.name,turn_label]
+		var name_size := 13
+		var width := font.get_string_size(unit_name,HORIZONTAL_ALIGNMENT_LEFT,-1,name_size).x
+		while width > 112.0 and name_size > 10:
+			name_size -= 1
+			width = font.get_string_size(unit_name,HORIZONTAL_ALIGNMENT_LEFT,-1,name_size).x
+		var label_center := card.get_center().x
+		draw_rect(Rect2(label_center-width/2-4,card.position.y-16,width+8,17),Color(0.035,0.06,0.07,0.9))
+		var name_color := Color("c2eee7") if u.team == "undead" else Color("ffe4b2")
+		draw_string(font,Vector2(label_center-width/2,card.position.y-3),unit_name,HORIZONTAL_ALIGNMENT_LEFT,-1,name_size,name_color)
 	var bars := unit_bar_rects(u,card)
 	var hp_bar: Rect2 = bars[0]
 	draw_rect(hp_bar.grow(1),Color("10191b"))
@@ -1488,19 +1535,23 @@ func show_route_payment(product: String, selected_ids: Array):
 	var title: String = "献祭石 · 上限 %d" % campaign.resurrection_limit if resurrection else ("随机遗物" if product == "relic" else campaign.definitions["hollow_"+product].name)
 	flow.reset(("献祭石 / 充能" if resurrection else campaign.route_name+" / 献祭支付"),title,"献祭%d名仆从，献祭石每场使用上限永久+1。" % payment_count if resurrection else "选择3名随从。确认后永久移除这些随从及其强化；冥王使徒不可支付。取消不消耗任何单位。")
 	flow.label("已选择 %d/%d" % [selected_ids.size(),payment_count],23,Color("d6c18b"))
-	var grid := GridContainer.new()
-	grid.columns = 3
-	flow.body.add_child(grid)
-	for member in campaign.roster:
-		if member.type == "pale_lady" or (resurrection and Campaign.formation_row(member) != 0): continue
-		var id: String = member.id
-		var chosen: bool = id in selected_ids
-		flow.button("pay_"+id,("✓ " if chosen else "")+follower_label(member)+" · %d生命" % member.max_hp,func():
-			var next := selected_ids.duplicate()
-			if id in next: next.erase(id)
-			elif next.size()<payment_count: next.append(id)
-			show_route_payment(product,next)
-		,grid,not chosen and selected_ids.size()>=payment_count)
+	var select_payment := func(id: String):
+		var next := selected_ids.duplicate()
+		if id in next: next.erase(id)
+		elif next.size() < payment_count: next.append(id)
+		var scroll_position: int = flow.scroll.scroll_vertical
+		show_route_payment(product,next)
+		flow.scroll.set_deferred("scroll_vertical",scroll_position)
+	if not resurrection:
+		var grid := GridContainer.new()
+		grid.columns = 3
+		flow.body.add_child(grid)
+		for member in campaign.roster:
+			if member.type == "pale_lady": continue
+			var id: String = member.id
+			var chosen: bool = id in selected_ids
+			flow.button("pay_"+id,("✓ " if chosen else "")+follower_label(member)+" · %d生命" % member.max_hp,
+				select_payment.bind(id),grid,not chosen and selected_ids.size() >= payment_count)
 	flow.button("confirm_payment","确认献祭%d名随从" % payment_count,func():
 		if resurrection:
 			if campaign.upgrade_resurrection(selected_ids): show_sacrifice_menu()
@@ -1512,6 +1563,11 @@ func show_route_payment(product: String, selected_ids: Array):
 		if resurrection: show_sacrifice_menu()
 		else: show_route_node()
 	)
+
+	if resurrection:
+		var can_select := func(member: Dictionary):
+			return Campaign.formation_row(member) == 0 and (member.id in selected_ids or selected_ids.size() < payment_count)
+		show_sacrifice_roster("pay_",selected_ids,can_select,select_payment)
 
 func show_rewards():
 	play_music(ACT1_BGM)
@@ -1643,6 +1699,7 @@ func finish_formation():
 class TeamSlot extends Button:
 	var member_id := ""
 	var rank := -1
+	var in_reserve := false
 	var column := -1
 	var editable := false
 	var drop_member: Callable
@@ -1653,9 +1710,9 @@ class TeamSlot extends Button:
 		set_drag_preview(preview)
 		return {"team_member":member_id,"rank":rank}
 	func _can_drop_data(_position: Vector2, data: Variant) -> bool:
-		return editable and data is Dictionary and data.has("team_member") and (column < 0 or data.get("rank",-2) == rank) and data.team_member != member_id
+		return editable and data is Dictionary and data.has("team_member") and (in_reserve or data.get("rank",-2) == rank) and data.team_member != member_id
 	func _drop_data(_position: Vector2, data: Variant):
-		drop_member.call(str(data.team_member),rank,column)
+		drop_member.call(str(data.team_member),-1 if in_reserve else rank,column)
 
 var team_selection := ""
 
@@ -1663,9 +1720,19 @@ func team_slot(parent: Node, member: Dictionary, rank: int, column: int) -> Butt
 	var slot := TeamSlot.new()
 	slot.member_id = str(member.get("id",""))
 	slot.rank = Campaign.formation_row(member) if not member.is_empty() else rank
+	slot.in_reserve = rank < 0
 	slot.column = column
 	slot.editable = campaign.can_edit_formation()
 	slot.drop_member = move_team_member
+	configure_roster_card(slot,member,-1 if slot.in_reserve else column,slot.member_id != "" and slot.member_id == team_selection)
+	slot.tooltip_text += "\n拖至同类出战格上场或换位；拖至候补区下场。"
+	parent.add_child(slot)
+	if slot.in_reserve: slot.pressed.connect(click_team_reserve.bind(slot.member_id))
+	else: slot.pressed.connect(click_team_position.bind(rank,column,slot.member_id))
+	flow.buttons["team_%d_%d_%s" % [rank,column,slot.member_id]] = slot
+	return slot
+
+func configure_roster_card(slot: Button, member: Dictionary, column: int, selected: bool):
 	slot.custom_minimum_size = Vector2(68,70)
 	slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	slot.add_theme_font_size_override("font_size",13)
@@ -1674,23 +1741,54 @@ func team_slot(parent: Node, member: Dictionary, rank: int, column: int) -> Butt
 	if not member.is_empty():
 		var current: Dictionary = campaign.battle.unit(member.id) if campaign.state == "battle" and campaign.battle != null else {}
 		var hp: int = current.get("hp",member.hp)
-		text = "%s\n%s\n%d/%d" % ["亲信" if slot.rank == 1 else "仆从",campaign.definitions[member.type].name,hp,member.max_hp]
+		text = "%s\n%s\n%d/%d" % ["亲信" if Campaign.formation_row(member) == 1 else "仆从",campaign.definitions[member.type].name,hp,member.max_hp]
 	slot.text = text
-	slot.tooltip_text = text+"\n拖至同类出战格上场或换位；拖至候补区下场。"
+	slot.tooltip_text = text
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color("242820") if column < 0 else Color("1b302e")
-	style.border_color = Color("b49a63") if slot.member_id != "" and slot.member_id == team_selection else Color("526054")
-	style.set_border_width_all(2 if slot.member_id != "" and slot.member_id == team_selection else 1)
+	style.border_color = Color("b49a63") if selected else Color("526054")
+	style.set_border_width_all(2 if selected else 1)
 	style.set_corner_radius_all(4)
 	slot.add_theme_stylebox_override("normal",style)
+
+func sacrifice_roster_card(parent: Node, member: Dictionary, column: int, key_prefix: String, selected_ids: Array, can_select: Callable, select_member: Callable):
+	var slot := Button.new()
+	var id := str(member.get("id",""))
+	configure_roster_card(slot,member,column,id != "" and id in selected_ids)
+	slot.disabled = member.is_empty() or not can_select.call(member)
+	if id != "":
+		var disabled_style: StyleBoxFlat = slot.get_theme_stylebox("normal").duplicate()
+		disabled_style.bg_color = disabled_style.bg_color.darkened(0.4)
+		slot.add_theme_stylebox_override("disabled",disabled_style)
+		slot.tooltip_text += "\n当前不可选为祭品" if slot.disabled else "\n点击选择或取消"
+		if not slot.disabled:
+			slot.pressed.connect(select_member.bind(id))
+		flow.buttons[key_prefix+id] = slot
 	parent.add_child(slot)
-	if column < 0: slot.pressed.connect(click_team_reserve.bind(slot.member_id))
-	else: slot.pressed.connect(click_team_position.bind(rank,column,slot.member_id))
-	flow.buttons["team_%d_%d_%s" % [rank,column,slot.member_id]] = slot
-	return slot
+
+func show_sacrifice_roster(key_prefix: String, selected_ids: Array, can_select: Callable, select_member: Callable):
+	var slots: Array = campaign.formation_slots()
+	for rank in [0,1]:
+		var count: int = Campaign.FORMATION_COLUMNS-slots[rank].count("")
+		flow.label(("亲信 · 后排" if rank == 1 else "仆从 · 前排")+"  %d/%d" % [count,Campaign.DEPLOYMENT_LIMITS[rank]],19,Color("d6c18b"))
+		var grid := GridContainer.new()
+		grid.columns = Campaign.FORMATION_COLUMNS
+		grid.add_theme_constant_override("h_separation",5)
+		flow.body.add_child(grid)
+		for column in Campaign.FORMATION_COLUMNS:
+			sacrifice_roster_card(grid,campaign.trait_member(slots[rank][column]),column,key_prefix,selected_ids,can_select,select_member)
+	var reserves: Array = campaign.reserve_members()
+	var stash = flow.card("候补随从 · %d人" % reserves.size(),"点击兵牌选择祭品。")
+	var grid := GridContainer.new()
+	grid.columns = 8
+	grid.add_theme_constant_override("h_separation",5)
+	grid.add_theme_constant_override("v_separation",5)
+	stash.add_child(grid)
+	for id in campaign.reserve_slots():
+		sacrifice_roster_card(grid,campaign.trait_member(id),-1,key_prefix,selected_ids,can_select,select_member)
 
 func move_team_member(id: String, rank: int, column: int):
-	var changed: bool = campaign.bench_member(id) if column < 0 else campaign.move_formation_member(id,rank,column)
+	var changed: bool = campaign.bench_member(id,column) if rank < 0 else campaign.move_formation_member(id,rank,column)
 	if changed and campaign.state == "battle": install_battle(campaign.retry())
 	show_team(id)
 
@@ -1728,8 +1826,25 @@ func show_team(id: String = ""):
 		for column in Campaign.FORMATION_COLUMNS:
 			team_slot(grid,campaign.trait_member(slots[rank][column]),rank,column)
 	var columns = flow.row()
-	var chosen: Dictionary = campaign.trait_member(id)
-	var info = flow.card("随从详情" if chosen.is_empty() else follower_label(chosen),"选择兵牌查看动作和已有强化。" if chosen.is_empty() else "生命 %d/%d" % [chosen.hp,chosen.max_hp],columns)
+	show_roster_member_details(columns,campaign.trait_member(id),"选择兵牌查看动作和已有强化。")
+	var reserves: Array = campaign.reserve_members()
+	var stash = flow.card("候补随从 · %d人" % reserves.size(),"不上场的随从仍保留，可献祭或换入；空格也可接收拖入的出战单位。",columns)
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(0,235)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	stash.add_child(scroll)
+	var grid := GridContainer.new()
+	grid.columns = 8
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.add_theme_constant_override("h_separation",5)
+	grid.add_theme_constant_override("v_separation",5)
+	scroll.add_child(grid)
+	var reserve_slots: Array = campaign.reserve_slots()
+	for index in reserve_slots.size():
+		team_slot(grid,campaign.trait_member(reserve_slots[index]),-1,index)
+
+func show_roster_member_details(parent: Node, chosen: Dictionary, empty_hint: String):
+	var info = flow.card("随从详情" if chosen.is_empty() else follower_label(chosen),empty_hint if chosen.is_empty() else "生命 %d/%d" % [chosen.hp,chosen.max_hp],parent)
 	info.get_parent().custom_minimum_size.x = 300
 	info.get_parent().size_flags_horizontal = Control.SIZE_FILL
 	if not chosen.is_empty():
@@ -1747,20 +1862,6 @@ func show_team(id: String = ""):
 			flow.label("作为祭品：暂无强化效果",17,Color("bbc8c7"),info)
 		flow.label("献祭强化 %d/%d" % [chosen.get("sacrifice_traits",[]).size(),Campaign.Traits.capacity(chosen)],18,Color("d6c18b"),info)
 		for key in chosen.get("sacrifice_traits",[]): flow.label(Campaign.Traits.EFFECTS[key].text,16,Color("b9d8d3"),info)
-	var reserves: Array = campaign.reserve_members()
-	var stash = flow.card("候补随从 · %d人" % reserves.size(),"不上场的随从仍保留，可献祭或换入；空格也可接收拖入的出战单位。",columns)
-	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(0,235)
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	stash.add_child(scroll)
-	var grid := GridContainer.new()
-	grid.columns = 8
-	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	grid.add_theme_constant_override("h_separation",5)
-	grid.add_theme_constant_override("v_separation",5)
-	scroll.add_child(grid)
-	for member in reserves: team_slot(grid,member,-1,-1)
-	for i in maxi(1,16-reserves.size()): team_slot(grid,{},-1,-1)
 
 func show_sacrifice_menu():
 	if campaign == null or not campaign.can_attribute(): return
@@ -1841,15 +1942,7 @@ func open_attribution(selected_id: String = ""):
 		for column in Campaign.FORMATION_COLUMNS:
 			attribute_slot(grid,campaign.trait_member(slots[rank][column]),column,selected_id)
 	var columns = flow.row()
-	var chosen: Dictionary = campaign.trait_member(selected_id)
-	var info = flow.card("随从详情" if chosen.is_empty() else follower_label(chosen),"点击兵牌查看词条；拖动材料到目标身上进行强化。",columns)
-	info.get_parent().custom_minimum_size.x = 300
-	info.get_parent().size_flags_horizontal = Control.SIZE_FILL
-	if not chosen.is_empty():
-		flow.label("生命 %d/%d · 强化 %d/%d" % [chosen.hp,chosen.max_hp,chosen.get("sacrifice_traits",[]).size(),Campaign.Traits.capacity(chosen)],18,Color("bbc8c7"),info)
-		for key in chosen.get("sacrifice_traits",[]): flow.label(Campaign.Traits.EFFECTS[key].text,17,Color("d6c18b"),info)
-		var source := Campaign.Traits.source(str(chosen.type))
-		if chosen.type != "pale_lady" and Campaign.Traits.EFFECTS.has(source): flow.label("作为材料："+str(Campaign.Traits.EFFECTS[source].text),17,Color("bbc8c7"),info)
+	show_roster_member_details(columns,campaign.trait_member(selected_id),"点击兵牌查看随从详情，拖动材料到目标身上进行强化。")
 	var reserves: Array = campaign.reserve_members()
 	var stash = flow.card("候补随从 · %d人" % reserves.size(),"候补也可作为材料或接受强化。",columns)
 	var grid := GridContainer.new()
@@ -1857,8 +1950,7 @@ func open_attribution(selected_id: String = ""):
 	grid.add_theme_constant_override("h_separation",5)
 	grid.add_theme_constant_override("v_separation",5)
 	stash.add_child(grid)
-	for member in reserves: attribute_slot(grid,member,-1,selected_id)
-	for i in maxi(1,16-reserves.size()): attribute_slot(grid,{},-1,selected_id)
+	for id in campaign.reserve_slots(): attribute_slot(grid,campaign.trait_member(id),-1,selected_id)
 
 func retry_current():
 	if busy: return
@@ -1873,30 +1965,31 @@ func show_defeat():
 	flow.button("retry","重试本关",retry_current)
 	flow.button("main","返回主菜单",show_main_menu)
 
-func show_elite_summoning(donor_id := "", notice := ""):
+func show_elite_summoning(selected_ids: Array = [], notice := ""):
 	if campaign == null or not campaign.can_attribute(): return
-	flow.reset("献祭石 / 召唤", "召唤亡骸禁卫", "累计献祭5名随从，获得1名可操控的禁卫。可以逐次献祭，进度跨关保留。")
-	var columns = flow.row()
+	var limit := Campaign.ELITE_SACRIFICE_COST
+	flow.reset("献祭石 / 召唤", "召唤亡骸禁卫", "一次可献祭1至%d名随从。每累计%d名召唤1名亡骸禁卫，剩余进度保留。" % [limit,limit])
 	var d: Dictionary = campaign.definitions.revenant
-	var preview = flow.card("献祭进度 %d / 5" % campaign.elite_sacrifice_progress,"禁卫 · 亲信 · 可操控\n%d生命 · 基础伤害%d · %dAP · 速度%d\n每累计5名，自动加入队伍；随后可继续积累下一名。" % [d.hp,d.damage,d.ap,d.speed],columns)
+	var preview = flow.card("献祭进度 %d / %d" % [campaign.elite_sacrifice_progress,limit],"禁卫 · 亲信 · 可操控\n%d生命 · 基础伤害%d · %dAP · 速度%d" % [d.hp,d.damage,d.ap,d.speed])
 	if notice != "": flow.label(notice,20,Color("d6c18b"),preview)
-	var donor: Dictionary = campaign.trait_member(donor_id)
-	if not donor.is_empty() and donor.type != "pale_lady":
-		flow.label("本次献祭："+follower_label(donor),22,Color("d6c18b"),preview)
-		flow.label("确认后该随从及其强化永久消失，不返还。",18,Color("dca990"),preview)
-		flow.button("confirm_elite","确认献祭（进度+1）",func():
-			var complete: bool = campaign.elite_sacrifice_progress == 4
-			if campaign.sacrifice_for_elite(donor_id):
-				show_elite_summoning("","亡骸禁卫已加入队伍！" if complete else "献祭已完成，累计进度已保留。")
-		,preview)
-	var offerings = flow.card("选择献祭随从","冥王使徒不能献祭。选择后需点击确认。",columns)
-	var count := 0
-	for member in campaign.roster:
-		if member.type == "pale_lady": continue
-		count += 1
-		flow.button("elite_donor_"+str(member.id),"%s · %d/%d生命" % [follower_label(member),member.hp,member.max_hp],show_elite_summoning.bind(str(member.id)),offerings)
-	if count == 0: flow.label("暂无可献祭随从",18,Color("9faeae"),offerings)
-	flow.button("back_elite","返回献祭",show_sacrifice_menu)
+	flow.label("已选祭品 %d / %d" % [selected_ids.size(),limit],22,Color("d6c18b"),preview)
+	var actions = flow.row()
+	flow.button("confirm_elite","确认献祭（进度+%d）" % selected_ids.size(),func():
+		var complete: bool = campaign.elite_sacrifice_progress + selected_ids.size() >= limit
+		if campaign.sacrifice_batch_for_elite(selected_ids):
+			show_elite_summoning([],"亡骸禁卫已加入队伍！" if complete else "献祭已完成，累计进度已保留。")
+	,actions,not campaign.can_sacrifice_for_elite(selected_ids))
+	flow.button("back_elite","返回献祭",show_sacrifice_menu,actions)
+	var can_select := func(member: Dictionary):
+		return member.type != "pale_lady" and (member.id in selected_ids or selected_ids.size() < limit)
+	var select_donor := func(id: String):
+		var next := selected_ids.duplicate()
+		if id in next: next.erase(id)
+		elif next.size() < limit: next.append(id)
+		var scroll_position: int = flow.scroll.scroll_vertical
+		show_elite_summoning(next)
+		flow.scroll.set_deferred("scroll_vertical",scroll_position)
+	show_sacrifice_roster("elite_donor_",selected_ids,can_select,select_donor)
 
 func show_attribution(recipient_id: String, donor_id := "", replace_slot := -1):
 	if campaign == null or not campaign.can_attribute(): return
@@ -1916,7 +2009,7 @@ func show_attribution(recipient_id: String, donor_id := "", replace_slot := -1):
 			var button = flow.button("slot_%d" % index,text,show_attribution.bind(recipient_id,donor_id,index),equipped)
 			button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		else:
-			flow.button("slot_%d" % index,"＋ 空词条槽",show_attribution.bind(recipient_id,donor_id,-1),equipped)
+			flow.label("槽%d · 空词条槽" % (index+1),18,Color("9faeae"),equipped)
 	var preview = flow.card("本次强化", "确认材料及效果后献祭；材料将永久消失。",columns)
 	if not donor.is_empty():
 		var key := Campaign.Traits.source(str(donor.type))

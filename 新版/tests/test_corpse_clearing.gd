@@ -45,6 +45,22 @@ func run():
 	e.obstacles.clear()
 	e.unit("enemy").ap = 1
 	assert(Clearing.choose(e,"enemy").is_empty())
+	# A long detour exists but costs more than opening the direct route.
+	e = fixture()
+	e.height = 4
+	e.unit("enemy").position = [3,1]
+	e.obstacles.erase([0,2])
+	e.obstacles.erase([5,2])
+	a = Clearing.choose(e,"enemy")
+	assert(a.kind == "CHOP" and a.target == "dead_corpse")
+	e = fixture()
+	var body: Dictionary = e.unit("dead_corpse")
+	for expected in [7,4,1,0]:
+		e.phase = "human"
+		e.human_index = e.human_order.size()
+		e.skip_dead()
+		assert(body.hp == expected and body.alive == (expected > 0))
+	assert(not e.blocked(Vector2i(2,1)))
 	# A ranged shot is intercepted by the corpse.
 	e = fixture("ambusher")
 	a = Clearing.choose(e,"enemy")

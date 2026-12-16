@@ -37,7 +37,7 @@ func run():
 	assert(Rules.surrounded_by(e.unit("target"),"undead",e.units))
 	e.unit("actor").sacrifice_traits = ["raider"]
 	e.execute({"actor":"actor","kind":"SCRATCH","target":"target"})
-	assert(e.unit("target").hp == 10, "3 base +1 encirclement +1 sacrifice")
+	assert(e.unit("target").hp == 15, "3 base +1 encirclement +1 sacrifice")
 	e.unit("target").corpse = true
 	assert(not e.surrounded(e.unit("actor"),e.unit("target")))
 	e.unit("target").corpse = false

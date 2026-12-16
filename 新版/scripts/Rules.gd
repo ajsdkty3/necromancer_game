@@ -548,11 +548,7 @@ func knockback(source: Dictionary, target: Dictionary) -> bool:
 	direction = Vector2i(signi(direction.x),0) if absi(direction.x) >= absi(direction.y) else Vector2i(0,signi(direction.y))
 	var destination := cell(target.position)+direction
 	if blocked(destination):
-		target.stunned = true
-		target.stun_active = false
-		target.braced = false
-		target.protecting = false
-		emit("status","%s 击退碰撞眩晕" % log_unit(target),{"target":target.id})
+		hit(source,target,1,"击退碰撞",true)
 		return false
 	force_move(target,destination,"被击退")
 	return true
@@ -824,6 +820,11 @@ func skip_dead():
 		finish_phase("human")
 		phase = "undead"
 		round_number += 1
+		for corpse in units:
+			if not corpse.alive or not corpse.corpse: continue
+			corpse.hp = maxi(0,int(corpse.hp)-3)
+			emit("status","%s 腐朽：剩余%d生命" % [log_unit(corpse),corpse.hp],{"target":corpse.id})
+			if corpse.hp == 0: die(corpse)
 		begin_phase("undead")
 		undead_order = undead_base_order.duplicate()
 		undead_index = 0
