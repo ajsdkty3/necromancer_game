@@ -1,0 +1,10 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/UnitPortrait.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/characters/undead_sheets/undead_idle_02.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+texture = ExtResource("2")
+region = Rect2(534, 529, 449, 480)
+outline = PackedVector2Array(535, 1007, 556, 949, 554, 912, 535, 885, 548, 838, 534, 816, 556, 780, 563, 738, 605, 689, 653, 651, 699, 614, 738, 601, 773, 600, 743, 569, 712, 547, 675, 563, 719, 537, 747, 541, 787, 558, 760, 529, 807, 554, 847, 590, 874, 610, 868, 576, 899, 609, 918, 651, 943, 658, 957, 695, 943, 718, 957, 749, 938, 761, 936, 726, 916, 747, 909, 729, 891, 745, 889, 773, 908, 808, 916, 841, 953, 878, 975, 917, 983, 961, 967, 995, 953, 975, 950, 947, 928, 932, 937, 973, 918, 1006, 883, 1009, 854, 987, 823, 1004)

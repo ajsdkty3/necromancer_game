@@ -21,7 +21,7 @@ func _initialize():
 			if not encircled: e.unit("b").position = [7,7]
 			var damage: int = 3 + (1 if encircled else 0)
 			e.execute({"actor":"actor","kind":"REND" if kind == "hollow_ghoul" else "SCRATCH","target":"enemy"})
-			assert(e.unit("enemy").hp == 14-damage)
+			assert(e.unit("enemy").hp == 15-damage)
 			assert(e.unit("actor").ap == (2 if kind == "hollow_ghoul" else 1))
 	for order in [{},{"kind":"ORDER_ATTACK","cell":[9,9]},{"kind":"ORDER_DEFEND","cell":[9,9]},{"kind":"SCATTER"}]:
 		var e = fixture()
@@ -32,7 +32,7 @@ func _initialize():
 		var action: Dictionary = Hollow.choose_action(e)
 		assert(action.kind == "DEVOUR" and e.validate(action))
 		e.execute(action)
-		assert(e.unit("actor").hp == 15 and e.unit("actor").max_hp == 15)
+		assert(e.unit("actor").hp == 8 and e.unit("actor").max_hp == 8)
 		assert(e.unit("actor").ap == 2 and not e.unit("food_corpse").alive)
 		assert(Hollow.adjacent_devour(e,e.unit("actor")).is_empty())
 	for survives in [true,false]:
@@ -48,8 +48,11 @@ func _initialize():
 		var corpse: Dictionary = e.unit(victim.id+"_corpse")
 		corpse.position = [6,5]
 		e.unit("actor").position = [5,5]
+		e.unit("actor").hp = 2
+		corpse.hp = 3
 		e.execute({"actor":"actor","kind":"DEVOUR","target":corpse.id})
-		assert(e.unit("actor").max_hp == 19)
+		assert(e.unit("actor").max_hp == 9 and e.unit("actor").hp == 5)
+		assert(not corpse.alive)
 		if not survives: e.die(e.unit("actor"))
 		for u in e.units.duplicate():
 			if u.team == "human" and not u.corpse and u.alive: e.die(u)
@@ -60,5 +63,5 @@ func _initialize():
 		var next = preload("res://tests/fixtures/StartingBattle.gd").next_battle(campaign)
 		assert(next.unit("actor").max_hp == 9 and next.unit("actor").hp == 9)
 		assert(not next.unit("actor").has("devour_growth"))
-	print("Ghoul priority, damage and battle-only growth passed")
+	print("Ghoul priority, damage and fixed-cap corpse healing passed")
 	quit()

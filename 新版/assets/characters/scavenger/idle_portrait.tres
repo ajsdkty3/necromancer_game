@@ -1,0 +1,10 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/UnitPortrait.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/characters/bandit_sheets/bandits_01.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+texture = ExtResource("2")
+region = Rect2(2, 33, 607, 667)
+outline = PackedVector2Array(2, 33, 609, 33, 609, 700, 2, 700)

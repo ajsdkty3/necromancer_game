@@ -32,21 +32,21 @@ func run():
 	remains.hp = 3
 	attacker.hp = 10
 	healing.hit(attacker,remains,10,"test")
-	assert(attacker.hp == 13) # Overkill heals only actual corpse HP lost.
+	assert(attacker.hp == 11) # Any positive corpse damage heals one HP per slot.
 	healing.hit(attacker,healing.unit("reserve"),1,"test")
-	assert(attacker.hp == 13) # Living targets do not trigger the trait.
+	assert(attacker.hp == 11) # Living targets do not trigger the trait.
 	healing = fixture(["ghoul","ghoul"])
 	attacker = healing.unit("actor")
 	remains = healing.unit("target")
 	remains.corpse = true
-	attacker.hp = 19
+	attacker.hp = int(attacker.max_hp)-1
 	healing.hit(attacker,remains,2,"test")
 	assert(attacker.hp == attacker.max_hp)
 	attacker.hp = 10
 	healing.hit(attacker,remains,2,"test")
-	assert(attacker.hp == 14) # Repeated slots stack.
+	assert(attacker.hp == 12) # Repeated slots stack.
 	healing.hit(attacker,remains,1,"创伤",true)
-	assert(attacker.hp == 14)
+	assert(attacker.hp == 12)
 	var c = Campaign.new()
 	c.state = "camp"
 	c.roster = [member("guard","revenant"),member("z1"),member("z2"),member("s","hollow_scavenger"),member("d","hollow_dog")]
@@ -95,11 +95,11 @@ func run():
 	assert(e.unit("target").hp == 5)
 	e = fixture(["brute"])
 	e.hit(e.unit("actor"),e.unit("target"),1,"test")
-	assert(e.unit("target").position == [5,3] and e.unit("target").hp == 17)
+	assert(e.unit("target").position == [5,3] and e.unit("target").hp == 18)
 	e = fixture(["brute"])
 	e.obstacles.append([5,3])
 	e.hit(e.unit("actor"),e.unit("target"),1,"test")
-	assert(not e.unit("target").stunned and e.unit("target").position == [4,3] and e.unit("target").hp == 16)
+	assert(not e.unit("target").stunned and e.unit("target").position == [4,3] and e.unit("target").hp == 17)
 	for health in [6,7]:
 		e = fixture([],"bound_executioner")
 		e.unit("target").hp = health
@@ -110,7 +110,7 @@ func run():
 	assert(e.unit("target").wounds == 2) # Two individually attributed hits.
 	e = fixture(["dog"],"bound_executioner")
 	e.execute({"actor":"actor","kind":"SLAUGHTER","cell":[4,3]})
-	assert(e.unit("target").wounds == 2 and e.unit("a").wounds == 2)
+	assert(e.unit("target").wounds == 3 and e.unit("a").wounds == 3)
 
 	var scene = load("res://Battle.tscn").instantiate()
 	root.add_child(scene)
@@ -129,22 +129,40 @@ func run():
 	await process_frame
 	assert(scene.campaign.roster.size() == 2)
 	assert(scene.campaign.formation_positions() == positions)
-	assert(scene.flow.buttons.has("confirm_attribute"))
-	scene.flow.buttons.change_recipient.pressed.emit()
+	var popup = scene.get_node("AttributeDialog")
+	popup.canceled.emit()
+	await process_frame
 	assert(scene.campaign.roster.size() == 2 and scene.flow.buttons.has("attribute_unit_guard"))
 	scene.show_attribution("guard","donor")
-	assert(not scene.flow.buttons.has("slot_0"))
-	assert(not scene.flow.buttons.confirm_attribute.disabled)
-	assert(scene.flow.buttons.has("confirm_attribute"))
-	assert(scene.campaign.roster.size() == 2)
-	if OS.get_environment("NECRO_CAPTURE") == "1" and DisplayServer.get_name() != "headless":
-		await process_frame
-		await process_frame
-		await RenderingServer.frame_post_draw
-		root.get_texture().get_image().save_png(OS.get_environment("TEMP")+"/necro_sacrifice.png")
-	scene.flow.buttons.confirm_attribute.pressed.emit()
+	popup = scene.get_node("AttributeDialog")
+	popup.confirmed.emit()
+	await process_frame
 	assert(scene.campaign.roster.size() == 1)
 	assert(scene.flow.buttons.has("attribute_unit_guard") and not scene.flow.buttons.has("attribute_unit_donor"))
+	# Full slots: no donor is consumed until replacement is confirmed.
+	scene.campaign.trait_member("guard").sacrifice_traits = ["zombie","zombie","zombie"]
+	scene.campaign.roster.append(member("donor2","hollow_dog"))
+	scene.show_attribution("guard","donor2")
+	scene.get_node("AttributeDialog").confirmed.emit()
+	await process_frame
+	var dialogs = scene.get_children().filter(func(n): return n is ConfirmationDialog and n.visible)
+	assert(dialogs.size() == 1 and scene.campaign.roster.size() == 2)
+	dialogs[0].confirmed.emit()
+	await process_frame
+	dialogs = scene.get_children().filter(func(n): return n is ConfirmationDialog and n.visible)
+	popup = dialogs[0]
+	assert(popup.get_ok_button().disabled)
+	popup.canceled.emit()
+	await process_frame
+	assert(scene.campaign.roster.size() == 2)
+	scene.show_attribute_replacement("guard","donor2")
+	dialogs = scene.get_children().filter(func(n): return n is ConfirmationDialog and n.visible)
+	popup = dialogs[0]
+	popup.get_node("ReplacementSlots").item_selected.emit(1)
+	assert(not popup.get_ok_button().disabled)
+	popup.confirmed.emit()
+	assert(scene.campaign.roster.size() == 1)
+	assert(scene.campaign.trait_member("guard").sacrifice_traits == ["zombie","dog","zombie"])
 	scene.queue_free()
 	await process_frame
 	print("Sacrifice slots, combat effects, persistence and UI passed")

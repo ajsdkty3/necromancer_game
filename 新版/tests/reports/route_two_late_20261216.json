@@ -1,0 +1,68 @@
+{
+  "seed": 20260,
+  "strategy": "Current attack orders, blessing support, strongest-stat choices, one guard summoned from five reserve followers; no trait upgrades. Full campaign played, no skipped victories.",
+  "scope": "One successful seeded full-route sample, not a guarantee for all choices or both encounter variants.",
+  "hashes": {
+    "data/route_two.json": "663235a7055621af4b56c7912453b766de8bb9d739706d60f397f57eb127f8b6",
+    "data/units.json": "bb956c68ee20a87fb3bf9847bf5c9eb147b7d06adb7ea9b8e23aa84f167ebe7f",
+    "scripts/Rules.gd": "b92716c56bf7fba4a158fe155d2466666b1e1586095e3e5bbc5c5ea0b5c8c17f",
+    "scripts/Campaign.gd": "452c3a8caf9f4e4d8c606876d537539b61ae61212178c6f101e1d9bcc0b7f181"
+  },
+  "battles": [
+    {
+      "actions": 39,
+      "enemy_survivors": 0,
+      "ms": 566,
+      "node": 2,
+      "rounds": 3,
+      "sample": 0,
+      "seed": 20260,
+      "survivors": 3,
+      "winner": "undead"
+    },
+    {
+      "actions": 179,
+      "enemy_survivors": 0,
+      "ms": 4468,
+      "node": 4,
+      "rounds": 7,
+      "sample": 0,
+      "seed": 20260,
+      "survivors": 4,
+      "winner": "undead"
+    },
+    {
+      "actions": 329,
+      "enemy_survivors": 0,
+      "ms": 4733,
+      "node": 6,
+      "rounds": 8,
+      "sample": 0,
+      "seed": 20260,
+      "survivors": 8,
+      "winner": "undead"
+    },
+    {
+      "actions": 394,
+      "enemy_survivors": 0,
+      "ms": 14253,
+      "node": 8,
+      "rounds": 12,
+      "sample": 0,
+      "seed": 20260,
+      "survivors": 3,
+      "winner": "undead"
+    },
+    {
+      "actions": 517,
+      "enemy_survivors": 0,
+      "ms": 24381,
+      "node": 10,
+      "rounds": 16,
+      "sample": 0,
+      "seed": 20260,
+      "survivors": 3,
+      "winner": "undead"
+    }
+  ]
+}

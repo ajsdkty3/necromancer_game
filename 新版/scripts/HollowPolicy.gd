@@ -35,7 +35,7 @@ static func nearest_enemy_action(e, actor: Dictionary, end: Dictionary) -> Dicti
 	var origin := Rules.cell(actor.position)
 	enemies.sort_custom(func(a,b): return distance(origin,Rules.cell(a.position)) < distance(origin,Rules.cell(b.position)))
 	var target: Dictionary = enemies[0]
-	var legal: Array = e.actions(id,false)
+	var legal: Array = safe_actions(e,actor)
 	for action in legal:
 		if action.kind == "DEVOUR": return action
 	var ranged := int(e.definitions[actor.type].get("ranged_range",0)) > 0
@@ -114,7 +114,7 @@ static func follow_command(e, actor: Dictionary, end: Dictionary) -> Dictionary:
 		if u.alive and u.id != actor.id: occupied[Rules.cell(u.position)] = u
 	var path: Array = []
 	var attacking: bool = order.kind == "ORDER_ATTACK"
-	var legal: Array = e.actions(actor.id,false)
+	var legal: Array = safe_actions(e,actor)
 	if attacking:
 		for action in legal:
 			if action.kind == "DEVOUR": return action
@@ -185,7 +185,7 @@ static func defend_area(e, actor: Dictionary, center: Vector2i, end: Dictionary)
 	var origin := Rules.cell(actor.position)
 	if origin.x > center.x or (origin.x != center.x and int(actor.get("defend_arrived_column",-1)) != center.x):
 		return approach_defense_column(e,actor,center,end)
-	var legal: Array = e.actions(actor.id,false)
+	var legal: Array = safe_actions(e,actor)
 	var enemies: Array = e.units.filter(func(u): return u.alive and not u.corpse and u.team != actor.team)
 	# Prefer defense-zone intruders, then enemies along the approach.
 	enemies.sort_custom(func(a,b): return distance(Rules.cell(a.position),center) < distance(Rules.cell(b.position),center))
@@ -275,7 +275,7 @@ static func melee_defense_area(e, team: String, center: Vector2i, origin: Vector
 
 static func defend_position(e, actor: Dictionary, center: Vector2i, end: Dictionary) -> Dictionary:
 	var origin := Rules.cell(actor.position)
-	var legal: Array = e.actions(actor.id,false)
+	var legal: Array = safe_actions(e,actor)
 	var area := melee_defense_area(e,actor.team,center,origin)
 	var targets: Array = e.units.filter(func(u): return u.alive and (u.corpse or u.team != actor.team) and Rules.cell(u.position) in area)
 	if origin in area:
@@ -422,7 +422,7 @@ static func attack_blocker(e, actor: Dictionary, blocker: Dictionary, legal: Arr
 		if d.get("extra_actions",{}).has(kind): attack_kinds.push_front(kind)
 	for kind in attack_kinds:
 		for action in legal:
-			if action.kind != kind: continue
+			if action.kind != kind or not safe_attack(e,actor,action): continue
 			if action.get("target","") == blocker.id and (not d.has("ranged_range") or e.clear_shot(actor,blocker)): return action
 			var cells: Array = []
 			if kind == "SWEEP" and Rules.adjacent8(origin,target):
@@ -445,5 +445,23 @@ static func area_action(e, actor: Dictionary) -> Dictionary:
 	var targets: Array = e.undead_area_targets(actor)
 	var enemies := targets.filter(func(t): return not t.corpse and t.team != actor.team).size()
 	if enemies == 0: return {}
-	if d.normal == "SCREAM" and targets.filter(func(t): return not t.corpse and t.team == actor.team).size() >= enemies: return {}
+	if targets.any(func(t): return not t.corpse and t.team == actor.team): return {}
 	return {"actor":actor.id,"kind":d.normal}
+
+# AI policy restriction only; manual friendly fire remains a legal combat action.
+static func safe_attack(e, actor: Dictionary, action: Dictionary) -> bool:
+	if action.kind in Priority.ATTACKS:
+		var target: Dictionary = e.unit(action.get("target",""))
+		if target.is_empty() or (not target.corpse and target.team == actor.team): return false
+		if e.definitions[actor.type].has("ranged_range") and not e.clear_shot(actor,target): return false
+	elif action.kind in ["SWEEP","SLAUGHTER"]:
+		var cells: Array = e.slaughter_cells(actor,Rules.cell(action.cell)) if action.kind == "SLAUGHTER" else []
+		for ally in e.units:
+			if not ally.alive or ally.corpse or ally.id == actor.id or ally.team != actor.team: continue
+			if (action.kind == "SWEEP" and Rules.adjacent8(Rules.cell(actor.position),Rules.cell(ally.position))) or Rules.cell(ally.position) in cells: return false
+	elif action.kind in ["SCREAM","DETONATE","PLAGUE"]:
+		if e.undead_area_targets(actor).any(func(t): return not t.corpse and t.team == actor.team): return false
+	return true
+
+static func safe_actions(e, actor: Dictionary) -> Array:
+	return e.actions(actor.id,false).filter(func(a): return safe_attack(e,actor,a))

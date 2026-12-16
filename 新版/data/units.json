@@ -1,31 +1,28 @@
 {
   "revenant": {
-    "hp": 20,
-    "ap": 6,
-    "speed": 3,
+    "name": "护卫奥斯蒙德",
+    "hp": 25,
     "damage": 5,
+    "ap": 6,
+    "speed": 6,
     "role": "亲信",
-    "normal": "SWEEP",
-    "normal_name": "横扫",
-    "normal_cost": 8,
+    "normal": "CLEAVE",
+    "normal_name": "竖劈",
+    "normal_cost": 5,
+    "special": "",
+    "special_name": "",
+    "special_cost": 0,
     "extra_actions": {
-      "CLEAVE": {
-        "name": "竖劈",
-        "cost": 5
-      },
       "GUARD_ALLY": {
         "name": "护主",
         "cost": 1
       },
-      "SWAP": {
-        "name": "换位",
-        "cost": 1
+      "SWEEP": {
+        "name": "横扫",
+        "cost": 8
       }
     },
-    "special": "",
-    "special_name": "",
-    "special_cost": 0,
-    "name": "亡骸禁卫"
+    "unique": true
   },
   "hook": {
     "hp": 20,
@@ -57,10 +54,10 @@
     "name": "持盾的肉体"
   },
   "raider": {
-    "hp": 12,
+    "hp": 11,
     "ap": 6,
     "speed": 7,
-    "damage": 2,
+    "damage": 3,
     "role": "强盗",
     "normal": "CHOP",
     "normal_name": "双劈",
@@ -68,7 +65,8 @@
     "special": "",
     "special_name": "",
     "special_cost": 0,
-    "name": "挥舞双斧的肉体"
+    "name": "挥舞双斧的肉体",
+    "tier": 2
   },
   "ambusher": {
     "hp": 8,
@@ -83,7 +81,8 @@
     "special_name": "",
     "special_cost": 0,
     "name": "暗中放箭的肉体",
-    "ranged_range": 5
+    "ranged_range": 5,
+    "tier": 2
   },
   "hollow_hook": {
     "hp": 4,
@@ -105,10 +104,10 @@
     "hp": 10,
     "ap": 6,
     "speed": 10,
-    "damage": 5,
+    "damage": 2,
     "normal": "BLESSING",
     "normal_name": "冥祝",
-    "normal_cost": 5,
+    "normal_cost": 4,
     "extra_actions": {
       "SWAP": {
         "name": "换位",
@@ -116,13 +115,14 @@
       }
     },
     "command_costs": {
-      "ORDER_ATTACK": 1,
-      "ORDER_DEFEND": 1
+      "ORDER_ATTACK": 0,
+      "ORDER_DEFEND": 0
     },
     "special": "",
     "special_name": "",
     "special_cost": 0,
-    "role": "亲信"
+    "role": "亲信",
+    "unique": true
   },
   "pale_knight": {
     "name": "苍白骑士",
@@ -150,7 +150,8 @@
     "special": "",
     "special_name": "",
     "special_cost": 0,
-    "role": "强盗"
+    "role": "强盗",
+    "tier": 1
   },
   "vagrant": {
     "name": "投石的肉体",
@@ -165,7 +166,8 @@
     "special_name": "",
     "special_cost": 0,
     "role": "强盗",
-    "ranged_range": 3
+    "ranged_range": 3,
+    "tier": 1
   },
   "hollow_scavenger": {
     "name": "复生拾荒者",
@@ -179,7 +181,8 @@
     "special": "",
     "special_name": "",
     "special_cost": 0,
-    "role": "仆从（自动行动）"
+    "role": "仆从（自动行动）",
+    "tier": 1
   },
   "bound_scavenger": {
     "name": "复生拾荒者",
@@ -193,7 +196,8 @@
     "special": "",
     "special_name": "",
     "special_cost": 0,
-    "role": "亲信"
+    "role": "亲信",
+    "tier": 1
   },
   "hollow_vagrant": {
     "name": "复生流民",
@@ -208,7 +212,8 @@
     "special_name": "",
     "special_cost": 0,
     "role": "仆从（自动行动）",
-    "ranged_range": 3
+    "ranged_range": 3,
+    "tier": 1
   },
   "bound_vagrant": {
     "name": "复生流民",
@@ -223,13 +228,14 @@
     "special_name": "",
     "special_cost": 0,
     "role": "亲信",
-    "ranged_range": 3
+    "ranged_range": 3,
+    "tier": 1
   },
   "hollow_raider": {
-    "hp": 12,
+    "hp": 11,
     "ap": 6,
     "speed": 7,
-    "damage": 2,
+    "damage": 3,
     "role": "仆从（自动行动）",
     "normal": "CHOP",
     "normal_name": "双劈",
@@ -237,7 +243,8 @@
     "special": "",
     "special_name": "",
     "special_cost": 0,
-    "name": "复生强盗"
+    "name": "复生强盗",
+    "tier": 2
   },
   "hollow_ambusher": {
     "hp": 8,
@@ -252,7 +259,8 @@
     "special_name": "",
     "special_cost": 0,
     "name": "复生伏击者",
-    "ranged_range": 5
+    "ranged_range": 5,
+    "tier": 2
   },
   "bound_ambusher": {
     "hp": 8,
@@ -267,13 +275,14 @@
     "special_name": "",
     "special_cost": 0,
     "name": "复生伏击者",
-    "ranged_range": 5
+    "ranged_range": 5,
+    "tier": 2
   },
   "bound_raider": {
-    "hp": 12,
+    "hp": 11,
     "ap": 6,
     "speed": 7,
-    "damage": 2,
+    "damage": 3,
     "role": "亲信",
     "normal": "CHOP",
     "normal_name": "双劈",
@@ -281,14 +290,15 @@
     "special": "",
     "special_name": "",
     "special_cost": 0,
-    "name": "复生强盗"
+    "name": "复生强盗",
+    "tier": 2
   },
   "headhunter": {
     "name": "远程狙杀的肉体",
     "hp": 12,
     "ap": 6,
-    "speed": 9,
-    "damage": 3,
+    "speed": 8,
+    "damage": 2,
     "role": "强盗",
     "normal": "HAMSTRING",
     "normal_name": "断筋",
@@ -296,7 +306,9 @@
     "special": "",
     "special_name": "",
     "special_cost": 0,
-    "ranged_range": 5
+    "ranged_range": 5,
+    "tier": 3,
+    "wound_stacks": 4
   },
   "brute": {
     "name": "蛮力的肉体",
@@ -310,21 +322,25 @@
     "normal_cost": 6,
     "special": "",
     "special_name": "",
-    "special_cost": 0
+    "special_cost": 0,
+    "tier": 3,
+    "bruise_on_hit": true
   },
   "butcher": {
     "name": "肢解血肉的肉体",
-    "hp": 14,
+    "hp": 15,
     "ap": 6,
     "speed": 4,
-    "damage": 3,
+    "damage": 2,
     "role": "强盗",
     "normal": "LACERATE",
     "normal_name": "割裂",
-    "normal_cost": 5,
+    "normal_cost": 4,
     "special": "",
     "special_name": "",
-    "special_cost": 0
+    "special_cost": 0,
+    "tier": 2,
+    "wound_scale": true
   },
   "dog": {
     "name": "撕咬的肉体",
@@ -338,11 +354,12 @@
     "normal_cost": 3,
     "special": "",
     "special_name": "",
-    "special_cost": 0
+    "special_cost": 0,
+    "tier": 1
   },
   "executioner": {
     "name": "处决者的肉体",
-    "hp": 18,
+    "hp": 16,
     "ap": 6,
     "speed": 3,
     "damage": 3,
@@ -358,7 +375,9 @@
         "name": "行刑",
         "cost": 6
       }
-    }
+    },
+    "tier": 3,
+    "wound_stacks": 2
   },
   "hollow_brute": {
     "name": "复生蛮汉",
@@ -372,7 +391,9 @@
     "normal_cost": 6,
     "special": "",
     "special_name": "",
-    "special_cost": 0
+    "special_cost": 0,
+    "tier": 3,
+    "bruise_on_hit": true
   },
   "bound_brute": {
     "name": "复生蛮汉",
@@ -386,35 +407,41 @@
     "normal_cost": 6,
     "special": "",
     "special_name": "",
-    "special_cost": 0
+    "special_cost": 0,
+    "tier": 3,
+    "bruise_on_hit": true
   },
   "hollow_butcher": {
     "name": "复生屠夫",
-    "hp": 14,
+    "hp": 15,
     "ap": 6,
     "speed": 4,
-    "damage": 3,
+    "damage": 2,
     "role": "仆从（自动行动）",
     "normal": "LACERATE",
     "normal_name": "割裂",
-    "normal_cost": 5,
+    "normal_cost": 4,
     "special": "",
     "special_name": "",
-    "special_cost": 0
+    "special_cost": 0,
+    "tier": 2,
+    "wound_scale": true
   },
   "bound_butcher": {
     "name": "复生屠夫",
-    "hp": 14,
+    "hp": 15,
     "ap": 6,
     "speed": 4,
-    "damage": 3,
+    "damage": 2,
     "role": "亲信",
     "normal": "LACERATE",
     "normal_name": "割裂",
-    "normal_cost": 5,
+    "normal_cost": 4,
     "special": "",
     "special_name": "",
-    "special_cost": 0
+    "special_cost": 0,
+    "tier": 2,
+    "wound_scale": true
   },
   "hollow_dog": {
     "name": "复生恶犬",
@@ -428,7 +455,8 @@
     "normal_cost": 3,
     "special": "",
     "special_name": "",
-    "special_cost": 0
+    "special_cost": 0,
+    "tier": 1
   },
   "bound_dog": {
     "name": "复生恶犬",
@@ -442,11 +470,12 @@
     "normal_cost": 3,
     "special": "",
     "special_name": "",
-    "special_cost": 0
+    "special_cost": 0,
+    "tier": 1
   },
   "hollow_executioner": {
     "name": "复生刽子手",
-    "hp": 18,
+    "hp": 16,
     "ap": 6,
     "speed": 3,
     "damage": 3,
@@ -462,11 +491,13 @@
         "name": "行刑",
         "cost": 6
       }
-    }
+    },
+    "tier": 3,
+    "wound_stacks": 2
   },
   "bound_executioner": {
     "name": "复生刽子手",
-    "hp": 18,
+    "hp": 16,
     "ap": 6,
     "speed": 3,
     "damage": 3,
@@ -482,14 +513,16 @@
         "name": "行刑",
         "cost": 6
       }
-    }
+    },
+    "tier": 3,
+    "wound_stacks": 2
   },
   "hollow_headhunter": {
     "name": "复生猎命者",
     "hp": 12,
     "ap": 6,
-    "speed": 9,
-    "damage": 3,
+    "speed": 8,
+    "damage": 2,
     "role": "仆从（自动行动）",
     "normal": "HAMSTRING",
     "normal_name": "断筋",
@@ -497,14 +530,16 @@
     "special": "",
     "special_name": "",
     "special_cost": 0,
-    "ranged_range": 5
+    "ranged_range": 5,
+    "tier": 3,
+    "wound_stacks": 4
   },
   "bound_headhunter": {
     "name": "复生猎命者",
     "hp": 12,
     "ap": 6,
-    "speed": 9,
-    "damage": 3,
+    "speed": 8,
+    "damage": 2,
     "role": "亲信",
     "normal": "HAMSTRING",
     "normal_name": "断筋",
@@ -512,7 +547,9 @@
     "special": "",
     "special_name": "",
     "special_cost": 0,
-    "ranged_range": 5
+    "ranged_range": 5,
+    "tier": 3,
+    "wound_stacks": 4
   },
   "bound_zombie": {
     "name": "僵尸",
@@ -594,7 +631,7 @@
     "special_name": "",
     "special_cost": 0,
     "area_radius": 1,
-    "trait_description": "尖啸：八邻格所有单位（含友军），基础伤害×1，额外造成1＋基础伤害的士气伤害；不包含自身。"
+    "trait_description": "尖啸：八邻格所有敌人，基础伤害×1，额外造成1＋基础伤害的士气伤害；不影响友军、自身及尸体。"
   },
   "hollow_skeleton": {
     "hp": 10,
@@ -685,7 +722,7 @@
   },
   "hollow_flydemon": {
     "hp": 20,
-    "damage": 3,
+    "damage": 2,
     "ap": 6,
     "speed": 7,
     "role": "仆从（自动行动）",
@@ -696,7 +733,137 @@
     "special": "",
     "special_name": "",
     "special_cost": 0,
-    "area_radius": 2,
-    "trait_description": "蝇灾：周围2格（5×5）所有敌人，基础伤害×1及等量创伤；自身只恢复一次基础伤害生命。"
+    "area_radius": 1,
+    "trait_description": "蝇灾：周围1格（3×3）所有敌人，基础伤害×1及等量创伤；自身只恢复一次基础伤害生命。"
+  },
+  "vlad": {
+    "name": "挚友弗拉德",
+    "hp": 14,
+    "damage": 1,
+    "ap": 6,
+    "speed": 8,
+    "role": "亲信",
+    "normal": "BLOOD_KISS",
+    "normal_name": "血吻",
+    "normal_cost": 5,
+    "special": "",
+    "special_name": "",
+    "special_cost": 0,
+    "extra_actions": {
+      "BLOOD_FEAST": {
+        "name": "血宴",
+        "cost": 8
+      }
+    },
+    "unique": true
+  },
+  "kane": {
+    "name": "私刑者凯恩",
+    "hp": 18,
+    "damage": 4,
+    "ap": 6,
+    "speed": 7,
+    "role": "亲信",
+    "normal": "SHATTER",
+    "normal_name": "身心俱碎",
+    "normal_cost": 4,
+    "special": "",
+    "special_name": "",
+    "special_cost": 0,
+    "extra_actions": {
+      "FEAR_FEED": {
+        "name": "恐惧滋养",
+        "cost": 8
+      }
+    },
+    "unique": true
+  },
+  "hans": {
+    "name": "厨师汉斯",
+    "hp": 20,
+    "damage": 1,
+    "ap": 6,
+    "speed": 9,
+    "role": "亲信",
+    "normal": "APPETIZER",
+    "normal_name": "开胃",
+    "normal_cost": 4,
+    "special": "",
+    "special_name": "",
+    "special_cost": 0,
+    "extra_actions": {
+      "PREPARE": {
+        "name": "备料",
+        "cost": 5
+      },
+      "CARVE_THREE": {
+        "name": "改刀",
+        "cost": 8
+      }
+    },
+    "unique": true
+  },
+  "lucas": {
+    "name": "医师卢卡斯",
+    "hp": 10,
+    "damage": 3,
+    "ap": 6,
+    "speed": 5,
+    "role": "亲信",
+    "normal": "HEAL",
+    "normal_name": "疗愈",
+    "normal_cost": 5,
+    "special": "",
+    "special_name": "",
+    "special_cost": 0,
+    "extra_actions": {
+      "CORPSE_AID": {
+        "name": "尸济",
+        "cost": 8
+      }
+    },
+    "unique": true
+  },
+  "elizabeth": {
+    "name": "亡妻伊丽莎白",
+    "hp": 10,
+    "damage": 5,
+    "ap": 6,
+    "speed": 2,
+    "role": "亲信",
+    "normal": "SOOTHE",
+    "normal_name": "抚慰",
+    "normal_cost": 4,
+    "special": "",
+    "special_name": "",
+    "special_cost": 0,
+    "extra_actions": {
+      "AWAKEN": {
+        "name": "唤醒",
+        "cost": 8
+      }
+    },
+    "unique": true
+  },
+  "silas": {
+    "name": "引魂人西拉斯",
+    "hp": 15,
+    "damage": 1,
+    "ap": 6,
+    "speed": 3,
+    "role": "亲信",
+    "normal": "FERRY",
+    "normal_name": "渡魂",
+    "normal_cost": 4,
+    "special": "",
+    "special_name": "",
+    "special_cost": 0,
+    "extra_actions": {
+      "MIGRATE": {
+        "name": "迁徙",
+        "cost": 8
+      }
+    },
+    "unique": true
   }
 }

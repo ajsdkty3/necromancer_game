@@ -38,19 +38,37 @@ func test_cleave_and_commands():
 		e.undead_order = ["guard","a","b"]
 		e.unit("target").hp = 30
 		attack(e,"guard","CLEAVE","target")
-		assert(e.unit("target").hp == (19 if encircled else 20))
+		assert(e.unit("target").hp == (24 if encircled else 25))
 		assert(e.unit("guard").ap == 1)
 	var scene = load("res://Battle.tscn").instantiate()
 	root.add_child(scene)
 	scene.set_process(false)
 	scene.start_campaign()
 	scene.install_battle(preload("res://tests/fixtures/StartingBattle.gd").start(scene.campaign,42))
-	assert(scene.buttons[1].tooltip_text.contains("进攻 · 1AP"))
-	assert(scene.buttons[2].tooltip_text.contains("防御 · 1AP"))
-	assert(scene.buttons[3].tooltip_text.contains("冥祝 · 5AP"))
-	assert(scene.action_box is HBoxContainer and scene.buttons.size() == 6)
+	assert(scene.buttons[0].tooltip_text.contains("进攻命令 · 0AP"))
+	assert(scene.buttons[1].tooltip_text.contains("防御命令 · 0AP"))
+	assert(scene.buttons[2].tooltip_text.contains("冥祝 · 4AP"))
+	assert(scene.action_box is HBoxContainer and scene.buttons.size() == 5)
 	var lady = scene.engine.unit(scene.engine.active_undead())
 	assert(lady.name == "冥王使徒")
+	var recipient = scene.engine.units.filter(func(u): return u.alive and u.team == "undead" and u.id != lady.id)[0]
+	recipient.position = [lady.position[0]+1,lady.position[1]]
+	lady.ap = 3
+	var blessing := {"actor":lady.id,"kind":"BLESSING","target":recipient.id}
+	assert(not scene.engine.validate(blessing))
+	lady.ap = 6
+	assert(scene.engine.validate(blessing))
+	scene.engine.execute(blessing)
+	assert(lady.ap == 2 and recipient.blessing == 2)
+
+	for kind in ["ORDER_ATTACK","ORDER_DEFEND"]:
+		var ap_before: int = lady.ap
+		var command := {"actor":lady.id,"kind":kind,"cell":[8,4]}
+		assert(scene.engine.validate(command))
+		scene.engine.execute(command)
+		assert(lady.ap == ap_before)
+		assert(scene.engine.hollow_command.kind == kind)
+
 	assert(not scene.engine.can_command(lady,"SCATTER"))
 	assert(not scene.engine.can_command(lady,"AUTO_ATTACK"))
 	assert(not scene.engine.validate({"actor":lady.id,"kind":"AUTO_ATTACK"}))
@@ -58,15 +76,15 @@ func test_cleave_and_commands():
 	assert(scene.buttons.all(func(button): return button.custom_minimum_size.x == 32))
 	scene.open_test_formation(6)
 	scene.start_test(6)
-	assert(Rules.is_hollow(scene.engine.unit("ghoul")) and scene.engine.unit("butcher").hp == 14)
+	assert(Rules.is_hollow(scene.engine.unit("ghoul")) and scene.engine.unit("butcher").hp == 15)
 	scene.queue_free()
 
 func test_bandit_attacks():
 	for spec in [
 		["scavenger","CARVE",3,1],["vagrant","STONE",3,0],
-		["raider","CHOP",6,0],["ambusher","SHOOT",4,0],
-		["butcher","LACERATE",4,1],["dog","BITE",2,1],
-		["executioner","EXECUTION",7,2],["headhunter","HAMSTRING",4,2],
+		["raider","CHOP",8,0],["ambusher","SHOOT",4,0],
+		["butcher","LACERATE",3,3],["dog","BITE",2,1],
+		["executioner","EXECUTION",7,2],["headhunter","HAMSTRING",3,4],
 	]:
 		var ranged: bool = spec[0] in ["ambusher","vagrant","headhunter"]
 		var e := fixture([
@@ -79,13 +97,13 @@ func test_bandit_attacks():
 		e.human_order = ["actor","a","b","c"]
 		if spec[0] == "executioner": e.unit("target").wounds = 2
 		attack(e,"actor",spec[1],"target")
-		assert(e.unit("target").hp == 20 - spec[2],str(spec))
+		assert(e.unit("target").hp == 25 - spec[2],str(spec))
 		assert(e.unit("target").wounds == spec[3],str(spec))
 		if spec[0] == "vagrant": assert(e.unit("target").bruises == 1)
 		assert(e.special_targets("actor").is_empty())
 		if spec[0] == "headhunter":
 			e.finish_unit(e.unit("target"))
-			assert(e.unit("target").hp == 15 and e.unit("target").wounds == 1)
+			assert(e.unit("target").hp == 21 and e.unit("target").wounds == 2)
 	var e := fixture([
 		entry("zombie","bound_zombie","undead",[3,4]),
 		entry("a","bound_zombie","undead",[4,5]),
@@ -109,7 +127,7 @@ func test_ghoul():
 	assert(Hollow.choose_action(e).kind == "DEVOUR")
 	attack(e,"ghoul","DEVOUR","target_corpse")
 	assert(not e.unit("target_corpse").alive)
-	assert(e.unit("ghoul").hp == 15 and e.unit("ghoul").max_hp == 15 and e.unit("ghoul").ap == 2)
+	assert(e.unit("ghoul").hp == 8 and e.unit("ghoul").max_hp == 8 and e.unit("ghoul").ap == 2)
 
 func test_friendly_fire_planning():
 	var entries := [

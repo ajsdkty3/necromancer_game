@@ -9,7 +9,7 @@ const EFFECTS = {
 	"abomination":{"extra_corpse":1,"text":"死亡后在八邻空格额外产生1具尸体"},
 	"rotfly":{"regen":1,"text":"所属阵营回合开始恢复1生命"},
 	"flydemon":{"regen":2,"text":"所属阵营回合开始恢复2生命"},
-	"ghoul":{"corpse_heal":1,"text":"对尸体造成攻击伤害时，按实际伤害恢复等量生命，不超过上限"},
+	"ghoul":{"corpse_heal":1,"text":"对尸体造成攻击伤害时，恢复1点生命，不超过上限"},
 	"zombie":{"hp":1,"text":"最大生命值+1"},
 	"scavenger":{"hp":1,"text":"最大生命值+1"},
 	"vagrant":{"bruise":true,"text":"造成攻击伤害时施加挫伤"},
@@ -17,7 +17,7 @@ const EFFECTS = {
 	"ambusher":{"surround":1,"text":"触发围杀时额外伤害+1"},
 	"butcher":{"wounds":2,"text":"造成攻击伤害时施加2层创伤"},
 	"dog":{"wounds":1,"text":"造成攻击伤害时施加1层创伤"},
-	"brute":{"surround":1,"push":true,"text":"触发围杀时击退，额外伤害+1"},
+	"brute":{"push":true,"text":"触发围杀时击退"},
 	"executioner":{"low_hp":1,"text":"攻击生命低于50%（向下取整）的目标，伤害+1"},
 	"headhunter":{"wounded":1,"text":"攻击已有创伤的目标，伤害+1"}
 }

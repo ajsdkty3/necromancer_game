@@ -6,6 +6,7 @@ const DEPLOYMENT_LIMITS := [9,3]
 const LAST_STAGE := 11
 const CEMETERY_STAGES := [] # Retired; no cemetery nodes on this route.
 const Traits = preload("res://scripts/SacrificeTraits.gd")
+const ELITE_TYPES = ["revenant","vlad","kane","hans","lucas","elizabeth","silas"]
 const Rules = preload("res://scripts/Rules.gd")
 var route_id := 1
 var route_name := "路线一"
@@ -118,6 +119,12 @@ func formation_slots() -> Array:
 	for row in rows:
 		row.resize(FORMATION_COLUMNS)
 		row.fill("")
+	# Reserve the protagonist's place before filling other elite slots.
+	for member in roster:
+		if member.type != "pale_lady": continue
+		var column: int = int(formation.get(member.id,-1))
+		if column < 0 or column >= FORMATION_COLUMNS: column = int(default_slots[0][1])
+		rows[1][column] = member.id
 	for member in roster:
 		var row := formation_row(member)
 		var column := int(formation.get(member.id,-1))
@@ -163,6 +170,7 @@ func move_formation_member(id: String, row: int, column: int) -> bool:
 	var slots := formation_slots()
 	var previous: int = slots[row].find(id)
 	if previous == column: return false
+	if previous < 0 and trait_member(str(slots[row][column])).get("type","") == "pale_lady": return false
 	if previous < 0 and slots[row][column] == "" and slots[row].count("") <= FORMATION_COLUMNS-DEPLOYMENT_LIMITS[row]: return false
 	if previous >= 0:
 		slots[row][previous] = slots[row][column]
@@ -200,6 +208,7 @@ func save_reserve_slots(slots: Array):
 		if slots[index] != "": reserve_placement[slots[index]] = index
 
 func bench_member(id: String, target := -1) -> bool:
+	if trait_member(id).get("type","") == "pale_lady": return false
 	if not can_edit_formation(): return false
 	var member := trait_member(id)
 	if member.is_empty(): return false
@@ -394,22 +403,23 @@ func upgrade_resurrection(ids: Array) -> bool:
 func sacrifice_for_elite(id: String) -> bool:
 	return sacrifice_batch_for_elite([id])
 
-func can_sacrifice_for_elite(ids: Array) -> bool:
+func can_sacrifice_for_elite(ids: Array, kind := "revenant") -> bool:
+	if kind not in ELITE_TYPES or roster.any(func(m): return m.type == kind): return false
 	return can_attribute() and ids.size() in range(1,ELITE_SACRIFICE_COST+1) and valid_payment(ids,ids.size())
 
-func sacrifice_batch_for_elite(ids: Array) -> bool:
-	if not can_sacrifice_for_elite(ids): return false
+func sacrifice_batch_for_elite(ids: Array, kind := "revenant") -> bool:
+	if not can_sacrifice_for_elite(ids,kind): return false
 	consume_payment(ids)
 	elite_sacrifice_progress += ids.size()
 	if elite_sacrifice_progress >= ELITE_SACRIFICE_COST:
 		elite_sacrifice_progress -= ELITE_SACRIFICE_COST
 		elite_summon_serial += 1
-		var summoned_id := "summoned_revenant_%d" % elite_summon_serial
+		var summoned_id := "summoned_%s_%d" % [kind,elite_summon_serial]
 		while not trait_member(summoned_id).is_empty():
 			elite_summon_serial += 1
-			summoned_id = "summoned_revenant_%d" % elite_summon_serial
-		var health := int(definitions.revenant.hp)
-		roster.append({"id":summoned_id,"type":"revenant","hp":health,"max_hp":health,"sacrifice_traits":[]})
+			summoned_id = "summoned_%s_%d" % [kind,elite_summon_serial]
+		var health := int(definitions[kind].hp)
+		roster.append({"id":summoned_id,"type":kind,"hp":health,"max_hp":health,"sacrifice_traits":[]})
 	return true
 
 func attribute(donor_id: String, recipient_id: String, replace_slot := -1) -> bool:

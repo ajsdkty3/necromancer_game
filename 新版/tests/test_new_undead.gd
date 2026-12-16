@@ -37,8 +37,21 @@ func run():
 	attack(e,"actor","SCRATCH","target")
 	assert(e.unit("target").position == [5,4])
 	e = make("hollow_wraith")
+	var friend: Dictionary = e.unit("target").duplicate(true)
+	friend.id = "friend"
+	friend.team = "undead"
+	friend.position = [3,3]
+	e.units.append(friend)
+	var remains: Dictionary = friend.duplicate(true)
+	remains.id = "remains"
+	remains.corpse = true
+	remains.team = "neutral"
+	remains.position = [2,4]
+	e.units.append(remains)
+	assert(HollowAI.area_action(e,e.unit("actor")).kind == "SCREAM")
 	e.execute({"actor":"actor","kind":"SCREAM"})
 	assert(e.unit("target").hp == 14 and e.unit("target").morale == 7)
+	assert(friend.hp == 15 and friend.morale == 10 and remains.hp == 15)
 	e = make("hollow_skull")
 	e.unit("actor").sacrifice_traits = ["skull","abomination"]
 	e.execute({"actor":"actor","kind":"DETONATE"})
@@ -57,9 +70,12 @@ func run():
 	assert(e.unit("target").hp == 13 and e.unit("target").wounds == 2)
 	e = make("hollow_flydemon")
 	e.unit("actor").hp = 1
-	e.unit("target").position = [5,6]
+	e.unit("target").position = [4,5]
+	e.unit("reserve").position = [5,4]
+	var outside_hp: int = e.unit("reserve").hp
 	e.execute({"actor":"actor","kind":"PLAGUE"})
-	assert(e.unit("target").hp == 12 and e.unit("target").wounds == 3 and e.unit("actor").hp == 4)
+	assert(e.unit("target").hp == 13 and e.unit("target").wounds == 2 and e.unit("actor").hp == 3)
+	assert(e.unit("reserve").hp == outside_hp and e.unit("reserve").wounds == 0)
 	var c := Campaign.new(2)
 	c.start_new(22)
 	assert(c.last_stage == 10 and c.node().offers.size() == 3)

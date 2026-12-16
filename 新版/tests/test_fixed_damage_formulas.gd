@@ -1,7 +1,7 @@
 extends "res://tests/test_encirclement_actions.gd"
 
 func run():
-	for spec in [["revenant","CLEAVE",40,40,0,0,11], ["revenant","CLEAVE",40,40,2,1,12], ["bound_executioner","EXECUTION",40,40,0,0,7], ["bound_executioner","EXECUTION",19,40,0,0,11], ["bound_executioner","EXECUTION",20,40,0,0,7], ["bound_executioner","EXECUTION",19,40,2,1,13]]:
+	for spec in [["revenant","CLEAVE",40,40,0,0,6], ["revenant","CLEAVE",40,40,2,1,7], ["bound_executioner","EXECUTION",40,40,0,0,7], ["bound_executioner","EXECUTION",19,40,0,0,11], ["bound_executioner","EXECUTION",20,40,0,0,7], ["bound_executioner","EXECUTION",19,40,2,1,13]]:
 		var e := fixture([entry("actor",spec[0],"undead",[3,4]), entry("a","hollow_zombie","undead",[4,3]), entry("b","hollow_zombie","undead",[4,5]), entry("target","brute","human",[4,4],"bandit"), entry("reserve","brute","human",[9,7],"bandit")])
 		e.undead_order = ["actor","a","b"]
 		e.unit("actor").blessing = spec[4]

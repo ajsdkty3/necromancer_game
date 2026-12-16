@@ -21,7 +21,7 @@ func run():
 		if team == "undead": assert(Hollow.choose_action(e).target == "encircled")
 		else: assert(Human.plan_snapshot(e.observation()).actions[0].target == "encircled")
 		e.execute({"actor":"actor","kind":"CHOP","target":"encircled"})
-		assert(e.unit("encircled").hp == 14, "two hits of (2+1), not three hits or doubled faction bonus")
+		assert(e.unit("encircled").hp == 12, "two hits of (3+1), not three hits or doubled faction bonus")
 		assert(e.events.filter(func(ev): return ev.kind == "damage").size() == 2)
 		assert(e.events.any(func(ev): return ev.kind == "damage" and ev.message.contains("围杀1")))
 	# Base push works without encirclement, and blocked push stuns only the target.

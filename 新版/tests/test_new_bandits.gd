@@ -60,7 +60,7 @@ func run():
 		if row[2] == 3: surround(e)
 		check(e.validate({"actor":"actor","kind":row[1],"target":"target"}),"new action legal")
 		e.execute({"actor":"actor","kind":row[1],"target":"target"})
-		check(e.unit("target").wounds == 1,"each hit applies one wound")
+		check(e.unit("target").wounds == (3 if row[2] == 3 else 2) if row[0] == "butcher" else e.unit("target").wounds == 1,"scaled butcher wounds and fixed dog wound")
 		var hp := int(e.unit("target").hp)
 		e.finish_unit(e.unit("target"))
 		check(e.unit("target").hp == hp-(1 if int(row[2]) > 0 else 0),"wounds independent")
@@ -73,7 +73,7 @@ func run():
 	check(e.slaughter_cells(e.unit("actor"),Vector2i(5,5)).size() == 3,"three forward cells")
 	e.execute({"actor":"actor","kind":"SLAUGHTER","cell":[5,5]})
 	for id in ["target","friend","victim"]:
-		check(e.unit(id).hp == 47 and e.unit(id).wounds == 1,"slaughter including friendly fire")
+		check(e.unit(id).hp == 47 and e.unit(id).wounds == 2,"slaughter including friendly fire")
 	check(e.unit("actor").ap == 0,"slaughter cost")
 	e = fixture("executioner")
 	surround(e)
@@ -107,7 +107,7 @@ func run():
 	scene.install_battle(e)
 	scene.selected = "actor"
 	scene.refresh()
-	check(scene.buttons[1].tooltip_text.contains("屠戮") and scene.buttons[1].tooltip_text.contains("6"),"action description")
+	check(scene.buttons[0].tooltip_text.contains("屠戮") and scene.buttons[0].tooltip_text.contains("6"),"action description")
 	scene.request_action({"actor":"actor","kind":"SLAUGHTER","cell":[5,5]})
 	check(scene.warning.visible and e.unit("target").hp == 50,"friendly AOE confirmation before execution")
 	scene.queue_free()
