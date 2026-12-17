@@ -37,5 +37,5 @@ func run():
 		root.get_texture().get_image().save_png(OS.get_environment("TEMP")+"/character_art_preview.png")
 	scene.queue_free()
 	await process_frame
-	print("All 27 portraits validated; 8 confidants and 9 bandits mapped, including reborn variants")
+	print("All ",Portraits.PORTRAITS.size()," portraits validated; confidants and bandits mapped, including reborn variants")
 	quit()

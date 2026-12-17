@@ -48,11 +48,13 @@ func test_cleave_and_commands():
 	assert(scene.buttons[0].tooltip_text.contains("进攻命令 · 0AP"))
 	assert(scene.buttons[1].tooltip_text.contains("防御命令 · 0AP"))
 	assert(scene.buttons[2].tooltip_text.contains("冥祝 · 4AP"))
-	assert(scene.action_box is HBoxContainer and scene.buttons.size() == 5)
+	assert(scene.action_box is HBoxContainer and scene.buttons.size() == 4)
 	var lady = scene.engine.unit(scene.engine.active_undead())
 	assert(lady.name == "冥王使徒")
 	var recipient = scene.engine.units.filter(func(u): return u.alive and u.team == "undead" and u.id != lady.id)[0]
 	recipient.position = [lady.position[0]+1,lady.position[1]]
+	assert(not scene.engine.validate({"actor":lady.id,"kind":"SWAP","target":recipient.id}))
+	assert(not scene.engine.actions(lady.id).any(func(a): return a.kind == "SWAP"))
 	lady.ap = 3
 	var blessing := {"actor":lady.id,"kind":"BLESSING","target":recipient.id}
 	assert(not scene.engine.validate(blessing))
@@ -69,6 +71,11 @@ func test_cleave_and_commands():
 		assert(lady.ap == ap_before)
 		assert(scene.engine.hollow_command.kind == kind)
 
+	lady.ap = 0
+	for kind in ["ORDER_ATTACK","ORDER_DEFEND"]:
+		assert(scene.engine.validate({"actor":lady.id,"kind":kind,"cell":[8,4]}))
+	scene.refresh()
+	assert(not scene.buttons[0].disabled and not scene.buttons[1].disabled)
 	assert(not scene.engine.can_command(lady,"SCATTER"))
 	assert(not scene.engine.can_command(lady,"AUTO_ATTACK"))
 	assert(not scene.engine.validate({"actor":lady.id,"kind":"AUTO_ATTACK"}))

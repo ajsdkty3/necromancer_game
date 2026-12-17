@@ -21,14 +21,14 @@ func run():
 		if team == "undead": assert(Hollow.choose_action(e).target == "encircled")
 		else: assert(Human.plan_snapshot(e.observation()).actions[0].target == "encircled")
 		e.execute({"actor":"actor","kind":"CHOP","target":"encircled"})
-		assert(e.unit("encircled").hp == 12, "two hits of (3+1), not three hits or doubled faction bonus")
+		assert(e.unit("encircled").hp == int(e.definitions.revenant.hp)-8, "two hits of (3+1), not three hits or doubled faction bonus")
 		assert(e.events.filter(func(ev): return ev.kind == "damage").size() == 2)
 		assert(e.events.any(func(ev): return ev.kind == "damage" and ev.message.contains("围杀1")))
 	# Base push works without encirclement, and blocked push stuns only the target.
 	var e := fixture([entry("actor","brute","human",[3,3],"bandit"),entry("target","revenant","undead",[4,3]),entry("reserve","revenant","undead",[8,8])],"human")
 	e.human_order = ["actor"]
 	e.execute({"actor":"actor","kind":"CRUSH_ADVANCE","target":"target"})
-	assert(e.unit("target").hp == 16 and e.unit("target").position == [5,3])
+	assert(e.unit("target").hp == int(e.definitions.revenant.hp)-4 and e.unit("target").position == [5,3])
 	# Corpse formation participates for undead, but corpses are not surrounded targets.
 	e = fixture([entry("actor","bound_zombie","undead",[3,3]),entry("target","brute","human",[4,3],"bandit"),entry("a","bound_zombie","undead",[4,2]),entry("b","bound_zombie","undead",[4,4])])
 	e.unit("a").corpse = true

@@ -56,7 +56,8 @@ func run():
 	e.unit("actor").sacrifice_traits = ["skull","abomination"]
 	e.execute({"actor":"actor","kind":"DETONATE"})
 	assert(not e.unit("actor").alive and e.unit("actor_corpse").is_empty())
-	assert(e.unit("target").hp == 8 and e.unit("target").wounds == 5)
+	assert(e.unit("target").hp == 8 and e.unit("target").wounds == 0)
+	assert(e.unit("target").morale == 3) # 自爆受伤1＋额外士气5＋死亡献祭受伤1。
 	assert(e.units.filter(func(u): return u.corpse).is_empty())
 	e = make("hollow_abomination")
 	e.die(e.unit("actor"))
@@ -68,6 +69,16 @@ func run():
 	e.unit("target").position = [6,4]
 	attack(e,"actor","SHOOT","target")
 	assert(e.unit("target").hp == 13 and e.unit("target").wounds == 2)
+	assert(e.unit("actor").growth_hits == 1)
+	for victim_kind in ["corpse","friend","zero"]:
+		e = make("hollow_rotfly")
+		if victim_kind == "corpse": e.unit("target").corpse = true
+		if victim_kind == "friend": e.unit("target").team = "undead"
+		if victim_kind == "zero": e.unit("actor").bruises = 2
+		attack(e,"actor","SHOOT","target")
+		assert(e.unit("actor").growth_hits == 1)
+		e.execute({"actor":"actor","kind":"SHOOT","target":"target"})
+		assert(e.unit("actor").growth_hits == 1) # 剩余2AP，非法攻击不计数。
 	e = make("hollow_flydemon")
 	e.unit("actor").hp = 1
 	e.unit("target").position = [4,5]

@@ -21,6 +21,7 @@ var nodes: Dictionary
 var relic_definitions: Dictionary
 var relics: Array = []
 var resurrection_limit := 0
+var resurrection_progress := 0
 var pending_relic := ""
 var shop_bought: Array = []
 var reward_serial := 0
@@ -69,6 +70,7 @@ func start_new(seed_value: int = -1):
 	completed = 0
 	relics.clear()
 	resurrection_limit = 0
+	resurrection_progress = 0
 	pending_relic = ""
 	shop_bought.clear()
 	reward_serial = 0
@@ -111,7 +113,7 @@ func formation_slots() -> Array:
 	var rows := [[],[]]
 	# Reserve slots are not the board height. Center default deployments on
 	# the actual battlefield, expanding only for large armies or manual slots.
-	var board_rows := FORMATION_COLUMNS if route_id == 2 else 10
+	var board_rows := FORMATION_COLUMNS if route_id >= 2 else 10
 	for member in roster:
 		board_rows = maxi(board_rows,int(formation.get(member.id,-1))+1)
 	var default_slots := deployment_cells(0,board_rows,0,1)
@@ -150,11 +152,11 @@ func formation_positions() -> Dictionary:
 	for row in 2:
 		for column in FORMATION_COLUMNS:
 			var id: String = slots[row][column]
-			if id != "": positions[id] = [5 if row == 0 else 3,column + (1 if route_id == 2 else 0)]
+			if id != "": positions[id] = [5 if row == 0 else 3,column + (1 if route_id >= 2 else 0)]
 	return positions
 
 func can_edit_formation() -> bool:
-	return state in ["camp","choice","relic","shop"] or (state == "battle" and battle != null and battle.history.is_empty() and battle.round_number == 1 and battle.winner == "")
+	return state in ["camp","choice","relic","shop","map","event"] or (state == "battle" and battle != null and battle.history.is_empty() and battle.round_number == 1 and battle.winner == "")
 
 func save_formation_slots(slots: Array):
 	formation.clear()
@@ -290,7 +292,7 @@ func launch():
 		if fallback.is_empty(): fallback = roster[0]
 		formation.erase(fallback.id)
 		positions_by_id = formation_positions()
-	var rows := 15 if route_id == 2 else 10
+	var rows := 15 if route_id >= 2 else 10
 	for position in positions_by_id.values():
 		rows = maxi(rows,int(position[1])+1)
 	var entries: Array = []
@@ -298,7 +300,7 @@ func launch():
 		if not positions_by_id.has(member.id): continue
 		var is_automatic := formation_row(member) != 1
 		entries.append({"id":member.id,"name":definitions[member.type].name,"type":member.type,"team":"undead","position":positions_by_id[member.id],"autonomous":is_automatic,"growth_hits":int(member.get("growth_hits",0)),"damage_bonus":int(member.get("damage_bonus",0)),"sacrifice_traits":member.get("sacrifice_traits",[]).duplicate()})
-	if route_id == 2:
+	if route_id >= 2:
 		entries.append_array(scattered_bandit_deployment(encounter.enemies,rows,int(battle_seeds[stage])))
 	else:
 		var enemy_count := 0
@@ -309,7 +311,7 @@ func launch():
 			for number in int(encounter.enemies[archetype]):
 				entries.append({"id":"%s_%d" % [archetype,number],"name":definitions[archetype].name,"type":archetype,"team":"human","faction":"bandit","position":positions[index]})
 				index += 1
-	var setup := {"name":"%s · 第%d节点 · %s" % [route_name,stage,encounter_label(encounter)],"width":20 if route_id == 2 else 24,"height":rows,"seed":battle_seeds[stage],"obstacles":[],"units":entries,"relics":relics.duplicate(),"resurrection_limit":resurrection_limit}
+	var setup := {"name":"%s · 第%d节点 · %s" % [route_name,stage,encounter_label(encounter)],"width":20 if route_id >= 2 else 24,"height":rows,"seed":battle_seeds[stage],"obstacles":[],"units":entries,"relics":relics.duplicate(),"resurrection_limit":resurrection_limit}
 	battle = Rules.new(int(battle_seeds[stage]),true,1,setup)
 	for member in roster:
 		var unit: Dictionary = battle.unit(member.id)
@@ -348,6 +350,11 @@ func resolve(result) -> bool:
 		var candidates: Array = result.setup.units.filter(func(u): return u.team == "human" and definitions.has("hollow_"+str(u.type)))
 		for i in mini(int(node().random_recruits),candidates.size()):
 			var index := route_rng.randi_range(0,candidates.size()-1)
+			if route_id == 3 and i == 0 and stage >= 9:
+				var guaranteed: Array = []
+				for j in candidates.size():
+					if (candidates[j].type == "gor" if stage == 12 else candidates[j].type in ["brute","executioner","headhunter"]): guaranteed.append(j)
+				if not guaranteed.is_empty(): index = guaranteed[route_rng.randi_range(0,guaranteed.size()-1)]
 			var kind: String = candidates[index].type
 			candidates.remove_at(index)
 			last_reward[kind] = int(last_reward.get(kind,0))+1
@@ -385,10 +392,10 @@ func trait_member(id: String) -> Dictionary:
 	return {}
 
 func can_attribute() -> bool:
-	return state in ["camp","choice","relic","shop"] and pending_relic == ""
+	return state in ["camp","choice","relic","shop","map","event"] and pending_relic == ""
 
 func resurrection_upgrade_cost() -> int:
-	return resurrection_limit + 1
+	return resurrection_limit + 1 - resurrection_progress
 
 func can_upgrade_resurrection(ids: Array) -> bool:
 	if not can_attribute() or not valid_payment(ids,resurrection_upgrade_cost()): return false
@@ -397,13 +404,14 @@ func can_upgrade_resurrection(ids: Array) -> bool:
 func upgrade_resurrection(ids: Array) -> bool:
 	if not can_upgrade_resurrection(ids): return false
 	consume_payment(ids)
-	resurrection_limit += 1
+	add_resurrection_progress(ids.size())
 	return true
 
 func sacrifice_for_elite(id: String) -> bool:
 	return sacrifice_batch_for_elite([id])
 
 func can_sacrifice_for_elite(ids: Array, kind := "revenant") -> bool:
+	if route_id == 3 and (elite_sacrifice_progress >= 5 or ids.size() > 5-elite_sacrifice_progress): return false
 	if kind not in ELITE_TYPES or roster.any(func(m): return m.type == kind): return false
 	return can_attribute() and ids.size() in range(1,ELITE_SACRIFICE_COST+1) and valid_payment(ids,ids.size())
 
@@ -512,4 +520,18 @@ func accept_relic(discard := "") -> bool:
 	pending_relic = ""
 	completed = stage
 	state = "camp"
+	return true
+
+func add_resurrection_progress(amount: int):
+	resurrection_progress += maxi(0,amount)
+	while resurrection_progress >= resurrection_limit+1:
+		resurrection_progress -= resurrection_limit+1
+		resurrection_limit += 1
+
+func claim_ready_elite(kind: String) -> bool:
+	if not can_attribute() or elite_sacrifice_progress < 5 or kind not in ELITE_TYPES or roster.any(func(m): return m.type == kind): return false
+	elite_sacrifice_progress = 0
+	elite_summon_serial += 1
+	var health := int(definitions[kind].hp)
+	roster.append({"id":"summoned_%s_%d" % [kind,elite_summon_serial],"type":kind,"hp":health,"max_hp":health,"sacrifice_traits":[]})
 	return true

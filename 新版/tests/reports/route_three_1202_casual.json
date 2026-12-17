@@ -1,0 +1,61 @@
+[
+  {
+    "actions": 63,
+    "allies": 3,
+    "enemy_setup": {
+      "dog": 1,
+      "vagrant": 1
+    },
+    "enemy_survivors": 0,
+    "ms": 685,
+    "node": 2,
+    "policy": "casual",
+    "resources": {
+      "charges": 0,
+      "reserve_changes": 0,
+      "resurrections": 0,
+      "summons": 0,
+      "traits": 0
+    },
+    "roster": [
+      "pale_lady",
+      "hollow_skull",
+      "hollow_zombie"
+    ],
+    "rounds": 5,
+    "seed": 1202,
+    "survivors": 2,
+    "winner": "undead"
+  },
+  {
+    "actions": 137,
+    "allies": 5,
+    "enemy_setup": {
+      "butcher": 1,
+      "scavenger": 3,
+      "vagrant": 1
+    },
+    "enemy_survivors": 3,
+    "ms": 5189,
+    "node": 3,
+    "policy": "casual",
+    "resources": {
+      "charges": 0,
+      "reserve_changes": 0,
+      "resurrections": 0,
+      "summons": 0,
+      "traits": 0
+    },
+    "roster": [
+      "pale_lady",
+      "hollow_skull",
+      "hollow_zombie",
+      "hollow_dog",
+      "hollow_vagrant"
+    ],
+    "rounds": 8,
+    "seed": 1202,
+    "survivors": 0,
+    "winner": "human"
+  }
+]

@@ -91,7 +91,7 @@ func route_progress(completed: int, current: int, route_nodes: Dictionary = {}):
 	for number in range(1,nodes.size()+1):
 		var node := Label.new()
 		node.text = "%02d\n%s" % [number,"已完成" if number <= completed else ("当前" if number == current else "待前往")]
-		node.text += "\n"+("终战" if number == nodes.size() else {"choice":"集结","battle":"战斗","relic":"祭坛","shop":"商店"}[nodes[str(number)].kind])
+		node.text += "\n"+("终战" if number == nodes.size() else {"choice":"集结","battle":"战斗","relic":"祭坛","shop":"商店","event":"事件","map":"岔路"}[nodes[str(number)].kind])
 		node.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		node.custom_minimum_size = Vector2(90,60)
 		node.add_theme_color_override("font_color",GOLD if number <= completed or number == current else Color("5a6c72"))

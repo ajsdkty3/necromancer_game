@@ -289,10 +289,11 @@ func select_ability(e, id: String, style: String) -> Dictionary:
 				else: enemies_hit += 1
 			if enemies_hit == 0 or friends_hit > 0: continue
 			rank = 20.0 + enemies_hit*25.0
-		elif a.kind in ["CRUSH_ADVANCE","LACERATE","BITE","EXECUTION","CHOP","SHOOT","CARVE","STONE","HAMSTRING"]:
+		elif a.kind in ["CRUSH_ADVANCE","LACERATE","BITE","EXECUTION","CHOP","SHOOT","CARVE","STONE","HAMSTRING","BLOOD_HOOK","SHACKLE"]:
 			var target: Dictionary = e.unit(a.target)
 			if target.team == actor.team or target.corpse: continue
 			rank = 20.0 + (12.0 if e.surrounded(actor,target) or a.kind == "EXECUTION" else 0.0)
+			if a.kind == "SHACKLE" and not target.get("rooted",false): rank += 12.0
 			if e.definitions[actor.type].has("ranged_range") and not e.clear_shot(actor,target): continue
 			var preferred: Dictionary = e.unit(focus_id) if e.definitions[actor.type].has("ranged_range") else melee_target(e,actor)
 			if not preferred.is_empty() and target.id == preferred.id: rank += 100.0

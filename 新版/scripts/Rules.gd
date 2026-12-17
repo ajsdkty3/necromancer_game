@@ -58,6 +58,8 @@ func _init(seed_override: int = -1, load_setup: bool = true, level: int = 1, cus
 		u.position = packed(cell(u.position))
 		u.deployment_position = u.position.duplicate()
 		u.merge({"wounds":0,"bruises":0,"bruise_active":0,"auto_done":false,"hp":int(d.hp), "max_hp":int(d.hp), "ap":int(d.ap), "max_ap":int(d.ap), "speed":int(d.speed), "alive":true, "corpse":false, "braced":false, "protecting":false, "disarmed":false, "stunned":false, "disarm_active":false, "stun_active":false})
+		u.max_ap += Traits.ap_bonus(u.get("sacrifice_traits",[]))
+		u.ap = u.max_ap
 		if u.team == "human" and u.get("faction","") == "bandit":
 			u.morale = BANDIT_MAX_MORALE
 			u.max_morale = BANDIT_MAX_MORALE
@@ -154,6 +156,7 @@ static func follower_prefix(u: Dictionary) -> String:
 
 static func effective_definition(defs: Dictionary, u: Dictionary) -> Dictionary:
 	var d: Dictionary = defs[u.type].duplicate(true)
+	d.ap = int(d.ap)+Traits.ap_bonus(u.get("sacrifice_traits",[]))
 	d.damage = int(d.damage)+int(u.get("damage_bonus",0))+int(u.get("blessing",0))+int(u.get("battle_damage_bonus",0))
 	return d
 
@@ -168,7 +171,7 @@ func can_act(u: Dictionary) -> bool:
 
 func paths(id: String) -> Dictionary:
 	var u := unit(id)
-	if not can_act(u): return {}
+	if not can_act(u) or u.get("rooted",false): return {}
 	var start := cell(u.position)
 	var found := {start: []}
 	var queue := [start]
@@ -206,7 +209,7 @@ func attack_range(u: Dictionary, p: Vector2i, special: bool = false, kind: Strin
 	if kind == "SWAP": return adjacent8(cell(u.position),p)
 	var origin := cell(u.position)
 	if kind == "": kind = definitions[u.type].special if special else definitions[u.type].normal
-	if kind in ["CLEAVE","GUARD_ALLY","DEVOUR"]: return adjacent4(origin,p)
+	if kind in ["CLEAVE","GUARD_ALLY","DEVOUR","SHACKLE"]: return adjacent4(origin,p)
 	if kind == "BLESSING":
 		var delta := (p-origin).abs()
 		return maxi(delta.x,delta.y) <= 4
@@ -288,7 +291,7 @@ func actions(id: String, include_moves: bool = true) -> Array:
 			for target in units:
 				if target.alive and not target.corpse and target.team == u.team and attack_range(u,cell(target.position)):
 					result.append({"actor":id,"kind":d.normal,"target":target.id})
-		elif d.normal in ["CRUSH_ADVANCE","LACERATE","BITE","CHOP","SHOOT","SLASH","SCRATCH","CARVE","STONE","HAMSTRING","REND","CLEAVE"] and not u.disarmed:
+		elif d.normal in ["CRUSH_ADVANCE","LACERATE","BITE","CHOP","SHOOT","SLASH","SCRATCH","CARVE","STONE","HAMSTRING","REND","CLEAVE","BLOOD_HOOK"] and not u.disarmed:
 			for target in units:
 				if target.alive and target.id != id and attack_range(u,cell(target.position)):
 					if d.normal == "REND" and (target.corpse or target.team == u.team): continue
@@ -299,7 +302,7 @@ func actions(id: String, include_moves: bool = true) -> Array:
 			if not u.disarmed and resource(u) >= int(d.extra_actions[kind].cost): result.append({"actor":id,"kind":kind})
 			continue
 		if resource(u) < int(d.extra_actions[kind].cost): continue
-		if kind in ["CLEAVE","EXECUTION","DEVOUR"] and u.disarmed: continue
+		if kind in ["CLEAVE","EXECUTION","DEVOUR","SHACKLE"] and u.disarmed: continue
 		for target in units:
 			if not target.alive or target.id == id: continue
 			if kind == "SWAP":
@@ -463,7 +466,7 @@ func execute(a: Dictionary) -> Array:
 					for id in targets:
 						if winner != "": break
 						if unit(id).alive: hit(u, unit(id), int(d.damage), "横扫",false,0,1,false,false)
-				"CHOP","SHOOT","SLASH","SCRATCH","CARVE","STONE","HAMSTRING","CRUSH_ADVANCE","LACERATE","BITE","EXECUTION","CLEAVE","REND":
+				"CHOP","SHOOT","SLASH","SCRATCH","CARVE","STONE","HAMSTRING","CRUSH_ADVANCE","LACERATE","BITE","EXECUTION","CLEAVE","REND","BLOOD_HOOK","SHACKLE":
 					u.defend_steps = 0
 					if a.kind == "BITE" and u.type in ["dog","hollow_dog","bound_dog"]:
 						u.dog_target = a.target
@@ -490,7 +493,7 @@ func resolve_attack(u: Dictionary, a: Dictionary, d: Dictionary):
 		u.growth_hits = int(u.get("growth_hits",0))+1
 	var target := unit(a.target)
 	var projectile: Dictionary = {}
-	if d.has("ranged_range"):
+	if d.has("ranged_range") and a.kind != "SHACKLE":
 		var trace := shot_trace(u,cell(target.position))
 		projectile = {"shape":"stone" if a.kind == "STONE" else "arrow","from":u.position.duplicate(),"to":trace.cell}
 		if trace.get("blocked",false):
@@ -518,6 +521,15 @@ func resolve_attack(u: Dictionary, a: Dictionary, d: Dictionary):
 		hit(u,target,int(d.damage)*multiplier,title,false,extra_damage,multiplier)
 		apply_wounds(target,scaled if d.get("wound_scale",false) else wounds)
 		if d.get("heal_scale",false): heal_unit(u,scaled)
+	if a.kind == "BLOOD_HOOK" and target.alive and winner == "":
+		var direction := Vector2i.LEFT if u.team == "human" else Vector2i.RIGHT
+		var destination := cell(u.position)+direction
+		while inside(destination) and blocked(destination) and occupant(destination).get("id","") != target.id: destination += direction
+		if inside(destination) and destination != cell(target.position): force_move(target,destination,"被血钩拖动")
+	if a.kind == "SHACKLE" and target.alive and not target.corpse and winner == "" and not target.get("rooted",false):
+		target.rooted = true
+		target.root_active = false
+		emit("status","%s 定身：下个所属回合不能主动移动" % log_unit(target),{"target":target.id})
 	if not target.alive or target.corpse or winner != "": return
 	if (a.kind == "CRUSH_ADVANCE" or d.get("push_on_hit",false)) and not trait_push: knockback(u,target)
 	if a.kind == "STONE" or d.get("bruise_on_hit",false):
@@ -785,6 +797,7 @@ func begin_phase(team: String):
 		u.morale_collapse_active = u.get("morale_collapsed",false)
 		u.stun_active = u.stunned
 		u.disarm_active = u.disarmed
+		u.root_active = u.get("rooted",false)
 		u.ap = u.max_ap
 		for key in u.get("sacrifice_traits",[]): heal_unit(u,int(Traits.EFFECTS.get(key,{}).get("regen",0)))
 	if team == "undead": trigger_relics()
@@ -798,6 +811,9 @@ func finish_unit(u: Dictionary):
 		if u.alive: emit("status", "%s 创伤衰减为%d层" % [log_unit(u),u.wounds])
 	u.bruises = maxi(0,int(u.get("bruises",0))-int(u.get("bruise_active",0)))
 	u.bruise_active = 0
+	if u.get("root_active",false):
+		u.rooted = false
+		u.root_active = false
 	if u.alive and u.get("morale_collapse_active",false):
 		u.morale_recover_pending = true
 		u.morale_collapse_active = false
@@ -939,6 +955,7 @@ func resolve_undead_area(actor: Dictionary):
 		healing = maxi(healing,scaled)
 		hit(actor,target,int(d.damage),d.normal_name)
 		if d.normal == "SCREAM": lose_morale(target,1+scaled)
+		elif d.normal == "DETONATE": lose_morale(target,scaled)
 		else: apply_wounds(target,scaled)
 	if d.normal == "PLAGUE": heal_unit(actor,healing)
 	if d.normal == "DETONATE":

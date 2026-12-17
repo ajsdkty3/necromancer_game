@@ -1,6 +1,7 @@
 extends RefCounted
 ## Permanent, individually replaceable passive slots. Stored as source archetype ids.
 const EFFECTS = {
+	"gor":{"ap":2,"text":"最大AP+2"},
 	"bloodkin":{"hp":1,"text":"最大生命值+1"},
 	"skeleton":{"hp":1,"text":"最大生命值+1"},
 	"maggot":{"hp":1,"text":"最大生命值+1"},
@@ -35,3 +36,8 @@ static func hp_bonus(slots: Array) -> int:
 
 static func low_hp(target: Dictionary) -> bool:
 	return int(target.hp) < floori(float(target.max_hp)/2.0)
+
+static func ap_bonus(slots: Array) -> int:
+	var total := 0
+	for key in slots: total += int(EFFECTS.get(key,{}).get("ap",0))
+	return total

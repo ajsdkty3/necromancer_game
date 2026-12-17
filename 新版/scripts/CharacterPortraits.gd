@@ -1,5 +1,6 @@
 extends RefCounted
 const PORTRAITS = {
+	"gor": preload("res://assets/characters/gor/idle_portrait.tres"),
 	"ghoul": preload("res://assets/characters/ghoul/idle_portrait.tres"),
 	"zombie": preload("res://assets/characters/zombie/idle_portrait.tres"),
 	"bloodkin": preload("res://assets/characters/bloodkin/idle_portrait.tres"),

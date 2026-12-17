@@ -1,0 +1,321 @@
+{
+  "height": 15.0,
+  "name": "戈尔围猎 · 原通关阵容二 · 六伏击者",
+  "obstacles": [],
+  "relics": [],
+  "resurrection_limit": 1.0,
+  "seed": 3224416263.0,
+  "source_run_seed": 1202.0,
+  "units": [
+    {
+      "autonomous": false,
+      "damage_bonus": 0.0,
+      "growth_hits": 0.0,
+      "hp": 10.0,
+      "id": "pale_lady",
+      "max_hp": 10.0,
+      "name": "冥王使徒",
+      "position": [
+        3.0,
+        6.0
+      ],
+      "sacrifice_traits": [
+        "dog",
+        "vagrant"
+      ],
+      "team": "undead",
+      "type": "pale_lady"
+    },
+    {
+      "autonomous": true,
+      "damage_bonus": 0.0,
+      "growth_hits": 6.0,
+      "hp": 5.0,
+      "id": "reward_1",
+      "max_hp": 5.0,
+      "name": "幽灵头颅",
+      "position": [
+        5.0,
+        4.0
+      ],
+      "sacrifice_traits": [],
+      "team": "undead",
+      "type": "hollow_skull"
+    },
+    {
+      "autonomous": true,
+      "damage_bonus": 0.0,
+      "growth_hits": 11.0,
+      "hp": 15.0,
+      "id": "reward_2",
+      "max_hp": 15.0,
+      "name": "僵尸",
+      "position": [
+        5.0,
+        8.0
+      ],
+      "sacrifice_traits": [],
+      "team": "undead",
+      "type": "hollow_zombie"
+    },
+    {
+      "autonomous": true,
+      "damage_bonus": 0.0,
+      "growth_hits": 5.0,
+      "hp": 10.0,
+      "id": "reward_8",
+      "max_hp": 10.0,
+      "name": "血裔",
+      "position": [
+        5.0,
+        9.0
+      ],
+      "sacrifice_traits": [],
+      "team": "undead",
+      "type": "hollow_bloodkin"
+    },
+    {
+      "autonomous": true,
+      "damage_bonus": 0.0,
+      "growth_hits": 4.0,
+      "hp": 10.0,
+      "id": "reward_9",
+      "max_hp": 10.0,
+      "name": "畸变体",
+      "position": [
+        5.0,
+        2.0
+      ],
+      "sacrifice_traits": [],
+      "team": "undead",
+      "type": "hollow_abomination"
+    },
+    {
+      "autonomous": false,
+      "damage_bonus": 0.0,
+      "growth_hits": 11.0,
+      "hp": 25.0,
+      "id": "summoned_revenant_1",
+      "max_hp": 25.0,
+      "name": "护卫奥斯蒙德",
+      "position": [
+        3.0,
+        7.0
+      ],
+      "sacrifice_traits": [],
+      "team": "undead",
+      "type": "revenant"
+    },
+    {
+      "autonomous": true,
+      "damage_bonus": 0.0,
+      "growth_hits": 1.0,
+      "hp": 8.0,
+      "id": "reward_11",
+      "max_hp": 8.0,
+      "name": "复生拾荒者",
+      "position": [
+        5.0,
+        3.0
+      ],
+      "sacrifice_traits": [],
+      "team": "undead",
+      "type": "hollow_scavenger"
+    },
+    {
+      "autonomous": true,
+      "damage_bonus": 0.0,
+      "growth_hits": 4.0,
+      "hp": 8.0,
+      "id": "reward_12",
+      "max_hp": 8.0,
+      "name": "食尸鬼",
+      "position": [
+        5.0,
+        7.0
+      ],
+      "sacrifice_traits": [],
+      "team": "undead",
+      "type": "hollow_ghoul"
+    },
+    {
+      "autonomous": true,
+      "damage_bonus": 0.0,
+      "growth_hits": 2.0,
+      "hp": 10.0,
+      "id": "reward_13",
+      "max_hp": 10.0,
+      "name": "骷髅",
+      "position": [
+        5.0,
+        10.0
+      ],
+      "sacrifice_traits": [],
+      "team": "undead",
+      "type": "hollow_skeleton"
+    },
+    {
+      "autonomous": true,
+      "damage_bonus": 0.0,
+      "growth_hits": 0.0,
+      "hp": 12.0,
+      "id": "reward_14",
+      "max_hp": 12.0,
+      "name": "复生猎命者",
+      "position": [
+        5.0,
+        1.0
+      ],
+      "sacrifice_traits": [],
+      "team": "undead",
+      "type": "hollow_headhunter"
+    },
+    {
+      "autonomous": true,
+      "damage_bonus": 0.0,
+      "growth_hits": 0.0,
+      "hp": 11.0,
+      "id": "reward_15",
+      "max_hp": 11.0,
+      "name": "复生强盗",
+      "position": [
+        5.0,
+        5.0
+      ],
+      "sacrifice_traits": [],
+      "team": "undead",
+      "type": "hollow_raider"
+    },
+    {
+      "faction": "bandit",
+      "hp": 40,
+      "id": "gor_0",
+      "max_hp": 40,
+      "name": "捕人者·戈尔",
+      "position": [
+        13,
+        7
+      ],
+      "team": "human",
+      "type": "gor"
+    },
+    {
+      "faction": "bandit",
+      "hp": 20,
+      "id": "brute_0",
+      "max_hp": 20,
+      "name": "蛮力的肉体",
+      "position": [
+        14,
+        6
+      ],
+      "team": "human",
+      "type": "brute"
+    },
+    {
+      "faction": "bandit",
+      "hp": 16,
+      "id": "executioner_0",
+      "max_hp": 16,
+      "name": "处决者的肉体",
+      "position": [
+        14,
+        8
+      ],
+      "team": "human",
+      "type": "executioner"
+    },
+    {
+      "faction": "bandit",
+      "hp": 12,
+      "id": "headhunter_0",
+      "max_hp": 12,
+      "name": "远程狙杀的肉体",
+      "position": [
+        15,
+        7
+      ],
+      "team": "human",
+      "type": "headhunter"
+    },
+    {
+      "faction": "bandit",
+      "hp": 8,
+      "id": "ambusher_0",
+      "max_hp": 8,
+      "name": "暗中放箭的肉体",
+      "position": [
+        15,
+        4
+      ],
+      "team": "human",
+      "type": "ambusher"
+    },
+    {
+      "faction": "bandit",
+      "hp": 8,
+      "id": "ambusher_1",
+      "max_hp": 8,
+      "name": "暗中放箭的肉体",
+      "position": [
+        15,
+        5
+      ],
+      "team": "human",
+      "type": "ambusher"
+    },
+    {
+      "faction": "bandit",
+      "hp": 8,
+      "id": "ambusher_2",
+      "max_hp": 8,
+      "name": "暗中放箭的肉体",
+      "position": [
+        15,
+        6
+      ],
+      "team": "human",
+      "type": "ambusher"
+    },
+    {
+      "faction": "bandit",
+      "hp": 8,
+      "id": "ambusher_3",
+      "max_hp": 8,
+      "name": "暗中放箭的肉体",
+      "position": [
+        15,
+        8
+      ],
+      "team": "human",
+      "type": "ambusher"
+    },
+    {
+      "faction": "bandit",
+      "hp": 8,
+      "id": "ambusher_4",
+      "max_hp": 8,
+      "name": "暗中放箭的肉体",
+      "position": [
+        15,
+        9
+      ],
+      "team": "human",
+      "type": "ambusher"
+    },
+    {
+      "faction": "bandit",
+      "hp": 8,
+      "id": "ambusher_5",
+      "max_hp": 8,
+      "name": "暗中放箭的肉体",
+      "position": [
+        15,
+        10
+      ],
+      "team": "human",
+      "type": "ambusher"
+    }
+  ],
+  "width": 20.0
+}

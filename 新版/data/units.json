@@ -108,12 +108,6 @@
     "normal": "BLESSING",
     "normal_name": "冥祝",
     "normal_cost": 4,
-    "extra_actions": {
-      "SWAP": {
-        "name": "换位",
-        "cost": 1
-      }
-    },
     "command_costs": {
       "ORDER_ATTACK": 0,
       "ORDER_DEFEND": 0
@@ -566,6 +560,8 @@
     "role": "亲信"
   },
   "hollow_zombie": {
+    "recruit_category": "special",
+    "tier": 1,
     "name": "僵尸",
     "hp": 15,
     "ap": 4,
@@ -581,6 +577,8 @@
     "trait_description": "抓挠：十字一格单体，基础伤害×1。"
   },
   "hollow_ghoul": {
+    "recruit_category": "special",
+    "tier": 1,
     "hp": 8,
     "ap": 6,
     "speed": 5,
@@ -602,6 +600,8 @@
     "trait_description": "饥渴：十字相邻格有尸体时，优先吞噬尸体。"
   },
   "hollow_bloodkin": {
+    "recruit_category": "wound",
+    "tier": 1,
     "hp": 10,
     "damage": 3,
     "ap": 4,
@@ -618,7 +618,9 @@
     "trait_description": "割脉：十字一格单体，基础伤害×1，并施加等量创伤。"
   },
   "hollow_wraith": {
-    "hp": 4,
+    "recruit_category": "morale",
+    "tier": 1,
+    "hp": 6,
     "damage": 1,
     "ap": 4,
     "speed": 6,
@@ -634,6 +636,8 @@
     "trait_description": "尖啸：八邻格所有敌人，基础伤害×1，额外造成1＋基础伤害的士气伤害；不影响友军、自身及尸体。"
   },
   "hollow_skeleton": {
+    "recruit_category": "control",
+    "tier": 1,
     "hp": 10,
     "damage": 3,
     "ap": 6,
@@ -650,12 +654,14 @@
     "trait_description": "盾击：十字一格单体，基础伤害×1并击退；撞到障碍或单位时目标眩晕。"
   },
   "hollow_skull": {
+    "recruit_category": "morale",
+    "tier": 1,
     "hp": 5,
     "damage": 5,
     "ap": 6,
     "speed": 3,
     "role": "仆从（自动行动）",
-    "name": "头骨",
+    "name": "幽灵头颅",
     "normal": "DETONATE",
     "normal_name": "自爆",
     "normal_cost": 1,
@@ -663,9 +669,11 @@
     "special_name": "",
     "special_cost": 0,
     "area_radius": 1,
-    "trait_description": "自爆：八邻格非亡灵单位受到基础伤害×1及等量创伤，可破坏尸体。自身死亡，不留下任何尸体。至少能炸到一名存活敌人才主动自爆。"
+    "trait_description": "自爆：八邻格非亡灵单位受到基础伤害×1及等量额外士气伤害，可破坏尸体。自身死亡，不留下任何尸体。至少能炸到一名存活敌人才主动自爆。"
   },
   "hollow_abomination": {
+    "recruit_category": "corpse",
+    "tier": 1,
     "hp": 10,
     "damage": 3,
     "ap": 6,
@@ -682,6 +690,8 @@
     "trait_description": "撞击：十字一格单体，基础伤害×1。死亡后在八邻空格额外生成一具10血尸体，无空格则不生成。"
   },
   "hollow_maggot": {
+    "recruit_category": "special",
+    "tier": 1,
     "hp": 5,
     "damage": 1,
     "ap": 4,
@@ -702,6 +712,7 @@
     "trait_description": "啃咬：十字一格单体，基础伤害×1、等量创伤，并恢复等量生命。执行5次进攻后战后进化为腐蝇（攻击尸体、友军或未造成伤害也计数），计数跨战斗保留。"
   },
   "hollow_rotfly": {
+    "tier": 2,
     "hp": 15,
     "damage": 2,
     "ap": 6,
@@ -717,10 +728,12 @@
     "ranged_range": 3,
     "wound_scale": true,
     "evolve_hits": 10,
+    "growth_on_attack": true,
     "evolve_to": "hollow_flydemon",
-    "trait_description": "腐液：八方向直线3格，基础伤害×1及等量创伤；障碍阻挡，首个单位拦截。造成10次攻击伤害后战后进化为蝇魔。"
+    "trait_description": "腐液：八方向直线3格，基础伤害×1及等量创伤；障碍阻挡，首个单位拦截。执行10次攻击后战后进化为蝇魔（攻击尸体、友军或未造成伤害也计数），继承献祭强化，新阶段计数归零。"
   },
   "hollow_flydemon": {
+    "tier": 3,
     "hp": 20,
     "damage": 2,
     "ap": 6,
@@ -865,5 +878,51 @@
       }
     },
     "unique": true
+  },
+  "gor": {
+    "name": "捕人者·戈尔",
+    "hp": 40,
+    "ap": 8,
+    "speed": 11,
+    "damage": 3,
+    "role": "强盗",
+    "normal": "BLOOD_HOOK",
+    "normal_name": "血钩",
+    "normal_cost": 6,
+    "special": "",
+    "special_name": "",
+    "special_cost": 0,
+    "ranged_range": 5,
+    "tier": 4,
+    "extra_actions": {
+      "SHACKLE": {
+        "name": "锁缚",
+        "cost": 6
+      }
+    },
+    "trait_description": "血钩：八向5格，造成基础伤害并拖到自身前方空格；单位和尸体挡射，障碍物阻挡。锁缚：十字1格伤害并定身1回合。献祭：最大AP+2"
+  },
+  "hollow_gor": {
+    "name": "复生捕人者·戈尔",
+    "hp": 10,
+    "ap": 6,
+    "speed": 11,
+    "damage": 3,
+    "role": "强盗",
+    "normal": "BLOOD_HOOK",
+    "normal_name": "血钩",
+    "normal_cost": 6,
+    "special": "",
+    "special_name": "",
+    "special_cost": 0,
+    "ranged_range": 5,
+    "tier": 4,
+    "extra_actions": {
+      "SHACKLE": {
+        "name": "锁缚",
+        "cost": 6
+      }
+    },
+    "trait_description": "血钩：八向5格，造成基础伤害并拖到自身前方空格；单位和尸体挡射，障碍物阻挡。锁缚：十字1格伤害并定身1回合。献祭：最大AP+2"
   }
 }

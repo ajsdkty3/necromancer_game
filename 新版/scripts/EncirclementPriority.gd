@@ -1,6 +1,6 @@
 extends RefCounted
 const Rules = preload("res://scripts/Rules.gd")
-const ATTACKS = ["REND","SCRATCH","SLASH","CLEAVE","EXECUTION","CHOP","SHOOT","CARVE","STONE","HAMSTRING","CRUSH_ADVANCE","LACERATE","BITE","DISARM","BASH"]
+const ATTACKS = ["REND","SCRATCH","SLASH","CLEAVE","EXECUTION","CHOP","SHOOT","CARVE","STONE","HAMSTRING","BLOOD_HOOK","SHACKLE","CRUSH_ADVANCE","LACERATE","BITE","DISARM","BASH"]
 
 # Only inspect current legal attacks: no extra path search or simulation.
 static func choose(e, actor: Dictionary) -> Dictionary:

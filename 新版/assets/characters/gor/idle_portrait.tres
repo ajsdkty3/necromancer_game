@@ -1,0 +1,11 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/UnitPortrait.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/characters/gor/gor.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+texture = ExtResource("2")
+region = Rect2(0, 0, 1238, 1254)
+outline = PackedVector2Array(0, 0, 1238, 0, 1238, 1254, 0, 1254)
+faces_left = true

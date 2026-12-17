@@ -1,0 +1,299 @@
+[
+  {
+    "hook_casts": 4,
+    "level": 7,
+    "multi_attacker_kills": 0,
+    "pulled_killed": 1,
+    "pulls": [
+      {
+        "attackers": [
+          "ambusher_0",
+          "ambusher_5"
+        ],
+        "followup_attacks": [
+          {
+            "action": "SHOOT",
+            "formula": "暗中放箭的肉体(13,4) → 复生伏击者(10,7)【射击】：动作伤害3＋围杀0×倍率1＝3点伤害；HP 8→5",
+            "hp_after": 5,
+            "hp_before": 8,
+            "hp_loss": 3,
+            "name": "暗中放箭的肉体",
+            "source": "ambusher_0"
+          },
+          {
+            "action": "SHOOT",
+            "formula": "暗中放箭的肉体(13,10) → 复生伏击者(10,7)【射击】：动作伤害3＋围杀0×倍率1＝3点伤害；HP 5→2",
+            "hp_after": 2,
+            "hp_before": 5,
+            "hp_loss": 3,
+            "name": "暗中放箭的肉体",
+            "source": "ambusher_5"
+          }
+        ],
+        "followup_damage": 6,
+        "from": [
+          6,
+          7
+        ],
+        "hp_after_hook": 8,
+        "killed_same_enemy_turn": false,
+        "max_adjacent_enemies": 3,
+        "name": "复生伏击者",
+        "round": 1,
+        "surrounded": true,
+        "target": "reward_15",
+        "to": [
+          10,
+          7
+        ],
+        "type": "hollow_ambusher"
+      },
+      {
+        "attackers": [
+          "ambusher_0"
+        ],
+        "followup_attacks": [
+          {
+            "action": "SHOOT",
+            "formula": "暗中放箭的肉体(13,4) → 头骨(10,7)【射击（围杀）】：动作伤害3＋围杀1×倍率1＝4点伤害；HP 2→0",
+            "hp_after": 0,
+            "hp_before": 2,
+            "hp_loss": 2,
+            "name": "暗中放箭的肉体",
+            "source": "ambusher_0"
+          }
+        ],
+        "followup_damage": 2,
+        "from": [
+          7,
+          7
+        ],
+        "hp_after_hook": 2,
+        "killed_same_enemy_turn": true,
+        "max_adjacent_enemies": 3,
+        "name": "头骨",
+        "round": 2,
+        "surrounded": true,
+        "target": "reward_7",
+        "to": [
+          10,
+          7
+        ],
+        "type": "hollow_skull"
+      },
+      {
+        "attackers": [
+          "ambusher_0",
+          "ambusher_3"
+        ],
+        "followup_attacks": [
+          {
+            "action": "SHOOT",
+            "formula": "暗中放箭的肉体(11,5) → 复生刽子手(9,7)【射击】：动作伤害3＋围杀0×倍率1＝3点伤害；HP 9→6",
+            "hp_after": 6,
+            "hp_before": 9,
+            "hp_loss": 3,
+            "name": "暗中放箭的肉体",
+            "source": "ambusher_0"
+          },
+          {
+            "action": "SHOOT",
+            "formula": "暗中放箭的肉体(12,4) → 复生刽子手(9,7)【射击】：动作伤害3＋围杀0×倍率1＝3点伤害；HP 6→3",
+            "hp_after": 3,
+            "hp_before": 6,
+            "hp_loss": 3,
+            "name": "暗中放箭的肉体",
+            "source": "ambusher_3"
+          }
+        ],
+        "followup_damage": 6,
+        "from": [
+          10,
+          6
+        ],
+        "hp_after_hook": 9,
+        "killed_same_enemy_turn": false,
+        "max_adjacent_enemies": 0,
+        "name": "复生刽子手",
+        "round": 5,
+        "surrounded": false,
+        "target": "reward_14",
+        "to": [
+          9,
+          7
+        ],
+        "type": "hollow_executioner"
+      }
+    ],
+    "rounds": 8,
+    "source_run_seed": 1201.0,
+    "surround_followup_kills": 1,
+    "survivors": 0,
+    "winner": "human"
+  },
+  {
+    "hook_casts": 4,
+    "level": 8,
+    "multi_attacker_kills": 0,
+    "pulled_killed": 1,
+    "pulls": [
+      {
+        "attackers": [
+          "ambusher_0"
+        ],
+        "followup_attacks": [
+          {
+            "action": "SHOOT",
+            "formula": "暗中放箭的肉体(15,4) → 头骨(12,7)【射击】：动作伤害3＋围杀0×倍率1＝3点伤害；HP 2→0",
+            "hp_after": 0,
+            "hp_before": 2,
+            "hp_loss": 2,
+            "name": "暗中放箭的肉体",
+            "source": "ambusher_0"
+          }
+        ],
+        "followup_damage": 2,
+        "from": [
+          8,
+          7
+        ],
+        "hp_after_hook": 2,
+        "killed_same_enemy_turn": true,
+        "max_adjacent_enemies": 1,
+        "name": "头骨",
+        "round": 1,
+        "surrounded": false,
+        "target": "reward_1",
+        "to": [
+          12,
+          7
+        ],
+        "type": "hollow_skull"
+      },
+      {
+        "attackers": [
+          "executioner_0"
+        ],
+        "followup_attacks": [
+          {
+            "action": "EXECUTION",
+            "formula": "处决者的肉体(12,8) → 僵尸(12,9)【行刑】：动作伤害3＋围杀0×倍率1＋动作固定伤害3＝6点伤害；HP 12→6",
+            "hp_after": 6,
+            "hp_before": 12,
+            "hp_loss": 6,
+            "name": "处决者的肉体",
+            "source": "executioner_0"
+          }
+        ],
+        "followup_damage": 6,
+        "from": [
+          8,
+          9
+        ],
+        "hp_after_hook": 12,
+        "killed_same_enemy_turn": false,
+        "max_adjacent_enemies": 3,
+        "name": "僵尸",
+        "round": 3,
+        "surrounded": true,
+        "target": "reward_2",
+        "to": [
+          12,
+          9
+        ],
+        "type": "hollow_zombie"
+      },
+      {
+        "attackers": [
+          "ambusher_0",
+          "ambusher_3"
+        ],
+        "followup_attacks": [
+          {
+            "action": "SHOOT",
+            "formula": "暗中放箭的肉体(14,7) → 复生猎命者(12,5)【射击】：动作伤害3＋围杀0×倍率1＝3点伤害；HP 9→6",
+            "hp_after": 6,
+            "hp_before": 9,
+            "hp_loss": 3,
+            "name": "暗中放箭的肉体",
+            "source": "ambusher_0"
+          },
+          {
+            "action": "SHOOT",
+            "formula": "暗中放箭的肉体(12,2) → 复生猎命者(12,5)【射击】：动作伤害3＋围杀0×倍率1＝3点伤害；HP 6→3",
+            "hp_after": 3,
+            "hp_before": 6,
+            "hp_loss": 3,
+            "name": "暗中放箭的肉体",
+            "source": "ambusher_3"
+          }
+        ],
+        "followup_damage": 6,
+        "from": [
+          10,
+          2
+        ],
+        "hp_after_hook": 9,
+        "killed_same_enemy_turn": false,
+        "max_adjacent_enemies": 3,
+        "name": "复生猎命者",
+        "round": 6,
+        "surrounded": true,
+        "target": "reward_14",
+        "to": [
+          12,
+          5
+        ],
+        "type": "hollow_headhunter"
+      },
+      {
+        "attackers": [
+          "headhunter_0",
+          "ambusher_3"
+        ],
+        "followup_attacks": [
+          {
+            "action": "HAMSTRING",
+            "formula": "远程狙杀的肉体(11,10) → 护卫奥斯蒙德(11,7)【断筋】：动作伤害2＋围杀0×倍率1＝2点伤害；HP 13→11",
+            "hp_after": 11,
+            "hp_before": 13,
+            "hp_loss": 2,
+            "name": "远程狙杀的肉体",
+            "source": "headhunter_0"
+          },
+          {
+            "action": "SHOOT",
+            "formula": "暗中放箭的肉体(14,4) → 护卫奥斯蒙德(11,7)【射击】：动作伤害3＋围杀0×倍率1＝3点伤害；HP 11→8",
+            "hp_after": 8,
+            "hp_before": 11,
+            "hp_loss": 3,
+            "name": "暗中放箭的肉体",
+            "source": "ambusher_3"
+          }
+        ],
+        "followup_damage": 5,
+        "from": [
+          11,
+          8
+        ],
+        "hp_after_hook": 13,
+        "killed_same_enemy_turn": false,
+        "max_adjacent_enemies": 2,
+        "name": "护卫奥斯蒙德",
+        "round": 8,
+        "surrounded": false,
+        "target": "summoned_revenant_1",
+        "to": [
+          11,
+          7
+        ],
+        "type": "revenant"
+      }
+    ],
+    "rounds": 11,
+    "source_run_seed": 1202.0,
+    "surround_followup_kills": 0,
+    "survivors": 0,
+    "winner": "human"
+  }
+]

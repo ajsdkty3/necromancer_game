@@ -1,0 +1,536 @@
+[
+  {
+    "actions": 57,
+    "allies": 3,
+    "enemy_setup": {
+      "dog": 2
+    },
+    "enemy_survivors": 0,
+    "ms": 731,
+    "node": 2,
+    "policy": "serious",
+    "resources": {
+      "charges": 0,
+      "reserve_changes": 0,
+      "resurrections": 0,
+      "summons": 0,
+      "traits": 0
+    },
+    "roster": [
+      "pale_lady",
+      "hollow_ghoul",
+      "hollow_zombie"
+    ],
+    "rounds": 4,
+    "seed": 1200,
+    "survivors": 3,
+    "winner": "undead"
+  },
+  {
+    "actions": 233,
+    "allies": 7,
+    "enemy_setup": {
+      "butcher": 1,
+      "dog": 1,
+      "scavenger": 1,
+      "vagrant": 2
+    },
+    "enemy_survivors": 0,
+    "ms": 3910,
+    "node": 5,
+    "policy": "serious",
+    "resources": {
+      "charges": 0,
+      "reserve_changes": 0,
+      "resurrections": 0,
+      "summons": 0,
+      "traits": 0
+    },
+    "roster": [
+      "pale_lady",
+      "hollow_ghoul",
+      "hollow_zombie",
+      "hollow_dog",
+      "hollow_dog",
+      "hollow_skull",
+      "hollow_abomination"
+    ],
+    "rounds": 11,
+    "seed": 1200,
+    "survivors": 4,
+    "winner": "undead"
+  },
+  {
+    "actions": 399,
+    "allies": 9,
+    "enemy_setup": {
+      "ambusher": 2,
+      "butcher": 2,
+      "dog": 2,
+      "scavenger": 2,
+      "vagrant": 1
+    },
+    "enemy_survivors": 0,
+    "ms": 12023,
+    "node": 6,
+    "policy": "serious",
+    "resources": {
+      "charges": 0,
+      "reserve_changes": 0,
+      "resurrections": 0,
+      "summons": 0,
+      "traits": 0
+    },
+    "roster": [
+      "pale_lady",
+      "hollow_ghoul",
+      "hollow_zombie",
+      "hollow_dog",
+      "hollow_dog",
+      "hollow_skull",
+      "hollow_abomination",
+      "hollow_butcher",
+      "hollow_scavenger"
+    ],
+    "rounds": 15,
+    "seed": 1200,
+    "survivors": 1,
+    "winner": "undead"
+  },
+  {
+    "actions": 396,
+    "allies": 11,
+    "enemy_setup": {
+      "ambusher": 1,
+      "brute": 1,
+      "butcher": 2,
+      "dog": 2,
+      "headhunter": 1,
+      "raider": 1,
+      "scavenger": 1,
+      "vagrant": 3
+    },
+    "enemy_survivors": 0,
+    "ms": 14089,
+    "node": 11,
+    "policy": "serious",
+    "resources": {
+      "charges": 1,
+      "reserve_changes": 0,
+      "resurrections": 1,
+      "summons": 1,
+      "traits": 0
+    },
+    "roster": [
+      "pale_lady",
+      "hollow_ghoul",
+      "hollow_zombie",
+      "hollow_skull",
+      "hollow_butcher",
+      "hollow_butcher",
+      "hollow_ambusher",
+      "revenant",
+      "hollow_skull",
+      "hollow_skull",
+      "hollow_bloodkin"
+    ],
+    "rounds": 11,
+    "seed": 1200,
+    "survivors": 5,
+    "winner": "undead"
+  },
+  {
+    "actions": 337,
+    "allies": 11,
+    "enemy_setup": {
+      "ambusher": 2,
+      "brute": 1,
+      "butcher": 1,
+      "gor": 1,
+      "headhunter": 2,
+      "raider": 3
+    },
+    "enemy_survivors": 5,
+    "ms": 17382,
+    "node": 12,
+    "policy": "serious",
+    "resources": {
+      "charges": 1,
+      "reserve_changes": 0,
+      "resurrections": 2,
+      "summons": 1,
+      "traits": 2
+    },
+    "roster": [
+      "pale_lady",
+      "hollow_ghoul",
+      "hollow_zombie",
+      "hollow_skull",
+      "hollow_butcher",
+      "hollow_butcher",
+      "hollow_ambusher",
+      "revenant",
+      "hollow_skull",
+      "hollow_skull",
+      "hollow_brute"
+    ],
+    "rounds": 13,
+    "seed": 1200,
+    "survivors": 0,
+    "winner": "human"
+  },
+  {
+    "actions": 40,
+    "allies": 3,
+    "enemy_setup": {
+      "dog": 1,
+      "vagrant": 1
+    },
+    "enemy_survivors": 0,
+    "ms": 494,
+    "node": 2,
+    "policy": "serious",
+    "resources": {
+      "charges": 0,
+      "reserve_changes": 0,
+      "resurrections": 0,
+      "summons": 0,
+      "traits": 0
+    },
+    "roster": [
+      "pale_lady",
+      "hollow_ghoul",
+      "hollow_skull"
+    ],
+    "rounds": 3,
+    "seed": 1201,
+    "survivors": 2,
+    "winner": "undead"
+  },
+  {
+    "actions": 184,
+    "allies": 5,
+    "enemy_setup": {
+      "butcher": 1,
+      "dog": 1,
+      "scavenger": 1,
+      "vagrant": 2
+    },
+    "enemy_survivors": 0,
+    "ms": 3167,
+    "node": 3,
+    "policy": "serious",
+    "resources": {
+      "charges": 0,
+      "reserve_changes": 0,
+      "resurrections": 0,
+      "summons": 0,
+      "traits": 0
+    },
+    "roster": [
+      "pale_lady",
+      "hollow_ghoul",
+      "hollow_skull",
+      "hollow_dog",
+      "hollow_vagrant"
+    ],
+    "rounds": 12,
+    "seed": 1201,
+    "survivors": 2,
+    "winner": "undead"
+  },
+  {
+    "actions": 387,
+    "allies": 10,
+    "enemy_setup": {
+      "butcher": 3,
+      "dog": 3,
+      "raider": 1,
+      "vagrant": 2
+    },
+    "enemy_survivors": 0,
+    "ms": 13631,
+    "node": 8,
+    "policy": "serious",
+    "resources": {
+      "charges": 1,
+      "reserve_changes": 0,
+      "resurrections": 1,
+      "summons": 0,
+      "traits": 0
+    },
+    "roster": [
+      "pale_lady",
+      "hollow_ghoul",
+      "hollow_skull",
+      "hollow_vagrant",
+      "hollow_scavenger",
+      "hollow_butcher",
+      "hollow_skull",
+      "hollow_skeleton",
+      "hollow_skeleton",
+      "hollow_skeleton"
+    ],
+    "rounds": 10,
+    "seed": 1201,
+    "survivors": 5,
+    "winner": "undead"
+  },
+  {
+    "actions": 412,
+    "allies": 10,
+    "enemy_setup": {
+      "ambusher": 2,
+      "butcher": 1,
+      "dog": 2,
+      "executioner": 2,
+      "raider": 1,
+      "scavenger": 1,
+      "vagrant": 3
+    },
+    "enemy_survivors": 0,
+    "ms": 12438,
+    "node": 11,
+    "policy": "serious",
+    "resources": {
+      "charges": 1,
+      "reserve_changes": 0,
+      "resurrections": 2,
+      "summons": 0,
+      "traits": 3
+    },
+    "roster": [
+      "pale_lady",
+      "hollow_ghoul",
+      "hollow_skull",
+      "hollow_scavenger",
+      "hollow_butcher",
+      "hollow_skull",
+      "hollow_skeleton",
+      "hollow_skeleton",
+      "hollow_skeleton",
+      "hollow_butcher"
+    ],
+    "rounds": 10,
+    "seed": 1201,
+    "survivors": 5,
+    "winner": "undead"
+  },
+  {
+    "actions": 493,
+    "allies": 10,
+    "enemy_setup": {
+      "ambusher": 2,
+      "brute": 1,
+      "butcher": 3,
+      "gor": 1,
+      "headhunter": 2,
+      "raider": 1
+    },
+    "enemy_survivors": 0,
+    "ms": 15867,
+    "node": 12,
+    "policy": "serious",
+    "resources": {
+      "charges": 1,
+      "reserve_changes": 0,
+      "resurrections": 3,
+      "summons": 0,
+      "traits": 5
+    },
+    "roster": [
+      "pale_lady",
+      "hollow_ghoul",
+      "hollow_skull",
+      "hollow_scavenger",
+      "hollow_butcher",
+      "hollow_skull",
+      "hollow_skeleton",
+      "hollow_butcher",
+      "hollow_executioner",
+      "hollow_ambusher"
+    ],
+    "rounds": 20,
+    "seed": 1201,
+    "survivors": 1,
+    "winner": "undead"
+  },
+  {
+    "actions": 44,
+    "allies": 3,
+    "enemy_setup": {
+      "dog": 1,
+      "vagrant": 1
+    },
+    "enemy_survivors": 0,
+    "ms": 560,
+    "node": 2,
+    "policy": "serious",
+    "resources": {
+      "charges": 0,
+      "reserve_changes": 0,
+      "resurrections": 0,
+      "summons": 0,
+      "traits": 0
+    },
+    "roster": [
+      "pale_lady",
+      "hollow_skull",
+      "hollow_zombie"
+    ],
+    "rounds": 4,
+    "seed": 1202,
+    "survivors": 2,
+    "winner": "undead"
+  },
+  {
+    "actions": 156,
+    "allies": 5,
+    "enemy_setup": {
+      "butcher": 1,
+      "dog": 2,
+      "scavenger": 1,
+      "vagrant": 1
+    },
+    "enemy_survivors": 0,
+    "ms": 2972,
+    "node": 3,
+    "policy": "serious",
+    "resources": {
+      "charges": 0,
+      "reserve_changes": 0,
+      "resurrections": 0,
+      "summons": 0,
+      "traits": 0
+    },
+    "roster": [
+      "pale_lady",
+      "hollow_skull",
+      "hollow_zombie",
+      "hollow_dog",
+      "hollow_vagrant"
+    ],
+    "rounds": 8,
+    "seed": 1202,
+    "survivors": 3,
+    "winner": "undead"
+  },
+  {
+    "actions": 369,
+    "allies": 8,
+    "enemy_setup": {
+      "ambusher": 2,
+      "butcher": 2,
+      "dog": 1,
+      "scavenger": 2,
+      "vagrant": 2
+    },
+    "enemy_survivors": 0,
+    "ms": 12548,
+    "node": 8,
+    "policy": "serious",
+    "resources": {
+      "charges": 0,
+      "reserve_changes": 0,
+      "resurrections": 0,
+      "summons": 1,
+      "traits": 0
+    },
+    "roster": [
+      "pale_lady",
+      "hollow_skull",
+      "hollow_zombie",
+      "hollow_dog",
+      "hollow_vagrant",
+      "hollow_bloodkin",
+      "hollow_abomination",
+      "revenant"
+    ],
+    "rounds": 18,
+    "seed": 1202,
+    "survivors": 2,
+    "winner": "undead"
+  },
+  {
+    "actions": 504,
+    "allies": 11,
+    "enemy_setup": {
+      "ambusher": 1,
+      "dog": 2,
+      "executioner": 1,
+      "headhunter": 1,
+      "raider": 3,
+      "scavenger": 1,
+      "vagrant": 3
+    },
+    "enemy_survivors": 0,
+    "ms": 17931,
+    "node": 11,
+    "policy": "serious",
+    "resources": {
+      "charges": 1,
+      "reserve_changes": 0,
+      "resurrections": 1,
+      "summons": 1,
+      "traits": 0
+    },
+    "roster": [
+      "pale_lady",
+      "hollow_skull",
+      "hollow_zombie",
+      "hollow_dog",
+      "hollow_vagrant",
+      "hollow_bloodkin",
+      "hollow_abomination",
+      "revenant",
+      "hollow_scavenger",
+      "hollow_ghoul",
+      "hollow_skeleton"
+    ],
+    "rounds": 15,
+    "seed": 1202,
+    "survivors": 3,
+    "winner": "undead"
+  },
+  {
+    "actions": 447,
+    "allies": 11,
+    "enemy_setup": {
+      "ambusher": 1,
+      "brute": 1,
+      "butcher": 4,
+      "executioner": 1,
+      "gor": 1,
+      "headhunter": 1,
+      "raider": 1
+    },
+    "enemy_survivors": 0,
+    "ms": 16676,
+    "node": 12,
+    "policy": "serious",
+    "resources": {
+      "charges": 1,
+      "reserve_changes": 0,
+      "resurrections": 2,
+      "summons": 1,
+      "traits": 2
+    },
+    "roster": [
+      "pale_lady",
+      "hollow_skull",
+      "hollow_zombie",
+      "hollow_bloodkin",
+      "hollow_abomination",
+      "revenant",
+      "hollow_scavenger",
+      "hollow_ghoul",
+      "hollow_skeleton",
+      "hollow_headhunter",
+      "hollow_raider"
+    ],
+    "rounds": 14,
+    "seed": 1202,
+    "survivors": 4,
+    "winner": "undead"
+  }
+]

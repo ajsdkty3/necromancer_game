@@ -1,0 +1,119 @@
+[
+  {
+    "actions": 112,
+    "allies": 3,
+    "enemy_setup": {
+      "dog": 2
+    },
+    "enemy_survivors": 0,
+    "ms": 1064,
+    "node": 2,
+    "policy": "casual",
+    "resources": {
+      "charges": 0,
+      "reserve_changes": 0,
+      "resurrections": 0,
+      "summons": 0,
+      "traits": 0
+    },
+    "roster": [
+      "pale_lady",
+      "hollow_abomination",
+      "hollow_wraith"
+    ],
+    "rounds": 6,
+    "seed": 1200,
+    "survivors": 3,
+    "winner": "undead"
+  },
+  {
+    "actions": 167,
+    "allies": 5,
+    "enemy_setup": {
+      "ambusher": 1,
+      "dog": 3,
+      "scavenger": 1
+    },
+    "enemy_survivors": 4,
+    "ms": 3893,
+    "node": 5,
+    "policy": "casual",
+    "resources": {
+      "charges": 0,
+      "reserve_changes": 0,
+      "resurrections": 0,
+      "summons": 0,
+      "traits": 0
+    },
+    "roster": [
+      "pale_lady",
+      "hollow_abomination",
+      "hollow_wraith",
+      "hollow_dog",
+      "hollow_dog"
+    ],
+    "rounds": 5,
+    "seed": 1200,
+    "survivors": 0,
+    "winner": "human"
+  },
+  {
+    "actions": 63,
+    "allies": 3,
+    "enemy_setup": {
+      "scavenger": 1,
+      "vagrant": 1
+    },
+    "enemy_survivors": 0,
+    "ms": 659,
+    "node": 2,
+    "policy": "casual",
+    "resources": {
+      "charges": 0,
+      "reserve_changes": 0,
+      "resurrections": 0,
+      "summons": 0,
+      "traits": 0
+    },
+    "roster": [
+      "pale_lady",
+      "hollow_abomination",
+      "hollow_zombie"
+    ],
+    "rounds": 6,
+    "seed": 1201,
+    "survivors": 2,
+    "winner": "undead"
+  },
+  {
+    "actions": 153,
+    "allies": 5,
+    "enemy_setup": {
+      "dog": 1,
+      "raider": 1,
+      "scavenger": 3
+    },
+    "enemy_survivors": 3,
+    "ms": 4586,
+    "node": 3,
+    "policy": "casual",
+    "resources": {
+      "charges": 0,
+      "reserve_changes": 0,
+      "resurrections": 0,
+      "summons": 0,
+      "traits": 0
+    },
+    "roster": [
+      "pale_lady",
+      "hollow_abomination",
+      "hollow_zombie",
+      "hollow_scavenger",
+      "hollow_vagrant"
+    ],
+    "rounds": 7,
+    "seed": 1201,
+    "survivors": 0,
+    "winner": "human"
+  }
+]

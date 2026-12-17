@@ -1,0 +1,571 @@
+[
+  {
+    "hook_casts": 12,
+    "level": 7,
+    "multi_attacker_kills": 1,
+    "pulled_killed": 3,
+    "pulls": [
+      {
+        "attackers": [
+          "headhunter_0"
+        ],
+        "followup_attacks": [
+          {
+            "action": "HAMSTRING",
+            "formula": "远程狙杀的肉体(13,3) → 骷髅(11,1)【断筋】：动作伤害2＋围杀0×倍率1＝2点伤害；HP 7→5",
+            "hp_after": 5,
+            "hp_before": 7,
+            "hp_loss": 2,
+            "name": "远程狙杀的肉体",
+            "source": "headhunter_0"
+          }
+        ],
+        "followup_damage": 2,
+        "from": [
+          7,
+          6
+        ],
+        "hp_after_hook": 7,
+        "killed_same_enemy_turn": false,
+        "max_adjacent_enemies": 1,
+        "name": "骷髅",
+        "round": 2,
+        "surrounded": false,
+        "target": "reward_8",
+        "to": [
+          11,
+          1
+        ],
+        "type": "hollow_skeleton"
+      },
+      {
+        "attackers": [
+          "headhunter_0"
+        ],
+        "followup_attacks": [
+          {
+            "action": "HAMSTRING",
+            "formula": "远程狙杀的肉体(12,3) → 骷髅(12,1)【断筋】：动作伤害2＋围杀0×倍率1＝2点伤害；HP 1→0",
+            "hp_after": 0,
+            "hp_before": 1,
+            "hp_loss": 1,
+            "name": "远程狙杀的肉体",
+            "source": "headhunter_0"
+          }
+        ],
+        "followup_damage": 1,
+        "from": [
+          11,
+          3
+        ],
+        "hp_after_hook": 1,
+        "killed_same_enemy_turn": true,
+        "max_adjacent_enemies": 1,
+        "name": "骷髅",
+        "round": 3,
+        "surrounded": false,
+        "target": "reward_8",
+        "to": [
+          12,
+          1
+        ],
+        "type": "hollow_skeleton"
+      },
+      {
+        "attackers": [
+          "headhunter_0"
+        ],
+        "followup_attacks": [
+          {
+            "action": "HAMSTRING",
+            "formula": "远程狙杀的肉体(12,2) → 僵尸(11,3)【断筋】：动作伤害2＋围杀0×倍率1＝2点伤害；HP 12→10",
+            "hp_after": 10,
+            "hp_before": 12,
+            "hp_loss": 2,
+            "name": "远程狙杀的肉体",
+            "source": "headhunter_0"
+          }
+        ],
+        "followup_damage": 2,
+        "from": [
+          8,
+          8
+        ],
+        "hp_after_hook": 12,
+        "killed_same_enemy_turn": false,
+        "max_adjacent_enemies": 1,
+        "name": "僵尸",
+        "round": 4,
+        "surrounded": false,
+        "target": "spell_zombie_raider_0_corpse",
+        "to": [
+          11,
+          3
+        ],
+        "type": "hollow_zombie"
+      },
+      {
+        "attackers": [
+          "headhunter_0",
+          "headhunter_1",
+          "ambusher_0"
+        ],
+        "followup_attacks": [
+          {
+            "action": "HAMSTRING",
+            "formula": "远程狙杀的肉体(12,2) → 僵尸(12,5)【断筋】：动作伤害2＋围杀0×倍率1＝2点伤害；HP 6→4",
+            "hp_after": 4,
+            "hp_before": 6,
+            "hp_loss": 2,
+            "name": "远程狙杀的肉体",
+            "source": "headhunter_0"
+          },
+          {
+            "action": "HAMSTRING",
+            "formula": "远程狙杀的肉体(12,10) → 僵尸(12,5)【断筋】：动作伤害2＋围杀0×倍率1＝2点伤害；HP 4→2",
+            "hp_after": 2,
+            "hp_before": 4,
+            "hp_loss": 2,
+            "name": "远程狙杀的肉体",
+            "source": "headhunter_1"
+          },
+          {
+            "action": "SHOOT",
+            "formula": "暗中放箭的肉体(8,9) → 僵尸(12,5)【射击】：动作伤害3＋围杀0×倍率1＝3点伤害；HP 2→0",
+            "hp_after": 0,
+            "hp_before": 2,
+            "hp_loss": 2,
+            "name": "暗中放箭的肉体",
+            "source": "ambusher_0"
+          }
+        ],
+        "followup_damage": 6,
+        "from": [
+          9,
+          5
+        ],
+        "hp_after_hook": 6,
+        "killed_same_enemy_turn": true,
+        "max_adjacent_enemies": 1,
+        "name": "僵尸",
+        "round": 5,
+        "surrounded": false,
+        "target": "spell_zombie_raider_0_corpse",
+        "to": [
+          12,
+          5
+        ],
+        "type": "hollow_zombie"
+      },
+      {
+        "attackers": [],
+        "followup_attacks": [],
+        "followup_damage": 0,
+        "from": [
+          12,
+          6
+        ],
+        "hp_after_hook": 12,
+        "killed_same_enemy_turn": false,
+        "max_adjacent_enemies": 0,
+        "name": "复生屠夫",
+        "round": 7,
+        "surrounded": false,
+        "target": "reward_12",
+        "to": [
+          10,
+          5
+        ],
+        "type": "hollow_butcher"
+      },
+      {
+        "attackers": [
+          "headhunter_0"
+        ],
+        "followup_attacks": [
+          {
+            "action": "HAMSTRING",
+            "formula": "远程狙杀的肉体(13,1) → 复生刽子手(13,5)【断筋】：动作伤害2＋围杀0×倍率1＝2点伤害；HP 2→0",
+            "hp_after": 0,
+            "hp_before": 2,
+            "hp_loss": 2,
+            "name": "远程狙杀的肉体",
+            "source": "headhunter_0"
+          }
+        ],
+        "followup_damage": 2,
+        "from": [
+          12,
+          5
+        ],
+        "hp_after_hook": 2,
+        "killed_same_enemy_turn": true,
+        "max_adjacent_enemies": 1,
+        "name": "复生刽子手",
+        "round": 8,
+        "surrounded": false,
+        "target": "reward_14",
+        "to": [
+          13,
+          5
+        ],
+        "type": "hollow_executioner"
+      },
+      {
+        "attackers": [
+          "headhunter_1"
+        ],
+        "followup_attacks": [
+          {
+            "action": "HAMSTRING",
+            "formula": "远程狙杀的肉体(11,9) → 食尸鬼(14,6)【断筋】：动作伤害2＋围杀0×倍率1＝2点伤害；HP 7→5",
+            "hp_after": 5,
+            "hp_before": 7,
+            "hp_loss": 2,
+            "name": "远程狙杀的肉体",
+            "source": "headhunter_1"
+          }
+        ],
+        "followup_damage": 2,
+        "from": [
+          13,
+          6
+        ],
+        "hp_after_hook": 7,
+        "killed_same_enemy_turn": false,
+        "max_adjacent_enemies": 1,
+        "name": "食尸鬼",
+        "round": 9,
+        "surrounded": false,
+        "target": "reward_1",
+        "to": [
+          14,
+          6
+        ],
+        "type": "hollow_ghoul"
+      },
+      {
+        "attackers": [],
+        "followup_attacks": [],
+        "followup_damage": 0,
+        "from": [
+          14,
+          8
+        ],
+        "hp_after_hook": 3,
+        "killed_same_enemy_turn": false,
+        "max_adjacent_enemies": 1,
+        "name": "食尸鬼",
+        "round": 10,
+        "surrounded": false,
+        "target": "reward_1",
+        "to": [
+          15,
+          6
+        ],
+        "type": "hollow_ghoul"
+      },
+      {
+        "attackers": [
+          "headhunter_0"
+        ],
+        "followup_attacks": [
+          {
+            "action": "HAMSTRING",
+            "formula": "远程狙杀的肉体(14,2) → 复生屠夫(14,6)【断筋】：动作伤害2＋围杀0×倍率1＝2点伤害；HP 7→5",
+            "hp_after": 5,
+            "hp_before": 7,
+            "hp_loss": 2,
+            "name": "远程狙杀的肉体",
+            "source": "headhunter_0"
+          }
+        ],
+        "followup_damage": 2,
+        "from": [
+          14,
+          7
+        ],
+        "hp_after_hook": 7,
+        "killed_same_enemy_turn": false,
+        "max_adjacent_enemies": 1,
+        "name": "复生屠夫",
+        "round": 13,
+        "surrounded": false,
+        "target": "reward_12",
+        "to": [
+          14,
+          6
+        ],
+        "type": "hollow_butcher"
+      },
+      {
+        "attackers": [
+          "headhunter_0"
+        ],
+        "followup_attacks": [
+          {
+            "action": "HAMSTRING",
+            "formula": "远程狙杀的肉体(14,2) → 复生屠夫(14,5)【断筋】：动作伤害2＋围杀0×倍率1＝2点伤害；HP 3→1",
+            "hp_after": 1,
+            "hp_before": 3,
+            "hp_loss": 2,
+            "name": "远程狙杀的肉体",
+            "source": "headhunter_0"
+          }
+        ],
+        "followup_damage": 2,
+        "from": [
+          14,
+          6
+        ],
+        "hp_after_hook": 3,
+        "killed_same_enemy_turn": false,
+        "max_adjacent_enemies": 1,
+        "name": "复生屠夫",
+        "round": 14,
+        "surrounded": false,
+        "target": "reward_12",
+        "to": [
+          14,
+          5
+        ],
+        "type": "hollow_butcher"
+      }
+    ],
+    "rounds": 20,
+    "source_run_seed": 1201.0,
+    "surround_followup_kills": 0,
+    "survivors": 1,
+    "winner": "undead"
+  },
+  {
+    "hook_casts": 9,
+    "level": 8,
+    "multi_attacker_kills": 0,
+    "pulled_killed": 1,
+    "pulls": [
+      {
+        "attackers": [
+          "butcher_0"
+        ],
+        "followup_attacks": [
+          {
+            "action": "LACERATE",
+            "formula": "肢解血肉的肉体(9,4) → 血裔(10,4)【割裂（围杀）】：动作伤害2＋围杀1×倍率1＝3点伤害；HP 7→4",
+            "hp_after": 4,
+            "hp_before": 7,
+            "hp_loss": 3,
+            "name": "肢解血肉的肉体",
+            "source": "butcher_0"
+          }
+        ],
+        "followup_damage": 3,
+        "from": [
+          7,
+          8
+        ],
+        "hp_after_hook": 7,
+        "killed_same_enemy_turn": false,
+        "max_adjacent_enemies": 3,
+        "name": "血裔",
+        "round": 2,
+        "surrounded": true,
+        "target": "reward_8",
+        "to": [
+          10,
+          4
+        ],
+        "type": "hollow_bloodkin"
+      },
+      {
+        "attackers": [
+          "headhunter_0"
+        ],
+        "followup_attacks": [
+          {
+            "action": "HAMSTRING",
+            "formula": "远程狙杀的肉体(10,9) → 食尸鬼(8,7)【断筋】：动作伤害2＋围杀0×倍率1＝2点伤害；HP 2→0",
+            "hp_after": 0,
+            "hp_before": 2,
+            "hp_loss": 2,
+            "name": "远程狙杀的肉体",
+            "source": "headhunter_0"
+          }
+        ],
+        "followup_damage": 2,
+        "from": [
+          6,
+          7
+        ],
+        "hp_after_hook": 2,
+        "killed_same_enemy_turn": true,
+        "max_adjacent_enemies": 2,
+        "name": "食尸鬼",
+        "round": 5,
+        "surrounded": false,
+        "target": "reward_12",
+        "to": [
+          8,
+          7
+        ],
+        "type": "hollow_ghoul"
+      },
+      {
+        "attackers": [
+          "ambusher_0"
+        ],
+        "followup_attacks": [
+          {
+            "action": "SHOOT",
+            "formula": "暗中放箭的肉体(12,10) → 护卫奥斯蒙德(9,7)【射击】：动作伤害3＋围杀0×倍率1＝3点伤害；HP 18→15",
+            "hp_after": 15,
+            "hp_before": 18,
+            "hp_loss": 3,
+            "name": "暗中放箭的肉体",
+            "source": "ambusher_0"
+          }
+        ],
+        "followup_damage": 3,
+        "from": [
+          9,
+          8
+        ],
+        "hp_after_hook": 18,
+        "killed_same_enemy_turn": false,
+        "max_adjacent_enemies": 1,
+        "name": "护卫奥斯蒙德",
+        "round": 7,
+        "surrounded": false,
+        "target": "summoned_revenant_1",
+        "to": [
+          9,
+          7
+        ],
+        "type": "revenant"
+      },
+      {
+        "attackers": [
+          "headhunter_0",
+          "ambusher_0"
+        ],
+        "followup_attacks": [
+          {
+            "action": "HAMSTRING",
+            "formula": "远程狙杀的肉体(9,9) → 僵尸(10,8)【断筋】：动作伤害2＋围杀0×倍率1＝2点伤害；HP 6→4",
+            "hp_after": 4,
+            "hp_before": 6,
+            "hp_loss": 2,
+            "name": "远程狙杀的肉体",
+            "source": "headhunter_0"
+          },
+          {
+            "action": "SHOOT",
+            "formula": "暗中放箭的肉体(12,10) → 僵尸(10,8)【射击】：动作伤害3＋围杀0×倍率1＝3点伤害；HP 4→1",
+            "hp_after": 1,
+            "hp_before": 4,
+            "hp_loss": 3,
+            "name": "暗中放箭的肉体",
+            "source": "ambusher_0"
+          }
+        ],
+        "followup_damage": 5,
+        "from": [
+          9,
+          8
+        ],
+        "hp_after_hook": 6,
+        "killed_same_enemy_turn": false,
+        "max_adjacent_enemies": 1,
+        "name": "僵尸",
+        "round": 8,
+        "surrounded": false,
+        "target": "reward_2",
+        "to": [
+          10,
+          8
+        ],
+        "type": "hollow_zombie"
+      },
+      {
+        "attackers": [
+          "ambusher_0"
+        ],
+        "followup_attacks": [
+          {
+            "action": "SHOOT",
+            "formula": "暗中放箭的肉体(14,8) → 僵尸(11,11)【射击】：动作伤害3＋围杀0×倍率1＝3点伤害；HP 8→5",
+            "hp_after": 5,
+            "hp_before": 8,
+            "hp_loss": 3,
+            "name": "暗中放箭的肉体",
+            "source": "ambusher_0"
+          }
+        ],
+        "followup_damage": 3,
+        "from": [
+          10,
+          11
+        ],
+        "hp_after_hook": 8,
+        "killed_same_enemy_turn": false,
+        "max_adjacent_enemies": 1,
+        "name": "僵尸",
+        "round": 11,
+        "surrounded": false,
+        "target": "spell_zombie_reward_9_corpse",
+        "to": [
+          11,
+          11
+        ],
+        "type": "hollow_zombie"
+      },
+      {
+        "attackers": [],
+        "followup_attacks": [],
+        "followup_damage": 0,
+        "from": [
+          11,
+          11
+        ],
+        "hp_after_hook": 4,
+        "killed_same_enemy_turn": false,
+        "max_adjacent_enemies": 1,
+        "name": "僵尸",
+        "round": 12,
+        "surrounded": false,
+        "target": "spell_zombie_reward_9_corpse",
+        "to": [
+          12,
+          11
+        ],
+        "type": "hollow_zombie"
+      },
+      {
+        "attackers": [],
+        "followup_attacks": [],
+        "followup_damage": 0,
+        "from": [
+          12,
+          11
+        ],
+        "hp_after_hook": 3,
+        "killed_same_enemy_turn": false,
+        "max_adjacent_enemies": 1,
+        "name": "僵尸",
+        "round": 14,
+        "surrounded": false,
+        "target": "spell_zombie_reward_9_corpse",
+        "to": [
+          13,
+          11
+        ],
+        "type": "hollow_zombie"
+      }
+    ],
+    "rounds": 14,
+    "source_run_seed": 1202.0,
+    "surround_followup_kills": 0,
+    "survivors": 4,
+    "winner": "undead"
+  }
+]
