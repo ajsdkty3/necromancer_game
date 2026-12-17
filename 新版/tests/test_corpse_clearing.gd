@@ -55,7 +55,7 @@ func run():
 	assert(a.kind == "CHOP" and a.target == "dead_corpse")
 	e = fixture()
 	var body: Dictionary = e.unit("dead_corpse")
-	for expected in [7,4,1,0]:
+	for expected in [8,6,4,2,0]:
 		e.phase = "human"
 		e.human_index = e.human_order.size()
 		e.skip_dead()
