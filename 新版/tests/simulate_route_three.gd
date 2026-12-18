@@ -26,7 +26,7 @@ func run():
 			print("RUN ",seed_base+sample," serious=" ,careful)
 			while c.state != "complete":
 				if c.state == "choice":
-					var index := choice_rng.randi_range(0,2)
+					var index := choice_rng.randi_range(0,c.node().offers.size()-1)
 					if careful:
 						index = 0
 						var score := -INF
@@ -38,23 +38,26 @@ func run():
 								index = i
 					assert(c.choose_followers(index))
 				elif c.state == "map":
-					var index := choice_rng.randi_range(0,2)
+					var lanes: Array = c.available_lanes()
+					var index: int = lanes[choice_rng.randi_range(0,lanes.size()-1)]
 					if careful:
 						var score := -INF
-						for i in 3:
-							var n: Dictionary = c.locations[c.stage][i]
+						for n in c.locations[c.stage]:
+							if n.lane not in lanes: continue
 							var value := 0.0
 							if n.kind == "event":
 								value = [8,4,7,9,7,12,10,13,12,11][n.event]
 								if c.roster.size() < 7 and n.event >= 5: value += 15
 								if n.event == 3 and c.elite_sacrifice_progress >= 3: value += 15
 								if n.event == 3 and c.elite_sacrifice_progress == 5: value = -1
-							else:
+							elif n.kind == "battle":
 								for kind in n.encounters[0].enemies: value -= n.encounters[0].enemies[kind]*unit_value(c.definitions[kind])
 							if value > score:
 								score = value
-								index = i
+								index = n.lane
 					assert(c.choose_location(index))
+				elif c.state == "shop":
+					c.advance()
 				elif c.state == "event":
 					if c.node().event in [0,4]:
 						var row := 1 if c.node().event == 0 else 0
@@ -64,6 +67,8 @@ func run():
 							if careful: recipients.sort_custom(func(a,b): return unit_value(c.definitions[a.type]) > unit_value(c.definitions[b.type]))
 							var m: Dictionary = recipients[0]
 							assert(c.apply_event(m.id,0 if m.get("sacrifice_traits",[]).size() >= c.Traits.capacity(m) else -1))
+					elif c.node().event == 8: assert(c.resolve_binding_grave())
+					elif c.node().event == 9: assert(c.resolve_corpse_grave(true))
 					else: assert(c.apply_event())
 				elif c.state == "camp":
 					if careful: prepare(c)

@@ -2,6 +2,7 @@ extends SceneTree
 const Rules = preload("res://scripts/Rules.gd")
 const Clearing = preload("res://scripts/CorpseClearing.gd")
 const Human = preload("res://scripts/HumanPolicy.gd")
+const Hollow = preload("res://scripts/HollowPolicy.gd")
 func fixture(kind := "raider"):
 	var entries := [
 		{"id":"player","type":"pale_knight","team":"undead","position":[0,1]},
@@ -73,5 +74,28 @@ func run():
 	e = fixture()
 	e.obstacles.append([1,1])
 	assert(Clearing.choose(e,"enemy").is_empty())
+	check_weakest_order_blocker()
 	print("Corpse clearing: melee approach/attack, ranged interception, detours and obstacles passed")
 	quit()
+
+func check_weakest_order_blocker():
+	for order in ["ORDER_ATTACK","ORDER_DEFEND"]:
+		var e = Rules.new(42,true,1,{"width":8,"height":8,"obstacles":[[0,1],[1,0]],"units":[
+			{"id":"servant","type":"hollow_zombie","team":"undead","autonomous":true,"position":[1,1]},
+			{"id":"horizontal","type":"scavenger","team":"human","position":[2,1]},
+			{"id":"vertical","type":"scavenger","team":"human","position":[1,2]},
+			{"id":"reserve","type":"brute","team":"human","position":[7,7]}
+		]})
+		e.die(e.unit("horizontal"))
+		e.die(e.unit("vertical"))
+		e.unit("vertical_corpse").hp = 2
+		e.unit("vertical_corpse").team = "undead"
+		e.hollow_command = {"kind":order,"cell":[5,5]}
+		var servant: Dictionary = e.unit("servant")
+		var end := {"actor":"servant","kind":"END_AUTO"}
+		var action: Dictionary = Hollow.follow_command(e,servant,end)
+		assert(action.get("target") == "vertical_corpse" and e.validate(action),str([order,action]))
+		e.execute(action)
+		assert(not e.unit("vertical_corpse").alive and e.unit("horizontal_corpse").alive)
+		action = Hollow.follow_command(e,servant,end)
+		assert(action.kind == "MOVE" and action.cell == [1,2],str([order,action]))

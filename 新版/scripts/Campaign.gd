@@ -1,7 +1,7 @@
 extends RefCounted
 ## 路线与队伍状态；战斗UI只提交结算、收编、前进请求。
 const ELITE_SACRIFICE_COST := 5
-const FORMATION_COLUMNS := 12
+const FORMATION_COLUMNS := 13
 const DEPLOYMENT_LIMITS := [9,3]
 const LAST_STAGE := 11
 const CEMETERY_STAGES := [] # Retired; no cemetery nodes on this route.
@@ -36,7 +36,7 @@ var encounter_pools: Array
 var encounters: Dictionary = {}
 var battle_seeds: Dictionary = {}
 var route_rng := RandomNumberGenerator.new()
-const TIER_ONE = ["zombie","ghoul","bloodkin","wraith","skeleton","skull","abomination","maggot"]
+const TIER_ONE = ["zombie","ghoul","bloodkin","wraith","skeleton","skeleton_bow","skeleton_spear","skull","abomination","maggot"]
 
 func _init(selected_route := 1):
 	route_id = selected_route
@@ -132,13 +132,11 @@ func formation_slots() -> Array:
 		var column := int(formation.get(member.id,-1))
 		if row >= 0 and column >= 0 and column < FORMATION_COLUMNS and rows[row][column] == "" and rows[row].count("") > FORMATION_COLUMNS-DEPLOYMENT_LIMITS[row]:
 			rows[row][column] = member.id
-	# Automatic servants fill both outer wings, leaving a three-slot corridor.
-	# Explicit player placements above remain authoritative.
-	var center := int(default_slots[0][1])
+	# Alternate from the inside of the wings outward, reserving slots 6–8.
 	var servant_slots: Array = []
-	for offset in range(ceili(FORMATION_COLUMNS/2.0)):
-		for column in [offset,FORMATION_COLUMNS-1-offset]:
-			if absi(column-center) > 1: servant_slots.append([0,column])
+	for offset in 5:
+		servant_slots.append([0,4-offset])
+		servant_slots.append([0,8+offset])
 	for row in [1,0]:
 		for member in roster:
 			if formation_row(member) != row or formation.has(member.id) or member.id in rows[row]: continue
@@ -350,24 +348,23 @@ func resolve(result) -> bool:
 			member.hp = member.max_hp
 	last_reward = current_encounter().get("reward",{}).duplicate(true)
 	if int(node().get("random_recruits",0)) > 0:
-		last_reward = {}
-		var candidates: Array = result.setup.units.filter(func(u): return u.team == "human" and definitions.has("hollow_"+str(u.type)))
-		for i in mini(int(node().random_recruits),candidates.size()):
-			var index := route_rng.randi_range(0,candidates.size()-1)
-			if route_id == 3 and i == 0 and stage >= 9:
-				var guaranteed: Array = []
-				for j in candidates.size():
-					if (candidates[j].type == "gor" if stage == 12 else candidates[j].type in ["brute","executioner","headhunter"]): guaranteed.append(j)
-				if not guaranteed.is_empty(): index = guaranteed[route_rng.randi_range(0,guaranteed.size()-1)]
-			var kind: String = candidates[index].type
-			candidates.remove_at(index)
-			last_reward[kind] = int(last_reward.get(kind,0))+1
+		last_reward = roll_battle_recruits(result,int(node().random_recruits))
 	if node().get("no_rewards",false): last_reward.clear()
 	elif "soul_talisman" in relics: last_reward.zombie = int(last_reward.get("zombie",0))+1
 	grant_followers(last_reward)
 	completed = stage
 	state = "reward"
 	return true
+
+func roll_battle_recruits(result, count: int) -> Dictionary:
+	var bundle := {}
+	var candidates: Array = result.setup.units.filter(func(u): return u.team == "human" and definitions.has("hollow_"+str(u.type)))
+	for i in mini(count,candidates.size()):
+		var index := route_rng.randi_range(0,candidates.size()-1)
+		var kind: String = candidates[index].type
+		candidates.remove_at(index)
+		bundle[kind] = int(bundle.get(kind,0))+1
+	return bundle
 
 func confirm_rewards() -> bool:
 	if state != "reward": return false
@@ -495,8 +492,11 @@ func consume_payment(ids: Array):
 	roster = roster.filter(func(m): return m.id not in ids)
 	for id in ids: formation.erase(id)
 
+func shop_price(_kind: String) -> int:
+	return 3
+
 func buy(kind: String, ids: Array) -> bool:
-	if state != "shop" or kind not in node().goods or kind in shop_bought or not valid_payment(ids): return false
+	if state != "shop" or kind not in node().goods or kind in shop_bought or not valid_payment(ids,shop_price(kind)): return false
 	consume_payment(ids)
 	shop_bought.append(kind)
 	grant_followers({kind:1})

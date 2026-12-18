@@ -23,6 +23,8 @@ func run():
 	assert(scene.buttons[0].tooltip_text.begins_with("[1] 渡魂"))
 	assert(scene.buttons.size() == 3)
 	click(scene,Vector2i(4,3),MOUSE_BUTTON_LEFT)
+	assert(scene.selected == "actor" and not scene.busy and scene.engine.unit("actor").position == [3,3] and scene.engine.unit("actor").ap == 6)
+	click(scene,Vector2i(4,3),MOUSE_BUTTON_RIGHT)
 	while scene.busy: await process_frame
 	assert(scene.engine.unit("actor").position == [4,3] and scene.engine.unit("actor").ap == 5)
 	click(scene,Vector2i(3,3),MOUSE_BUTTON_RIGHT)
@@ -45,7 +47,15 @@ func run():
 	assert(scene.mode == "FERRY")
 	click(scene,Vector2i(4,3),MOUSE_BUTTON_LEFT)
 	assert(scene.engine.unit("actor").position == [3,3] and scene.engine.unit("actor").ap == 4)
+	click(scene,Vector2i(5,3),MOUSE_BUTTON_LEFT)
+	assert(scene.ferry_target == "friend")
+	click(scene,Vector2i(4,3),MOUSE_BUTTON_RIGHT)
+	assert(scene.mode == "" and scene.ferry_target == "" and scene.selected == "actor")
+	assert(scene.engine.unit("actor").position == [3,3] and scene.engine.unit("actor").ap == 4)
+	click(scene,Vector2i(4,3),MOUSE_BUTTON_RIGHT)
+	while scene.busy: await process_frame
+	assert(scene.engine.unit("actor").position == [4,3] and scene.engine.unit("actor").ap == 3)
 	scene.queue_free()
 	await process_frame
-	print("Default movement: left/right clicks, occupied cells, blocked cells, deselection and skill shortcut passed")
+	print("Default movement: right-click movement, occupied cells, blocked cells, deselection and skill shortcut passed")
 	quit()

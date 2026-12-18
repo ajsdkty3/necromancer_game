@@ -26,6 +26,20 @@ func run():
 	for kind in BANDITS:
 		assert(scene.portrait_kind({"type":"hollow_"+kind,"corpse":false}) == kind)
 		assert(scene.portrait_kind({"type":"bound_"+kind,"corpse":false}) == kind)
+	for kind in ["skeleton","skeleton_bow","skeleton_spear"]:
+		assert(scene.portrait_kind({"type":"hollow_"+kind,"corpse":false}) == kind)
+		assert(Portraits.PORTRAITS[kind].texture.resource_path.ends_with("skeleton_gothic_trio.png"))
+		var portrait: Resource = Portraits.PORTRAITS[kind]
+		assert(portrait.region.has_point(portrait.ground_anchor))
+		var body := Rect2(12,20,62,62)
+		var art: Rect2 = scene.follower_art_rect(body,portrait.region,kind,portrait.ground_anchor,2.0)
+		var foot: Vector2 = art.position+(portrait.ground_anchor-portrait.region.position)*(art.size/portrait.region.size)
+		assert(foot.is_equal_approx(Vector2(body.get_center().x,body.end.y+2)))
+		var attack_pose: Resource = scene.portrait_frame(kind,true)
+		assert(attack_pose != portrait and scene.portrait_frame(kind,false) == portrait)
+		assert(attack_pose.texture.resource_path.ends_with("skeleton_attack_trio.png"))
+		assert(attack_pose.region.has_point(attack_pose.ground_anchor))
+		assert(not Geometry2D.triangulate_polygon(attack_pose.outline).is_empty())
 	if DisplayServer.get_name() != "headless":
 		root.size = Vector2i(1600,1100)
 		root.position = Vector2i(-2000,-2000)

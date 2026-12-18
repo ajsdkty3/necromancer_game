@@ -11,7 +11,7 @@ func _initialize():
 	e.unit("enemy").position = [7,4]
 	assert(Hollow.follow_command(e,e.unit("z"),{"actor":"z","kind":"END_AUTO"}).get("target") == "enemy","strike adjacent enemy outside region")
 	e.unit("enemy").position = [8,4]
-	assert(Hollow.follow_command(e,e.unit("z"),{"actor":"z","kind":"END_AUTO"}).kind == "END_AUTO","do not chase outside region")
+	assert(Hollow.follow_command(e,e.unit("z"),{"actor":"z","kind":"END_AUTO"}).get("cell") == [5,4],"occupy the defense center instead of chasing")
 	e.unit("enemy").position = [4,4]
 	var action: Dictionary = Hollow.follow_command(e,e.unit("z"),{"actor":"z","kind":"END_AUTO"})
 	assert(action.kind == "MOVE" and (Rules.cell(action.cell) == Vector2i(5,4) or Rules.adjacent8(Rules.cell(action.cell),Vector2i(5,4))),"reposition within defended region")

@@ -1,0 +1,12 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/UnitPortrait.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/characters/skeleton/skeleton_attack_trio.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+texture = ExtResource("2")
+region = Rect2(726, 40, 674, 624)
+outline = PackedVector2Array(726, 40, 1400, 40, 1400, 346, 1277, 570, 1277, 664, 726, 664)
+ground_anchor = Vector2(945, 630)
+reference_height = 521.0

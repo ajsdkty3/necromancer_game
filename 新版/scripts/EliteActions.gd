@@ -52,7 +52,7 @@ static func actions(e,u: Dictionary) -> Array:
 			elif kind in ["HEAL","FERRY","APPETIZER"]:
 				if target.corpse or target.team != u.team: continue
 				if kind == "APPETIZER" and (target.id == u.id or not e.is_hollow(target)): continue
-			elif target.id == u.id: continue
+			elif target.corpse or target.team == u.team: continue
 			if kind == "FERRY":
 				for y in range(maxi(0,e.cell(u.position).y-6),mini(e.height,e.cell(u.position).y+7)):
 					for x in range(maxi(0,e.cell(u.position).x-6),mini(e.width,e.cell(u.position).x+7)):

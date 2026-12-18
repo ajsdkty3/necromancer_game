@@ -13,11 +13,11 @@ func run():
 		c.roster.append({"id":"guard_%d" % i,"type":"revenant","hp":20,"max_hp":20})
 	var total: int = c.roster.size()
 	var slots: Array = c.formation_slots()
-	assert(slots[0].count("") == 3 and slots[1].count("") == 9)
+	assert(slots[0].count("") == 4 and slots[1].count("") == 10)
 	assert(c.reserve_members().size() == total-12)
 	var reserve: Dictionary = c.reserve_members().filter(func(m): return m.type == "hollow_zombie")[0]
 	var outgoing: String = slots[0][4]
-	assert(not c.move_formation_member(reserve.id,0,11)) # No tenth servant.
+	assert(not c.move_formation_member(reserve.id,0,6)) # No tenth servant.
 	assert(not c.move_formation_member(reserve.id,1,5))
 	assert(c.move_formation_member(reserve.id,0,4))
 	assert(c.reserve_members().any(func(m): return m.id == outgoing))
@@ -48,7 +48,7 @@ func run():
 	scene.click_team_position(0,4,outgoing)
 	scene.click_team_position(1,5,"guard_0")
 	assert(scene.team_selection == "guard_0" and c.formation_positions() == before_clicks)
-	scene.click_team_position(0,11,"")
+	scene.click_team_position(0,6,"")
 	assert(c.formation_positions() == before_clicks)
 	var target_id: String = c.formation_slots()[0].filter(func(id): return id != "" and id != outgoing)[0]
 	var target_column: int = c.formation_slots()[0].find(target_id)

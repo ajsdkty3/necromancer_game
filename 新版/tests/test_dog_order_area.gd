@@ -11,6 +11,9 @@ func _initialize():
 	e.hollow_command = {"kind":"ORDER_ATTACK","origin":[1,4],"cell":[6,4]}
 	e.unit("dog").dog_target = "far"
 	var end := {"actor":"dog","kind":"END_AUTO"}
+	var road_bite: Dictionary = Hollow.follow_command(e,e.unit("dog"),end)
+	assert(road_bite.kind == "BITE" and road_bite.target == "road")
+	e.unit("road").alive = false
 	var bitten := false
 	for i in 20:
 		e.unit("dog").ap = 9
@@ -26,6 +29,6 @@ func _initialize():
 	e.unit("goal").position = [13,6]
 	e.unit("dog").dog_target = "goal"
 	var hold: Dictionary = Hollow.follow_command(e,e.unit("dog"),end)
-	assert(hold.kind == "END_AUTO","do not chase a target that leaves the command area")
-	print("Dog attack order: bypass road enemies, ignore distant rear and stay around command cell passed")
+	assert(hold.kind == "MOVE" and hold.cell == [6,4],"advance to the empty command cell")
+	print("Dog attack order: engage on the approach and advance to the command cell passed")
 	quit()

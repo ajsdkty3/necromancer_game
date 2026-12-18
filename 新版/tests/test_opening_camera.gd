@@ -3,10 +3,15 @@ func _initialize(): call_deferred("run")
 func run():
 	var scene = load("res://Battle.tscn").instantiate()
 	root.add_child(scene)
-	for level in [1,2]:
+	for level in [1,2,15]:
 		scene.start_test(level)
 		scene.set_process(false)
 		var area: Rect2 = scene.battle_view_rect()
+		assert(is_equal_approx(scene.scale.x,1.0))
+		for u in scene.engine.units:
+			if u.team == "undead":
+				assert(area.has_point(scene.to_global(scene.project_grid(Vector2(u.position[0],u.position[1])+Vector2(0.5,0.5)))))
+		scene.fit_battle_camera()
 		for u in scene.engine.units:
 			if not u.alive or u.corpse: continue
 			var tile := Rect2(scene.portrait_origin(Vector2(u.position[0],u.position[1])),scene.cell_size())
@@ -21,8 +26,11 @@ func run():
 			scene._unhandled_input(click)
 			assert(scene.selected == u.id,"zoomed board picking")
 		var zoom: float = scene.scale.x
+		assert(zoom <= 0.701)
 		scene.zoom_battle(1.15,area.get_center())
 		assert(scene.scale.x > zoom)
+		scene.zoom_battle(10.0,area.get_center())
+		assert(is_equal_approx(scene.scale.x,2.25))
 		scene.fit_battle_camera()
 		assert(is_equal_approx(scene.scale.x,zoom))
 	scene.start_test(1)

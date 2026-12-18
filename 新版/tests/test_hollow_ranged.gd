@@ -54,6 +54,9 @@ func _initialize():
 			e.units.append(leader)
 			e.hollow_command = {"actor":"lady","kind":"ORDER_ATTACK","cell":[12,2]}
 		var retreat := Hollow.choose_action(e)
+		if commanded:
+			assert(retreat == {"actor":"hollow","kind":"SHOOT","target":"target"})
+			continue
 		assert(retreat == {"actor":"hollow","kind":"MOVE","cell":[2,2]})
 		e.execute(retreat)
 		var shot := Hollow.choose_action(e)

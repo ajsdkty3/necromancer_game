@@ -1,10 +1,14 @@
-[gd_resource type="Resource" load_steps=3 format=3]
+[gd_resource type="Resource" load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/UnitPortrait.gd" id="1"]
-[ext_resource type="Texture2D" path="res://assets/characters/undead_sheets/undead_idle_01.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/characters/skeleton/skeleton_gothic_trio.png" id="2"]
+
+[ext_resource type="Resource" path="res://assets/characters/skeleton/hook_attack.tres" id="3"]
 
 [resource]
 script = ExtResource("1")
 texture = ExtResource("2")
-region = Rect2(536, 534, 411, 473)
-outline = PackedVector2Array(549, 1005, 572, 955, 557, 910, 542, 859, 566, 819, 536, 798, 565, 775, 601, 733, 650, 707, 668, 687, 644, 661, 636, 629, 648, 589, 682, 550, 738, 534, 788, 542, 813, 563, 831, 598, 857, 625, 847, 642, 822, 652, 846, 674, 818, 697, 798, 705, 787, 725, 824, 747, 858, 765, 900, 792, 933, 818, 947, 897, 926, 952, 889, 1007, 854, 1000, 816, 973, 782, 1007)
+region = Rect2(48, 24, 635, 696)
+outline = PackedVector2Array(48, 24, 683, 24, 683, 720, 48, 720)
+ground_anchor = Vector2(309, 676)
+attack_pose = ExtResource("3")

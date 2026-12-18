@@ -6,6 +6,8 @@ const PORTRAITS = {
 	"bloodkin": preload("res://assets/characters/bloodkin/idle_portrait.tres"),
 	"wraith": preload("res://assets/characters/wraith/idle_portrait.tres"),
 	"skeleton": preload("res://assets/characters/skeleton/idle_portrait.tres"),
+	"skeleton_bow": preload("res://assets/characters/skeleton/bow_portrait.tres"),
+	"skeleton_spear": preload("res://assets/characters/skeleton/spear_portrait.tres"),
 	"skull": preload("res://assets/characters/skull/idle_portrait.tres"),
 	"abomination": preload("res://assets/characters/abomination/idle_portrait.tres"),
 	"maggot": preload("res://assets/characters/maggot/idle_portrait.tres"),

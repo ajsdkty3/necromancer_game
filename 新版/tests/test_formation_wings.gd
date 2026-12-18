@@ -8,16 +8,19 @@ func _initialize():
 		c.state = "camp"
 		c.grant_followers({"zombie":2})
 		var slots: Array = c.formation_slots()
-		assert(slots[0][0] != "" and slots[0][11] != "")
-		var first: String = slots[0][0]
-		var second: String = slots[0][11]
+		assert(slots[0].size() == 13 and slots[1].size() == 13)
+		assert(slots[0][4] == "reward_1" and slots[0][8] == "reward_2")
+		var first: String = slots[0][4]
+		var second: String = slots[0][8]
 		c.save_formation_slots(slots)
 		c.grant_followers({"ghoul":8})
 		slots = c.formation_slots()
 		var center: int = 6
 		for col in range(center-1,center+2): assert(slots[0][col] == "")
-		assert(slots[0][0] == first and slots[0][11] == second)
-		assert(slots[0].count("") == 3 and c.reserve_members().size() == 1)
+		assert(slots[0][4] == first and slots[0][8] == second)
+		assert(slots[0][3] == "reward_3" and slots[0][9] == "reward_4")
+		assert(slots[0][0] == "reward_9" and slots[0][12] == "")
+		assert(slots[0].count("") == 4 and c.reserve_members().size() == 1)
 		# Manual placement remains available; only automatic placement avoids the corridor.
 		assert(c.move_formation_member(first,0,center))
 		assert(c.formation_slots()[0][center] == first)

@@ -15,8 +15,22 @@ func _initialize():
 		e.execute(a)
 		assert(e.unit("a").order_opening_advance)
 		a = Hollow.choose_action(e)
+		if kind == "hollow_ambusher":
+			assert(a.kind == "END_AUTO","hold with insufficient AP while the designated target is in range")
+			e.unit("a").ap = 12
+			for i in 2:
+				a = Hollow.choose_action(e)
+				assert(a.kind == "SHOOT" and a.target == "goal" and e.validate(a))
+				e.execute(a)
+			assert(e.unit("a").position == [3,5])
+			e.unit("goal").position = [10,8]
+			e.unit("a").ap = 6
+			e.unit("near").position = [0,11]
+			assert(Hollow.choose_action(e).kind == "END_AUTO","hold a clear line to the empty designated square")
+			e.obstacles.append([6,5])
+			a = Hollow.choose_action(e)
 		assert(a.kind == "MOVE" and a.cell == [4,5] and e.validate(a),str(a))
 		e.execute(a)
 		assert(not e.unit("a").order_opening_advance)
-	print("PASS attack order: zombie, dog and ranged opening strike then advance")
+	print("PASS attack order: melee advance, ranged hold and repeat fire, resume when target is lost")
 	quit()

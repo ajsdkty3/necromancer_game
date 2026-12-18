@@ -180,7 +180,6 @@ func paths(id: String) -> Dictionary:
 		if found[p].size() >= resource(u): continue
 		for dir in DIRS:
 			var next: Vector2i = p + dir
-			if u.team == "undead" and is_hollow(u) and hollow_command.get("kind","") == "ORDER_ATTACK" and next == cell(hollow_command.cell): continue
 			if blocked(next) or found.has(next): continue
 			var path: Array = found[p].duplicate()
 			path.append(packed(next))
@@ -294,7 +293,7 @@ func actions(id: String, include_moves: bool = true) -> Array:
 		elif d.normal in ["CRUSH_ADVANCE","LACERATE","BITE","CHOP","SHOOT","SLASH","SCRATCH","CARVE","STONE","HAMSTRING","REND","CLEAVE","BLOOD_HOOK"] and not u.disarmed:
 			for target in units:
 				if target.alive and target.id != id and attack_range(u,cell(target.position)):
-					if d.normal == "REND" and (target.corpse or target.team == u.team): continue
+					if (d.normal == "REND" or d.get("enemy_only",false)) and (target.corpse or target.team == u.team): continue
 					result.append({"actor":id,"kind":d.normal,"target":target.id})
 	for kind in d.get("extra_actions",{}):
 		if Elite.handles(kind): continue
@@ -420,7 +419,7 @@ func execute(a: Dictionary) -> Array:
 					var increase := bonus-previous
 					target.max_hp += increase
 					target.hp += increase
-					emit("status","%s 获得冥祝：最大生命和基础伤害各+%d" % [log_unit(target),bonus],{"target":target.id})
+					emit("status","%s 获得冥祝：最大生命和基础伤害各+%d" % [log_unit(target),bonus],{"target":target.id,"effect":"blessing"})
 				"MOVE":
 					u.order_opening_advance = false
 					if u.type in ["dog","hollow_dog","bound_dog"] and a.has("dog_target"):
@@ -533,7 +532,7 @@ func resolve_attack(u: Dictionary, a: Dictionary, d: Dictionary):
 		var destination := cell(u.position)+direction
 		while inside(destination) and blocked(destination) and occupant(destination).get("id","") != target.id: destination += direction
 		if inside(destination) and destination != cell(target.position): force_move(target,destination,"被血钩拖动")
-	if a.kind == "SHACKLE" and target.alive and not target.corpse and winner == "" and not target.get("rooted",false):
+	if (a.kind == "SHACKLE" or (a.kind == d.normal and d.get("root_on_hit",false))) and target.alive and not target.corpse and winner == "" and not target.get("rooted",false):
 		target.rooted = true
 		target.root_active = false
 		emit("status","%s 定身：下个所属回合不能主动移动" % log_unit(target),{"target":target.id})

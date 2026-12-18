@@ -20,8 +20,11 @@ func _ready():
 	accent.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(accent)
 	scroll = ScrollContainer.new()
-	scroll.position = Vector2(105,65)
-	scroll.size = Vector2(1230,770)
+	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	scroll.offset_left = 105
+	scroll.offset_top = 65
+	scroll.offset_right = -105
+	scroll.offset_bottom = -65
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	add_child(scroll)
 	body = VBoxContainer.new()
@@ -30,6 +33,7 @@ func _ready():
 	scroll.add_child(body)
 
 func reset(kicker: String, title: String, description: String):
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	scroll.scroll_vertical = 0
 	for child in body.get_children():
 		body.remove_child(child)

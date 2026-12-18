@@ -9,17 +9,52 @@ func run():
 		var same = Route.new()
 		same.start_new(seed_value)
 		assert(c.locations == same.locations)
-		assert(c.combat_depths.size() == 5 and c.state == "choice")
-		assert(c.node().offers.size() == 2)
-		for bundle in c.node().offers:
+		assert(c.state == "choice")
+		var visited_states := {}
+		check_paths(c,1,c.locations[1][0],[0,0,0,0,0],visited_states)
+		assert(c.locations[1][0].next == [1] and c.locations[2][0].next.size() == 3)
+		var shops := 0
+		for depth in range(2,12):
+			for place in c.locations[depth]:
+				if place.kind == "battle":
+					assert(place.map_label == "战斗" if depth == 2 else place.map_label in ["战斗","树林","墓穴"])
+				elif place.kind == "shop":
+					shops += 1
+					assert(place.map_label == "商店" and place.goods.size() == 3)
+					for tier in 3: assert(place.goods[tier] in Route.ENEMY_POOLS[tier])
+				elif place.event < 5:
+					assert(place.title.ends_with("宝箱") and place.map_label in ["树林","宝箱"])
+				else:
+					assert(place.map_label == "墓穴")
+		assert(shops in [1,2])
+		assert(c.locations[12].size() == 1)
+		for window_start in [3,6]:
+			var counts := [0,0,0]
+			for depth in range(window_start,window_start+3):
+				for place in c.locations[depth]:
+					if place.kind == "battle": counts[place.lane] += 1
+			var minimum := 0 if window_start == 3 else 1
+			assert(minimum in counts and minimum+1 in counts)
+		assert(c.node().offers.size() == 5)
+		for system in c.node().offers.size():
+			var bundle: Dictionary = c.node().offers[system]
+			assert(bundle.keys().all(func(kind): return kind in Route.SYSTEM_POOLS[system]))
 			var count := 0
 			for n in bundle.values(): count += int(n)
 			assert(count == 2)
-		assert(c.choose_followers(0))
-		while c.stage < 12:
-			c.advance()
-			assert(c.state == "map")
-			assert(c.choose_location(seed_value%3))
+		var system := seed_value%5
+		assert(c.choose_followers(system) and c.selected_system == system)
+		for depth in range(3,12):
+			for place in c.locations[depth]:
+				if place.has("recruit_reward"):
+					assert(place.recruit_reward.keys().all(func(kind): return kind in Route.SYSTEM_POOLS[system]))
+		c.advance()
+		while c.state == "map":
+			assert(c.stage <= 12)
+			var lanes: Array = c.available_lanes()
+			for lane in 3:
+				if lane not in lanes: assert(not c.choose_location(lane))
+			assert(c.choose_location(lanes[seed_value%lanes.size()]))
 			assert(not c.choose_location(1))
 			if c.state == "battle":
 				var counts := [0,0,0,0]
@@ -27,7 +62,7 @@ func run():
 					if u.team != "human": continue
 					var tier := 3 if u.type == "gor" else (0 if u.type in Route.ENEMY_POOLS[0] else (1 if u.type in Route.ENEMY_POOLS[1] else 2))
 					counts[tier] += 1
-				var expected: Array = [2,0,0,0] if c.stage == 2 else ([4,1,0,0] if c.stage <= 5 else ([5,4,0,0] if c.stage <= 8 else ([6,4,2,0] if c.stage < 12 else [0,6,3,1])))
+				var expected: Array = [2,0,0,0] if c.stage == 2 else ([3,1,0,0] if c.stage <= 5 else ([3,3,0,0] if c.stage <= 8 else ([4,3,2,0] if c.stage < 12 else [0,6,3,1])))
 				assert(counts == expected,str(counts))
 				if c.stage == 12: assert(c.current_encounter().enemies == Route.BOSS_ENEMIES)
 				# Fixture completion tests rewards only, never counted as difficulty wins.
@@ -37,9 +72,19 @@ func run():
 				var reward_count := 0
 				for n in c.last_reward.values(): reward_count += int(n)
 				assert(reward_count == 2)
+				assert(c.last_reward.keys().filter(func(kind): return kind in Route.SYSTEM_POOLS[system]).size() == 1)
 				if c.stage == 12: assert(c.last_reward.get("gor",0) == 1)
 				elif c.stage >= 9: assert(c.last_reward.keys().any(func(k): return k in Route.ENEMY_POOLS[2]))
 				assert(c.confirm_rewards())
+			elif c.state == "shop":
+				for tier in 3:
+					var good: String = c.node().goods[tier]
+					assert(c.shop_price(good) == tier+1)
+				var good: String = c.node().goods[0]
+				var donors: Array = c.roster.filter(func(m): return m.type != "pale_lady")
+				assert(not c.buy(good,[]) and not c.buy(good,["pale_lady"]))
+				assert(c.buy(good,[donors[0].id]))
+				assert(not c.buy(good,[donors[1].id]))
 			else:
 				assert(c.state == "event")
 				if c.node().event in [0,4]:
@@ -49,8 +94,11 @@ func run():
 					else:
 						var m: Dictionary = recipients[0]
 						assert(c.apply_event(m.id,0 if m.get("sacrifice_traits",[]).size() >= c.Traits.capacity(m) else -1))
+				elif c.node().event == 8: assert(c.resolve_binding_grave())
+				elif c.node().event == 9: assert(c.resolve_corpse_grave(true))
 				else: assert(c.apply_event())
 				assert(not c.apply_event())
+			if c.state != "complete": c.advance()
 		assert(c.state == "complete")
 	var c = Route.new()
 	c.start_new(4)
@@ -62,9 +110,45 @@ func run():
 	c.elite_sacrifice_progress = 5
 	assert(c.claim_ready_elite("revenant") and c.elite_sacrifice_progress == 0)
 	assert(not c.claim_ready_elite("revenant"))
+	c.state = "event"
+	c.nodes[str(c.stage)] = {"event":9}
+	var lady: Dictionary = c.trait_member("pale_lady")
+	c.roster = [lady]
+	var original_hp: int = lady.max_hp
+	var original_traits: Array = lady.get("sacrifice_traits",[]).duplicate()
+	assert(not c.apply_event())
+	assert(c.resolve_corpse_grave(false))
+	assert(lady.max_hp == original_hp+1 and lady.get("sacrifice_traits",[]) == original_traits)
+	assert(not c.resolve_corpse_grave(true))
+	c.state = "event"
+	c.nodes[str(c.stage)] = {"event":8,"recruit_reward":{"skeleton":2}}
+	c.grant_followers({"zombie":1})
+	var donor: Dictionary = c.roster.back()
+	assert(not c.resolve_binding_grave("pale_lady"))
+	assert(c.resolve_binding_grave(donor.id))
+	assert(c.trait_member(donor.id).is_empty())
+	assert(c.roster.filter(func(member): return member.type == "hollow_skeleton").size() == 2)
+	assert(not c.resolve_binding_grave())
 	test_gor()
 	print("PASS route three: 30 generated maps, all layer counts, events, guaranteed rewards, charging, boss")
 	quit()
+
+func check_paths(c, depth: int, location: Dictionary, battles: Array, visited: Dictionary):
+	if location.kind == "battle":
+		var section := 0 if depth == 2 else (4 if depth == 12 else 1+floori(float(depth-3)/3.0))
+		battles[section] += 1
+	var key := str([depth,location.lane,battles])
+	if visited.has(key): return
+	visited[key] = true
+	if depth == 12:
+		assert(battles[0] == 1 and battles[3] == 1 and battles[4] == 1)
+		assert(battles[1] in [0,1] and battles[2] in [1,2])
+		return
+	assert(not location.next.is_empty())
+	for lane in location.next:
+		var destination: Array = c.locations[depth+1].filter(func(n): return n.lane == lane)
+		assert(destination.size() == 1)
+		check_paths(c,depth+1,destination[0],battles.duplicate(),visited)
 
 func fixture(extra := []):
 	return Rules.new(1,true,1,{"name":"gor test","width":12,"height":10,"obstacles":[],"seed":1,"units":[
