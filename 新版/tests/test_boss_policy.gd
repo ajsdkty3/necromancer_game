@@ -28,18 +28,11 @@ func run():
 	e.obstacles = [[9,7]]
 	a = Boss.choose(e,e.unit("boss"))
 	assert(a.kind == "MOVE" and e.validate(a))
-	e = setup([entry("boss","gor","human",[10,7]),entry("g","brute","human",[11,6]),entry("u","bound_zombie","undead",[9,7])])
+	e = setup([entry("boss","gor","human",[10,7]),entry("g","brute","human",[11,6]),entry("u","bound_zombie","undead",[3,7])])
 	active(e,"g")
-	a = Boss.choose(e,e.unit("g"))
+	assert(Boss.choose(e,e.unit("g")).is_empty())
+	a = Policy.plan_snapshot(e.observation()).actions[0]
 	assert(a.kind == "MOVE" and e.validate(a))
-	# 靠近Boss后，目标在守卫范围内就攻击；范围外贴身也不追击。
-	e.unit("g").position = [10,6]
-	e.unit("u").position = [9,6]
-	a = Boss.choose(e,e.unit("g"))
-	assert(a.kind == "CRUSH_ADVANCE" and e.validate(a))
-	e.unit("u").position = [10,5]
-	a = Boss.choose(e,e.unit("g"))
-	assert(a.kind == "END_UNIT" or (a.kind == "MOVE" and Rules.adjacent8(Rules.cell(a.cell),Rules.cell(e.unit("boss").position))))
 	# 友军/尸体遮住射线时不会穿过它们出手。
 	e = setup([entry("boss","gor","human",[10,7]),entry("r","ambusher","human",[10,4]),entry("block","brute","human",[9,4]),entry("u","bound_zombie","undead",[7,4])])
 	active(e,"r")
@@ -59,6 +52,25 @@ func run():
 		assert(a.kind == "MOVE")
 		e.execute(a)
 	assert(a.kind == "SHOOT", "Ranged unit must reposition briefly then shoot")
+	# Five-cell range, farthest clear target first, then use the remaining AP to prepare.
+	e = setup([entry("boss","gor","human",[10,7]),entry("near","bound_zombie","undead",[8,7]),entry("far","bound_zombie","undead",[10,3]),entry("outside","bound_zombie","undead",[16,7])])
+	assert(not e.validate({"actor":"boss","kind":"BLOOD_HOOK","target":"outside"}))
+	assert(e.definitions.hollow_gor.ranged_range == 5)
+	a = Policy.plan_snapshot(e.observation()).actions[0]
+	assert(a.kind == "BLOOD_HOOK" and a.target == "far")
+	e.execute(a)
+	assert(e.unit("boss").ap == 2)
+	a = Policy.plan_snapshot(e.observation()).actions[0]
+	assert(a.kind == "MOVE" and e.validate(a),"Hook must be followed by preparation movement")
+	e.execute(a)
+	assert(e.unit("boss").ap == 1)
+	# Adjacent at turn opening: root instead of taking the farther hook.
+	e = setup([entry("boss","gor","human",[10,7]),entry("near","bound_zombie","undead",[9,7]),entry("far","bound_zombie","undead",[10,3])])
+	a = Policy.plan_snapshot(e.observation()).actions[0]
+	assert(a.kind == "SHACKLE" and a.target == "near")
+	e.execute(a)
+	a = Policy.plan_snapshot(e.observation()).actions[0]
+	assert(a.kind == "MOVE" and e.validate(a),"Root must be followed by preparation movement")
 	# 一轮完整Boss阵容集成：每次动作合法，不因阵型来回走导致死循环。
 	e = Rules.new(-1,true,7)
 	e.begin_humans()
@@ -70,5 +82,5 @@ func run():
 		e.execute(a)
 		count += 1
 	assert(count < 150)
-	print("PASS boss shackle/hook, central advance, guard radius, ranged reposition/fire; opening turn ",count," actions in ",Time.get_ticks_msec()-begun,"ms")
+	print("PASS boss shackle/hook, central advance, independent melee, ranged reposition/fire; opening turn ",count," actions in ",Time.get_ticks_msec()-begun,"ms")
 	quit()

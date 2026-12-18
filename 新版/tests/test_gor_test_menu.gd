@@ -13,6 +13,19 @@ func run():
 		scene.start_test(level)
 		assert(not scene.campaign_mode and scene.engine.setup.source_run_seed == 1201+level-7)
 		assert(scene.engine.resurrection_remaining == 1)
+		assert(scene.army_ratio_bar.enemy_count == 10)
+		assert(scene.army_ratio_bar.allied_count == setup.units.filter(func(u): return u.team == "undead").size())
+		for id in ["ambusher_0","gor_0","pale_lady"]:
+			scene.selected = id
+			scene.refresh()
+			assert(scene.automatic_skill_scroll.visible)
+			var definition: Dictionary = scene.engine.unit_definition(scene.engine.unit(id))
+			assert(scene.automatic_skill_detail.text.contains(definition.normal_name))
+			assert(scene.automatic_skill_detail.text.contains("AP"))
+			if id == "gor_0": assert(scene.automatic_skill_detail.text.contains("锁缚"))
+		scene.selected = ""
+		scene.refresh()
+		assert(not scene.automatic_skill_scroll.visible and scene.automatic_skill_detail.text.is_empty())
 		for entry in setup.units:
 			var actual: Dictionary = scene.engine.unit(entry.id)
 			assert(actual.hp == entry.hp and actual.max_hp == entry.max_hp and Rules.cell(actual.position) == Rules.cell(entry.position))
@@ -25,6 +38,14 @@ func run():
 		var restored = Rules.new(-1,true,level,configured)
 		assert(restored.resurrection_remaining == 1)
 		assert(restored.units == scene.engine.units)
+	scene.army_ratio_bar.update_units([
+		{"team":"undead","alive":true,"corpse":false},
+		{"team":"undead","alive":true,"corpse":false,"temporary":true},
+		{"team":"human","alive":true,"corpse":true},
+		{"team":"human","alive":false,"corpse":false}])
+	assert(scene.army_ratio_bar.allied_count == 2 and scene.army_ratio_bar.enemy_count == 0)
+	scene.army_ratio_bar.update_units([])
+	assert(scene.army_ratio_bar.allied_count == 0 and scene.army_ratio_bar.enemy_count == 0)
 	scene.queue_free()
 	await process_frame
 	print("PASS two boss tests only; exact HP/traits/positions/charges preserved on load and formation editor")

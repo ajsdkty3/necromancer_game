@@ -32,7 +32,7 @@ func start_new(seed_value: int = -1):
 				n.kind = "choice"
 				n.title = "荒野召集"
 				n.offers = []
-				while n.offers.size() < 3:
+				while n.offers.size() < 2:
 					var bundle := {}
 					for count in 2:
 						var kind: String = TIER_ONE[route_rng.randi_range(0,TIER_ONE.size()-1)]
@@ -146,8 +146,11 @@ func scattered_bandit_deployment(enemies: Dictionary, rows: int, seed_value: int
 		return super.scattered_bandit_deployment(enemies,rows,seed_value)
 	# Facing the player on the left: x=13 front, x=14 melee, x=15 ranged.
 	var center := floori(float(rows)/2.0)
+	var deployment_rng := RandomNumberGenerator.new()
+	deployment_rng.seed = seed_value
+	var boss_cell := [13,0] if deployment_rng.randi_range(0,1) == 0 else [14,rows-1]
 	var entries: Array = []
-	var positions := {"gor":[[13,center]],"brute":[[14,center-1]],"executioner":[[14,center+1]],
+	var positions := {"gor":[boss_cell],"brute":[[14,center-1]],"executioner":[[14,center+1]],
 		"headhunter":[[15,center]],"ambusher":[[15,center-3],[15,center-2],[15,center-1],[15,center+1],[15,center+2],[15,center+3]]}
 	for kind in enemies:
 		for number in int(enemies[kind]):

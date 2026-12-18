@@ -2,7 +2,7 @@
 const Campaign = preload("res://scripts/Campaign.gd")
 func _initialize(): call_deferred("run")
 func run():
-	for sample in 243:
+	for sample in 162:
 		var c := Campaign.new(2)
 		c.start_new(42)
 		assert(c.last_stage == 10 and c.roster.size() == 1)
@@ -12,11 +12,12 @@ func run():
 		while c.state != "complete":
 			assert(c.relics.is_empty())
 			if c.state == "choice":
-				assert(c.node().offers.size() == 3)
+				var offer_count := 2 if c.stage == 1 else 3
+				assert(c.node().offers.size() == offer_count)
 				var before := c.roster.size()
-				assert(c.choose_followers(code % 3))
+				assert(c.choose_followers(code % offer_count))
 				assert(c.roster.size() == before+2)
-				code = floori(float(code)/3)
+				code = floori(float(code)/offer_count)
 				choices += 1
 				c.advance()
 			else:
@@ -49,5 +50,5 @@ func run():
 				assert(c.confirm_rewards())
 				if c.stage < c.last_stage: c.advance()
 		assert(battles == 5 and choices == 5 and c.roster.size() == 21)
-	print("Route two: all 243 choice paths, 5 battles, random participating-enemy rewards and deployment caps passed")
+	print("Route two: all 162 choice paths, 5 battles, random participating-enemy rewards and deployment caps passed")
 	quit()

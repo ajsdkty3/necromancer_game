@@ -13,6 +13,13 @@ static func choose_action(e) -> Dictionary:
 	# Local feeding takes priority over orders and route planning.
 	var devour := adjacent_devour(e,actor)
 	if not devour.is_empty(): return devour
+	if e.hollow_command.get("kind","") == "ORDER_ATTACK":
+		if actor.get("order_opening_advance",false):
+			var advance := opening_advance(e,actor)
+			if not advance.is_empty(): return advance
+		elif int(actor.ap) == int(actor.max_ap):
+			var opening := opening_attack(e,actor)
+			if not opening.is_empty(): return opening
 	var commander_alive: bool = e.units.any(func(u): return u.alive and u.team == actor.team and u.type == "pale_lady")
 	if not commander_alive or (not e.hollow_command.is_empty() and e.hollow_command.get("kind","") != "SCATTER"):
 		var area := area_action(e,actor)
@@ -27,6 +34,32 @@ static func choose_action(e) -> Dictionary:
 	if not dog_action.is_empty(): return dog_action
 	if not clearing.is_empty(): return clearing
 	return nearest_enemy_action(e,actor,end)
+
+static func opening_attack(e, actor: Dictionary) -> Dictionary:
+	var area := area_action(e,actor)
+	if not area.is_empty(): return area
+	var legal := safe_actions(e,actor)
+	var enemies: Array = e.units.filter(func(u): return u.alive and not u.corpse and u.team != actor.team)
+	var destination := Rules.cell(e.hollow_command.cell)
+	enemies.sort_custom(func(a,b):
+		if (Rules.cell(a.position) == destination) != (Rules.cell(b.position) == destination): return Rules.cell(a.position) == destination
+		if e.surrounded(actor,a) != e.surrounded(actor,b): return e.surrounded(actor,a)
+		return a.hp < b.hp)
+	for enemy in enemies:
+		var attack := attack_blocker(e,actor,enemy,legal)
+		if not attack.is_empty(): return attack
+	return {}
+
+static func opening_advance(e, actor: Dictionary) -> Dictionary:
+	var origin := Rules.cell(actor.position)
+	var destination := Rules.cell(e.hollow_command.cell)
+	var occupied := {}
+	for u in e.units:
+		if u.alive and u.id != actor.id: occupied[Rules.cell(u.position)] = u
+	var path := command_path(e,origin,destination,occupied,1,true)
+	if path.is_empty() or path == [origin]: return {}
+	var action := {"actor":actor.id,"kind":"MOVE","cell":Rules.packed(path[0])}
+	return action if e.validate(action) else {}
 
 static func nearest_enemy_action(e, actor: Dictionary, end: Dictionary) -> Dictionary:
 	var id: String = actor.id

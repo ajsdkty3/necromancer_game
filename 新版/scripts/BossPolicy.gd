@@ -16,7 +16,8 @@ static func choose(e, actor: Dictionary) -> Dictionary:
 	var end := {"actor":actor.id,"kind":"END_UNIT"}
 	if not e.can_act(actor) or enemies.is_empty(): return end
 	if actor.id == boss.id: return boss_action(e,actor,enemies,end)
-	if actor.type in ["brute","executioner"]: return guard_action(e,actor,boss,enemies,end)
+	# Melee bandits use the ordinary independent advance/encirclement policy.
+	if actor.type in ["brute","executioner"]: return {}
 	if int(e.definitions[actor.type].get("ranged_range",0)) > 0:
 		return flank_action(e,actor,boss,enemies,end)
 	return {}
@@ -57,20 +58,50 @@ static func step_to(actor: Dictionary, paths: Dictionary, destination: Vector2i)
 	return {"actor":actor.id,"kind":"MOVE","cell":paths[destination][0]}
 
 static func boss_action(e, actor: Dictionary, enemies: Array, end: Dictionary) -> Dictionary:
-	var attack := best_attack(e,actor,enemies)
-	if not attack.is_empty(): return attack
-	# 已有可勾目标时原地等待下轮AP，不作远程撤退。
-	if enemies.any(func(t): return e.clear_shot(actor,t)): return end
+	var attacked: bool = int(actor.get("gor_attack_round",-1)) == e.round_number
+	if not attacked:
+		var best_attack_action: Dictionary = {}
+		var attack_score := -INF
+		for a in e.actions(actor.id,false):
+			if a.kind not in ["BLOOD_HOOK","SHACKLE"]: continue
+			var target: Dictionary = e.unit(a.target)
+			if not enemies.has(target): continue
+			if a.kind == "SHACKLE" and int(actor.ap) != int(actor.max_ap): continue
+			if a.kind == "BLOOD_HOOK" and not e.clear_shot(actor,target): continue
+			var delta := (pos(target)-pos(actor)).abs()
+			var rank := float(maxi(delta.x,delta.y))*100.0-float(target.hp)*0.01
+			if a.kind == "SHACKLE": rank += 10000.0
+			if rank > attack_score:
+				attack_score = rank
+				best_attack_action = a
+		if not best_attack_action.is_empty(): return best_attack_action
+		if enemies.any(func(t): return e.clear_shot(actor,t)): return end
 	var paths: Dictionary = e.paths(actor.id)
 	var start := pos(actor)
 	var best := start
-	var best_score := boss_position(e,actor,start,enemies)
+	var best_score := preparation_position(e,actor,start,enemies) if attacked else boss_position(e,actor,start,enemies)
 	for p in paths:
-		var score: float = boss_position(e,actor,p,enemies)-paths[p].size()*0.1
+		var score: float = (preparation_position(e,actor,p,enemies) if attacked else boss_position(e,actor,p,enemies))-paths[p].size()*0.1
 		if score > best_score+0.01:
 			best_score = score
 			best = p
 	return step_to(actor,paths,best) if best != start else end
+
+static func preparation_position(e, actor: Dictionary, p: Vector2i, enemies: Array) -> float:
+	var targets: Array = enemies.filter(func(t): return t.id != actor.get("gor_last_target",""))
+	if targets.is_empty(): targets = enemies
+	var probe := actor.duplicate(true)
+	probe.position = Rules.packed(p)
+	var best := -INF
+	for target in targets:
+		var delta := (pos(target)-p).abs()
+		var distance := maxi(delta.x,delta.y)
+		var rank := -float(dist(p,pos(target)))*3.0
+		if e.clear_shot(probe,target): rank = 100.0+distance*8.0
+		best = maxf(best,rank)
+	for target in enemies:
+		if Rules.adjacent4(p,pos(target)): best -= 25.0
+	return best-absf(p.y-floorf(e.height/2.0))*0.5
 
 static func boss_position(e, actor: Dictionary, p: Vector2i, enemies: Array) -> float:
 	var nearest := 999
@@ -115,35 +146,5 @@ static func guard_position(actor: Dictionary, p: Vector2i, boss: Dictionary, ene
 		score -= maxi(0,nearest-1)*6.0
 	return score
 
-static func flank_action(e, actor: Dictionary, boss: Dictionary, enemies: Array, end: Dictionary) -> Dictionary:
-	var ranged: Array = e.human_order.filter(func(id): return id != boss.id and int(e.definitions[e.unit(id).type].get("ranged_range",0)) > 0)
-	var side := -1 if ranged.find(actor.id)%2 == 0 else 1
-	var lane := clampi(pos(boss).y+side*3,0,e.height-1)
-	var start := pos(actor)
-	var paths: Dictionary = e.paths(actor.id)
-	var attack := best_attack(e,actor,enemies)
-	var cost := int(e.definitions[actor.type].normal_cost)
-	var old_position: Array = actor.position
-	var best := start
-	var best_score := -INF
-	for p in [start]+paths.keys():
-		var steps: int = 0 if p == start else paths[p].size()
-		actor.position = Rules.packed(p)
-		var shot := best_attack(e,actor,enemies)
-		actor.position = old_position
-		var can_fire := not shot.is_empty() and int(actor.ap)-steps >= cost
-		# 有射击机会就保留攻击预算，贴身时最多撤两步再射。
-		if not attack.is_empty() and not can_fire: continue
-		if not attack.is_empty() and steps > 2: continue
-		var nearest := 999
-		for target in enemies: nearest = mini(nearest,dist(p,pos(target)))
-		var score := (100.0 if can_fire else 0.0)-absf(p.y-lane)*2.0-steps*0.4
-		score -= maxi(0,nearest-int(e.definitions[actor.type].ranged_range))*4.0
-		if nearest <= 1: score -= 25.0
-		for ally in e.units:
-			if ally.alive and not ally.corpse and ally.team == actor.team and ally.id != actor.id and Rules.adjacent8(p,pos(ally)): score -= 3.0
-		if score > best_score+0.01:
-			best_score = score
-			best = p
-	if best != start: return step_to(actor,paths,best)
-	return attack if not attack.is_empty() else end
+static func flank_action(e, actor: Dictionary, _boss: Dictionary, _enemies: Array, _end: Dictionary) -> Dictionary:
+	return preload("res://scripts/EnemyRangedPolicy.gd").choose(e,actor)

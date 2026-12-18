@@ -376,6 +376,9 @@ func execute(a: Dictionary) -> Array:
 	else:
 		var u := unit(a.actor)
 		var d: Dictionary = unit_definition(u)
+		if is_hollow(u) and hollow_command.get("kind","") == "ORDER_ATTACK" and int(u.ap) == int(u.max_ap):
+			if a.kind in ["SCRATCH","REND","CHOP","SHOOT","CARVE","STONE","HAMSTRING","CRUSH_ADVANCE","LACERATE","BITE","EXECUTION","CLEAVE","SWEEP","SLAUGHTER","SCREAM","DETONATE","PLAGUE","BLOOD_HOOK"]:
+				u.order_opening_advance = true
 		if Elite.handles(a.kind):
 			Elite.execute(self,u,a)
 		else:
@@ -419,6 +422,7 @@ func execute(a: Dictionary) -> Array:
 					target.hp += increase
 					emit("status","%s 获得冥祝：最大生命和基础伤害各+%d" % [log_unit(target),bonus],{"target":target.id})
 				"MOVE":
+					u.order_opening_advance = false
 					if u.type in ["dog","hollow_dog","bound_dog"] and a.has("dog_target"):
 						u.dog_target = a.dog_target
 					var steps_before := int(u.ap)
@@ -487,6 +491,9 @@ func execute(a: Dictionary) -> Array:
 	return events.duplicate(true)
 
 func resolve_attack(u: Dictionary, a: Dictionary, d: Dictionary):
+	if u.type == "gor" and u.team == "human" and a.kind in ["BLOOD_HOOK","SHACKLE"]:
+		u.gor_attack_round = round_number
+		u.gor_last_target = a.target
 	var action: Dictionary = d.get("extra_actions",{}).get(a.kind,{"cost":d.normal_cost,"name":d.normal_name})
 	spend(u,int(action.cost))
 	if d.get("growth_on_attack",false):
@@ -799,6 +806,7 @@ func begin_phase(team: String):
 		u.disarm_active = u.disarmed
 		u.root_active = u.get("rooted",false)
 		u.ap = u.max_ap
+		u.order_opening_advance = false
 		for key in u.get("sacrifice_traits",[]): heal_unit(u,int(Traits.EFFECTS.get(key,{}).get("regen",0)))
 	if team == "undead": trigger_relics()
 

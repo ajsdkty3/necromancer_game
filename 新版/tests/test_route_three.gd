@@ -10,7 +10,7 @@ func run():
 		same.start_new(seed_value)
 		assert(c.locations == same.locations)
 		assert(c.combat_depths.size() == 5 and c.state == "choice")
-		assert(c.node().offers.size() == 3)
+		assert(c.node().offers.size() == 2)
 		for bundle in c.node().offers:
 			var count := 0
 			for n in bundle.values(): count += int(n)

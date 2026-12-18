@@ -83,6 +83,7 @@ var detail: Label
 var automatic_skill_scroll: ScrollContainer
 var automatic_skill_detail: Label
 var status: Label
+var army_ratio_bar: Control
 var action_box: HBoxContainer
 var last_active_undead := ""
 var resurrection_button: Button
@@ -226,6 +227,10 @@ func panel(rect: Rect2) -> PanelContainer:
 func create_ui():
 	hud = CanvasLayer.new()
 	add_child(hud)
+	army_ratio_bar = preload("res://scripts/ArmyRatioBar.gd").new()
+	army_ratio_bar.position = Vector2(430,66)
+	army_ratio_bar.size = Vector2(640,26)
+	hud.add_child(army_ratio_bar)
 	resurrection_button = Button.new()
 	resurrection_button.position = Vector2(12,12)
 	resurrection_button.size = Vector2(310,42)
@@ -501,6 +506,7 @@ func update_trait_glows():
 				break
 
 func refresh():
+	army_ratio_bar.update_units(shown.get("units",[]))
 	if not busy:
 		var current: String = engine.active_undead()
 		if current != last_active_undead:
@@ -670,11 +676,14 @@ func add_action(label_text: String, kind: String, enabled: bool, reason: String)
 	button.custom_minimum_size = Vector2(32,38)
 	button.disabled = not enabled or busy or not engine.player_turn() or (kind != "" and (selected != engine.active_undead() or selected_unit().get("autonomous",false)))
 	button.tooltip_text = "[%d] %s" % [shortcut,label_text]
+	# Keep skills readable without hovering icons, for enemies and allies alike.
+	if kind != "" and kind != "MOVE":
+		if automatic_skill_detail.text.is_empty(): automatic_skill_detail.text = "技能\n"
+		else: automatic_skill_detail.text += "\n\n"
+		automatic_skill_detail.text += label_text
+		automatic_skill_scroll.show()
 	if selected_unit().get("autonomous",false):
 		if kind != "" and kind != "MOVE":
-			if not automatic_skill_detail.text.is_empty(): automatic_skill_detail.text += "\n\n"
-			automatic_skill_detail.text += label_text
-			automatic_skill_scroll.show()
 			button.tooltip_text = label_text + "\n仆从自动使用"
 	elif button.disabled and not reason.is_empty():
 		button.tooltip_text += "\n不可用 · " + reason
@@ -1414,7 +1423,7 @@ func show_main_menu():
 	flow.button("start","开始游戏",show_opening_story,route)
 	if campaign != null and campaign.route_id == 1:
 		flow.button("continue","继续"+campaign.route_name,resume_campaign,route)
-	var route_two = flow.card("路线二 · 雾中猎场", "5轮集结与战斗，共10个节点。\n每轮从三组随机一阶亡灵中选两名；战后随机复生两名参战敌人。",columns)
+	var route_two = flow.card("路线二 · 雾中猎场", "5轮集结与战斗，共10个节点。\n开局二选一，后续三选一，每组两名随机一阶亡灵；战后随机复生两名参战敌人。",columns)
 	flow.button("start_route_two","开始路线二",start_campaign.bind(2),route_two)
 	if campaign != null and campaign.route_id == 2:
 		flow.button("continue_route_two","继续路线二",resume_campaign,route_two)
@@ -1463,13 +1472,14 @@ func show_tests():
 func open_test_formation(destination: int):
 	if not test_formations.has(destination):
 		var editor := Campaign.new()
+		if destination in [7,8]: editor.route_id = 2
 		editor.state = "camp"
 		var setup := read_test_setup(destination)
 		for unit in setup.units:
 			if unit.team == "undead":
 				editor.roster.append(unit)
 				# Match the test's flank deployment when opening the editor.
-				editor.formation[unit.id] = int(unit.position[1])
+				editor.formation[unit.id] = int(unit.position[1])-(1 if editor.route_id >= 2 else 0)
 		test_formations[destination] = editor
 	formation_campaign = test_formations[destination]
 	formation_test_level = destination

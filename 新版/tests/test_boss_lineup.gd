@@ -4,6 +4,14 @@ const Rules = preload("res://scripts/Rules.gd")
 func _initialize(): call_deferred("run")
 func run():
 	var c = Route.new()
+	var boss_positions := {}
+	for seed_value in 30:
+		var deployment: Array = c.scattered_bandit_deployment(Route.BOSS_ENEMIES,15,seed_value)
+		assert(deployment == c.scattered_bandit_deployment(Route.BOSS_ENEMIES,15,seed_value))
+		var boss: Dictionary = deployment.filter(func(u): return u.type == "gor")[0]
+		assert(boss.position in [[13,0],[14,14]])
+		boss_positions[str(boss.position)] = true
+	assert(boss_positions.size() == 2)
 	for seed_value in 10:
 		c.start_new(seed_value)
 		for location in c.locations[12]: assert(location.encounters[0].enemies == Route.BOSS_ENEMIES)
@@ -33,13 +41,13 @@ func run():
 			if u.team == "human": counts[u.type] = int(counts.get(u.type,0))+1
 		assert(counts == Route.BOSS_ENEMIES)
 		var center := floori(float(e.height)/2.0)
-		assert(Rules.cell(e.unit("gor_0").position) == Vector2i(13,center))
+		assert(Rules.cell(e.unit("gor_0").position) in [Vector2i(13,0),Vector2i(14,e.height-1)])
 		assert(Rules.cell(e.unit("brute_0").position) == Vector2i(14,center-1))
 		assert(Rules.cell(e.unit("executioner_0").position) == Vector2i(14,center+1))
 		for u in e.units:
 			if u.type in ["ambusher","headhunter"] and u.team == "human": assert(int(u.position[0]) == 15)
 		var actual_enemies: Array = e.units.filter(func(u): return u.team == "human")
-		var generated: Array = c.scattered_bandit_deployment(Route.BOSS_ENEMIES,e.height,999)
+		var generated: Array = c.scattered_bandit_deployment(Route.BOSS_ENEMIES,e.height,int(loaded.seed))
 		for u in actual_enemies:
 			var same: Array = generated.filter(func(v): return v.id == u.id)
 			assert(Rules.cell(u.position) == Rules.cell(same[0].position))

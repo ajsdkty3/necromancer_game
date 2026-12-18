@@ -17,7 +17,7 @@
       "name": "冥王使徒",
       "position": [
         3.0,
-        6.0
+        7.0
       ],
       "sacrifice_traits": [
         "dog",
@@ -36,7 +36,7 @@
       "name": "幽灵头颅",
       "position": [
         5.0,
-        4.0
+        1.0
       ],
       "sacrifice_traits": [],
       "team": "undead",
@@ -52,7 +52,7 @@
       "name": "僵尸",
       "position": [
         5.0,
-        8.0
+        12.0
       ],
       "sacrifice_traits": [],
       "team": "undead",
@@ -68,7 +68,7 @@
       "name": "血裔",
       "position": [
         5.0,
-        9.0
+        2.0
       ],
       "sacrifice_traits": [],
       "team": "undead",
@@ -84,7 +84,7 @@
       "name": "畸变体",
       "position": [
         5.0,
-        2.0
+        11.0
       ],
       "sacrifice_traits": [],
       "team": "undead",
@@ -100,7 +100,7 @@
       "name": "护卫奥斯蒙德",
       "position": [
         3.0,
-        7.0
+        6.0
       ],
       "sacrifice_traits": [],
       "team": "undead",
@@ -132,7 +132,7 @@
       "name": "食尸鬼",
       "position": [
         5.0,
-        7.0
+        10.0
       ],
       "sacrifice_traits": [],
       "team": "undead",
@@ -148,7 +148,7 @@
       "name": "骷髅",
       "position": [
         5.0,
-        10.0
+        4.0
       ],
       "sacrifice_traits": [],
       "team": "undead",
@@ -164,7 +164,7 @@
       "name": "复生猎命者",
       "position": [
         5.0,
-        1.0
+        9.0
       ],
       "sacrifice_traits": [],
       "team": "undead",
@@ -194,7 +194,7 @@
       "name": "捕人者·戈尔",
       "position": [
         13,
-        7
+        0
       ],
       "team": "human",
       "type": "gor"

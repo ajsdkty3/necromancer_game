@@ -56,7 +56,7 @@ func start_new(seed_value: int = -1):
 		for key in nodes:
 			if nodes[key].get("random_tier_one",false):
 				nodes[key].offers = []
-				while nodes[key].offers.size() < 3:
+				while nodes[key].offers.size() < (2 if int(key) == 1 else 3):
 					var bundle := {}
 					for i in 2:
 						var kind: String = TIER_ONE[route_rng.randi_range(0,TIER_ONE.size()-1)]
@@ -113,7 +113,7 @@ func formation_slots() -> Array:
 	var rows := [[],[]]
 	# Reserve slots are not the board height. Center default deployments on
 	# the actual battlefield, expanding only for large armies or manual slots.
-	var board_rows := FORMATION_COLUMNS if route_id >= 2 else 10
+	var board_rows := FORMATION_COLUMNS
 	for member in roster:
 		board_rows = maxi(board_rows,int(formation.get(member.id,-1))+1)
 	var default_slots := deployment_cells(0,board_rows,0,1)
@@ -132,15 +132,19 @@ func formation_slots() -> Array:
 		var column := int(formation.get(member.id,-1))
 		if row >= 0 and column >= 0 and column < FORMATION_COLUMNS and rows[row][column] == "" and rows[row].count("") > FORMATION_COLUMNS-DEPLOYMENT_LIMITS[row]:
 			rows[row][column] = member.id
-	# Place elites first so automatic servants leave the Lady's lane clear.
+	# Automatic servants fill both outer wings, leaving a three-slot corridor.
 	# Explicit player placements above remain authoritative.
+	var center := int(default_slots[0][1])
+	var servant_slots: Array = []
+	for offset in range(ceili(FORMATION_COLUMNS/2.0)):
+		for column in [offset,FORMATION_COLUMNS-1-offset]:
+			if absi(column-center) > 1: servant_slots.append([0,column])
 	for row in [1,0]:
-		var lady_column: int = rows[1].find("pale_lady")
 		for member in roster:
 			if formation_row(member) != row or formation.has(member.id) or member.id in rows[row]: continue
 			if rows[row].count("") <= FORMATION_COLUMNS-DEPLOYMENT_LIMITS[row]: continue
-			for slot in default_slots:
-				if slot[1] >= FORMATION_COLUMNS or (row == 0 and slot[1] == lady_column): continue
+			for slot in (servant_slots if row == 0 else default_slots):
+				if slot[1] >= FORMATION_COLUMNS: continue
 				if rows[row][slot[1]] == "":
 					rows[row][slot[1]] = member.id
 					break

@@ -5,6 +5,7 @@ const Clearing = preload("res://scripts/CorpseClearing.gd")
 const Planner = preload("res://scripts/TacticalPlanner.gd")
 const Dogs = preload("res://scripts/DogPolicy.gd")
 const Boss = preload("res://scripts/BossPolicy.gd")
+const Ranged = preload("res://scripts/EnemyRangedPolicy.gd")
 static var cached_steps: Array = []
 static var last_plan: Dictionary = {}
 static var plan_serial := 0
@@ -23,10 +24,12 @@ static func plan_snapshot(o: Dictionary) -> Dictionary:
 	var id: String = o.human_order[o.human_index]
 	var action := Boss.choose(e,e.unit(id))
 	var boss_order := not action.is_empty()
+	if action.is_empty(): action = Ranged.choose(e,e.unit(id))
 	if action.is_empty(): action = Priority.choose(e,e.unit(id))
 	if action.is_empty(): action = Dogs.choose(e,e.unit(id))
 	var result := {"actions":[],"reason":"绕侧后方攻击后排","simulations":0}
-	if boss_order: result.reason = "戈尔居中钩取、近战护卫、远程两翼射击"
+	if boss_order: result.reason = "戈尔钩取后换位、远程两翼射击"
+	elif int(e.definitions[e.unit(id).type].get("ranged_range",0)) > 0: result.reason = "抵达无遮挡射程即停步，调整角度后射击"
 	if action.is_empty():
 		action = Clearing.choose(e,id)
 		result.reason = "绕行或清理阻挡"

@@ -337,7 +337,7 @@
     "wound_scale": true
   },
   "dog": {
-    "name": "撕咬的肉体",
+    "name": "犬类的肉体",
     "hp": 5,
     "ap": 9,
     "speed": 10,
@@ -659,7 +659,7 @@
     "hp": 5,
     "damage": 5,
     "ap": 6,
-    "speed": 3,
+    "speed": 15,
     "role": "仆从（自动行动）",
     "name": "幽灵头颅",
     "normal": "DETONATE",
