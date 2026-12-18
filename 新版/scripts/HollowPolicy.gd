@@ -151,15 +151,17 @@ static func follow_command(e, actor: Dictionary, end: Dictionary) -> Dictionary:
 		if not designated.corpse:
 			var priority := attack_blocker(e,actor,designated,legal)
 			if not priority.is_empty(): return priority
-	if not actor.disarmed and int(e.definitions[actor.type].get("ranged_range",0)) > 0:
+	var hold_ranged_position := false
+	if int(e.definitions[actor.type].get("ranged_range",0)) > 0:
 		var ray: Dictionary = e.shot_trace(actor,destination)
-		if not ray.get("blocked",true) and ray.get("cell",[]) == Rules.packed(destination):
-			return end
+		hold_ranged_position = origin == destination or (not ray.get("blocked",true) and ray.get("cell",[]) == Rules.packed(destination))
 	var enemies: Array = e.units.filter(func(u): return u.alive and not u.corpse and u.team != actor.team)
 	enemies.sort_custom(func(a,b): return distance(origin,Rules.cell(a.position)) < distance(origin,Rules.cell(b.position)))
 	for enemy in enemies:
 		var attack := attack_blocker(e,actor,enemy,legal)
 		if not attack.is_empty(): return attack
+	# Holding the command square in range stops movement, not available attacks.
+	if hold_ranged_position: return end
 	var path := command_path(e,origin,destination,occupied,1)
 	# Only permit clearing after a full-board search finds no corpse-free route.
 	# This is independent of remaining AP, so a long detour is still preferred.
