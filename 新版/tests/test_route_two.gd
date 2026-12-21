@@ -15,8 +15,10 @@ func run():
 				var offer_count := 2 if c.stage == 1 else 3
 				assert(c.node().offers.size() == offer_count)
 				var before := c.roster.size()
+				var offered := 0
+				for count in c.node().offers[code % offer_count].values(): offered += int(count)
 				assert(c.choose_followers(code % offer_count))
-				assert(c.roster.size() == before+2)
+				assert(c.roster.size() == before+offered)
 				code = floori(float(code)/offer_count)
 				choices += 1
 				c.advance()
@@ -24,8 +26,8 @@ func run():
 				assert(c.state == "battle" and c.stage % 2 == 0)
 				battles += 1
 				var friendlies: Array = c.battle.units.filter(func(u): return u.team == "undead")
-				assert(friendlies.filter(func(u): return u.autonomous).size() <= 9)
-				assert(friendlies.filter(func(u): return not u.autonomous).size() <= 3)
+				assert(friendlies.size() <= 7)
+				assert(friendlies.all(func(u): return not u.autonomous))
 				assert(c.battle.width == 20 and c.battle.height == 15)
 				var cells := {}
 				for unit in c.battle.units:
@@ -35,20 +37,12 @@ func run():
 					var ranged: bool = int(c.definitions[unit.type].get("ranged_range",0)) > 0
 					assert(unit.position[0] >= (16 if ranged else 13) and unit.position[0] <= (18 if ranged else 15))
 				assert(c.scattered_bandit_deployment(c.current_encounter().enemies,c.battle.height,int(c.battle_seeds[c.stage])) == c.scattered_bandit_deployment(c.current_encounter().enemies,c.battle.height,int(c.battle_seeds[c.stage])))
-				var enemy_types: Array = c.battle.setup.units.filter(func(u): return u.team == "human").map(func(u): return u.type)
 				for u in c.battle.units.duplicate():
 					if u.alive and u.team == "human": c.battle.die(u)
 				var before := c.roster.size()
-				assert(c.resolve(c.battle) and c.roster.size() == before+2)
-				var count := 0
-				for kind in c.last_reward:
-					for i in int(c.last_reward[kind]):
-						assert(kind in enemy_types)
-						enemy_types.erase(kind)
-						count += 1
-				assert(count == 2)
+				assert(c.resolve(c.battle) and c.roster.size() == before)
 				assert(c.confirm_rewards())
 				if c.stage < c.last_stage: c.advance()
-		assert(battles == 5 and choices == 5 and c.roster.size() == 21)
-	print("Route two: all 162 choice paths, 5 battles, random participating-enemy rewards and deployment caps passed")
+		assert(battles == 5 and choices == 5 and c.roster.size() == 11)
+	print("Route two: all 162 choice paths, 5 battles, corpse-only rewards and deployment caps passed")
 	quit()

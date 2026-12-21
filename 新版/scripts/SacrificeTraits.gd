@@ -25,7 +25,7 @@ const EFFECTS = {
 
 static func source(kind: String) -> String:
 	var archetype := kind.trim_prefix("hollow_").trim_prefix("bound_")
-	return "skeleton" if archetype in ["skeleton_bow","skeleton_spear"] else archetype
+	return "skeleton" if archetype in ["skeleton_bow","skeleton_spear","skeleton_sword"] else archetype
 
 static func capacity(member: Dictionary) -> int:
 	return 2 if str(member.type).begins_with("hollow_") else 3

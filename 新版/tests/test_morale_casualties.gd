@@ -22,16 +22,22 @@ func _initialize():
 		assert(clone.observation() == e.observation(),"AI preserves one-time casualty state")
 		for state in [e,clone]:
 			state.die(state.unit("b3"))
-			assert(state.unit(target.id).morale == 1,"half penalty never repeats; last survivor capped at one")
+			assert(state.unit(target.id).morale == 1,"half penalty never repeats")
+			assert(state.unit(target.id).get("fled",false))
 	var e = fixture(2)
 	e.unit("b1").morale = 1
 	e.lose_morale(e.unit("b1"),1)
 	e.die(e.unit("b0"))
 	assert(e.unit("b1").morale == 0 and e.unit("b1").morale_collapsed,"last-survivor rule cannot revive collapsed morale")
-	e = fixture(6)
-	for i in 5:
-		e.unit("b5").morale = 10
-		e.die(e.unit("b%d" % i))
-	assert(e.unit("b5").morale == 1)
-	print("Morale casualties: fixed losses, ceil-half once, snapshot replay and last survivor passed")
+	assert(e.unit("b1").fled and e.unit("b1_corpse").is_empty())
+	for count in [6,7,8,9]:
+		e = fixture(count)
+		var threshold := floori(count/3.0)
+		for i in count-threshold:
+			assert(e.winner == "")
+			e.die(e.unit("b%d" % i))
+		assert(e.winner == "undead")
+		assert(e.units.filter(func(u): return u.get("fled",false)).size() == threshold)
+		assert(e.units.filter(func(u): return u.corpse).size() == count-threshold)
+	print("Morale casualties: fixed losses, snapshot replay, rout threshold and no corpses passed")
 	quit()

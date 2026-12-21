@@ -1,0 +1,210 @@
+{
+  "name": "荒野大会战 · 旧版",
+  "width": 12,
+  "height": 12,
+  "seed": null,
+  "terrain": "wasteland",
+  "obstacles": [],
+  "units": [
+    {
+      "id": "pale_lady",
+      "type": "pale_lady",
+      "team": "undead",
+      "position": [
+        1,
+        6
+      ],
+      "skeleton_summons_left": 3
+    },
+    {
+      "id": "guard_0",
+      "type": "hollow_skeleton_bow",
+      "team": "undead",
+      "autonomous": false,
+      "position": [
+        0,
+        4
+      ]
+    },
+    {
+      "id": "guard_1",
+      "type": "hollow_skeleton_bow",
+      "team": "undead",
+      "autonomous": false,
+      "position": [
+        1,
+        9
+      ]
+    },
+    {
+      "id": "guard_2",
+      "type": "hollow_skeleton_sword",
+      "team": "undead",
+      "autonomous": false,
+      "position": [
+        3,
+        1
+      ]
+    },
+    {
+      "id": "guard_3",
+      "type": "hollow_skeleton_sword",
+      "team": "undead",
+      "autonomous": false,
+      "position": [
+        4,
+        4
+      ]
+    },
+    {
+      "id": "guard_4",
+      "type": "hollow_skeleton_sword",
+      "team": "undead",
+      "autonomous": false,
+      "position": [
+        4,
+        8
+      ]
+    },
+    {
+      "id": "guard_5",
+      "type": "hollow_skeleton_spear",
+      "team": "undead",
+      "autonomous": false,
+      "position": [
+        4,
+        2
+      ]
+    },
+    {
+      "id": "guard_6",
+      "type": "hollow_skeleton_spear",
+      "team": "undead",
+      "autonomous": false,
+      "position": [
+        4,
+        6
+      ]
+    },
+    {
+      "id": "guard_7",
+      "type": "hollow_skeleton",
+      "team": "undead",
+      "autonomous": false,
+      "position": [
+        4,
+        10
+      ]
+    },
+    {
+      "id": "guard_8",
+      "type": "hollow_skeleton",
+      "team": "undead",
+      "autonomous": false,
+      "position": [
+        2,
+        0
+      ]
+    },
+    {
+      "id": "ambusher_0",
+      "type": "ambusher",
+      "team": "human",
+      "faction": "bandit",
+      "position": [
+        11,
+        7
+      ]
+    },
+    {
+      "id": "ambusher_1",
+      "type": "ambusher",
+      "team": "human",
+      "faction": "bandit",
+      "position": [
+        10,
+        2
+      ]
+    },
+    {
+      "id": "scavenger_2",
+      "type": "scavenger",
+      "team": "human",
+      "faction": "bandit",
+      "position": [
+        7,
+        1
+      ]
+    },
+    {
+      "id": "scavenger_3",
+      "type": "scavenger",
+      "team": "human",
+      "faction": "bandit",
+      "position": [
+        7,
+        5
+      ]
+    },
+    {
+      "id": "scavenger_4",
+      "type": "scavenger",
+      "team": "human",
+      "faction": "bandit",
+      "position": [
+        7,
+        7
+      ]
+    },
+    {
+      "id": "scavenger_5",
+      "type": "scavenger",
+      "team": "human",
+      "faction": "bandit",
+      "position": [
+        9,
+        11
+      ]
+    },
+    {
+      "id": "raider_6",
+      "type": "raider",
+      "team": "human",
+      "faction": "bandit",
+      "position": [
+        7,
+        3
+      ]
+    },
+    {
+      "id": "raider_7",
+      "type": "raider",
+      "team": "human",
+      "faction": "bandit",
+      "position": [
+        7,
+        9
+      ]
+    },
+    {
+      "id": "butcher_8",
+      "type": "butcher",
+      "team": "human",
+      "faction": "bandit",
+      "position": [
+        10,
+        5
+      ]
+    },
+    {
+      "id": "butcher_9",
+      "type": "butcher",
+      "team": "human",
+      "faction": "bandit",
+      "position": [
+        8,
+        10
+      ]
+    }
+  ]
+}

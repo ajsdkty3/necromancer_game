@@ -13,7 +13,7 @@ func fixture(traits: Array, kind := "revenant"):
 		{"id":"actor","type":kind,"team":"undead","position":[3,3],"sacrifice_traits":traits},
 		{"id":"a","type":"hollow_zombie","team":"undead","position":[4,2]},
 		{"id":"b","type":"hollow_zombie","team":"undead","position":[4,4]},
-		{"id":"target","type":"brute","team":"human","faction":"bandit","position":[4,3]},
+		{"id":"target","type":"brute","team":"human","faction":"bandit","position":[4,3],"hp":20,"max_hp":20},
 		{"id":"reserve","type":"brute","team":"human","faction":"bandit","position":[10,8]}
 	]})
 	e.undead_order = ["actor","a","b"]
@@ -69,6 +69,7 @@ func run():
 	assert(not c.attribute("d","h"))
 	assert(c.attribute("z3","h",1)) # Explicitly replace the chosen slot, even with a duplicate source.
 	assert(c.trait_member("h").sacrifice_traits == ["zombie","zombie"])
+	c.roster.append(member("pale_lady","pale_lady"))
 	c.stage = 4
 	var e = c.launch()
 	assert(e.unit("h").sacrifice_traits.size() == 2 and e.unit("h").max_hp == 12)

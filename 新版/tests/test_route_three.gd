@@ -57,9 +57,23 @@ func run():
 			assert(c.choose_location(lanes[seed_value%lanes.size()]))
 			assert(not c.choose_location(1))
 			if c.state == "battle":
+				var setup: Dictionary = c.battle.setup
+				assert(setup.terrain == "wasteland" and setup.obstacles.size() in [6,7,8,9])
+				assert(setup.scenery.size() == setup.obstacles.size())
+				for prop in setup.scenery:
+					assert(int(prop.position[0]) not in [3,4,5,13,14,15,16,17,18])
+					assert(not setup.units.any(func(u): return u.position == prop.position))
+					assert(prop.position in setup.obstacles and c.battle.blocked(Rules.cell(prop.position)))
+					for obstacle in setup.obstacles:
+						if prop.position == obstacle: continue
+						var delta := Rules.cell(prop.position)-Rules.cell(obstacle)
+						assert(absi(delta.x)+absi(delta.y) >= 3)
+				var retried = c.retry()
+				assert(retried.setup.scenery == setup.scenery and retried.obstacles == setup.obstacles)
 				var counts := [0,0,0,0]
 				for u in c.battle.setup.units:
 					if u.team != "human": continue
+					if u.type == "butcher": assert(int(u.position[0]) == 14)
 					var tier := 3 if u.type == "gor" else (0 if u.type in Route.ENEMY_POOLS[0] else (1 if u.type in Route.ENEMY_POOLS[1] else 2))
 					counts[tier] += 1
 				var expected: Array = [2,0,0,0] if c.stage == 2 else ([3,1,0,0] if c.stage <= 5 else ([3,3,0,0] if c.stage <= 8 else ([4,3,2,0] if c.stage < 12 else [0,6,3,1])))
@@ -68,33 +82,35 @@ func run():
 				# Fixture completion tests rewards only, never counted as difficulty wins.
 				for u in c.battle.units.duplicate():
 					if u.team == "human": c.battle.die(u)
+				var expected_remains := 0
+				for unit in c.battle.units.duplicate():
+					if unit.corpse:
+						c.battle.die(unit)
+						continue
+					if unit.team != "human" or unit.get("fled",false): continue
+					var tier := int(c.definitions[unit.type].tier)
+					if tier <= 3: expected_remains += tier
+				var roster_before_battle: int = c.roster.size()
+				var previous: int = c.corpse_remains
 				assert(c.resolve(c.battle))
-				var reward_count := 0
-				for n in c.last_reward.values(): reward_count += int(n)
-				assert(reward_count == 2)
-				assert(c.last_reward.keys().filter(func(kind): return kind in Route.SYSTEM_POOLS[system]).size() == 1)
-				if c.stage == 12: assert(c.last_reward.get("gor",0) == 1)
-				elif c.stage >= 9: assert(c.last_reward.keys().any(func(k): return k in Route.ENEMY_POOLS[2]))
+				assert(c.last_corpse_remains == expected_remains and c.corpse_remains == previous+expected_remains)
+				assert(not c.resolve(c.battle) and c.corpse_remains == previous+expected_remains)
+				assert(c.roster.size() == roster_before_battle)
 				assert(c.confirm_rewards())
 			elif c.state == "shop":
 				for tier in 3:
 					var good: String = c.node().goods[tier]
-					assert(c.shop_price(good) == tier+1)
+					assert(c.shop_price(good) == (tier+1)*5)
 				var good: String = c.node().goods[0]
-				var donors: Array = c.roster.filter(func(m): return m.type != "pale_lady")
-				assert(not c.buy(good,[]) and not c.buy(good,["pale_lady"]))
-				assert(c.buy(good,[donors[0].id]))
-				assert(not c.buy(good,[donors[1].id]))
+				c.corpse_remains = 4
+				assert(not c.buy(good))
+				c.corpse_remains = 5
+				assert(c.buy(good) and c.corpse_remains == 0)
+				assert(not c.buy(good))
 			else:
 				assert(c.state == "event")
-				if c.node().event in [0,4]:
-					var row := 1 if c.node().event == 0 else 0
-					var recipients: Array = c.roster.filter(func(m): return c.formation_row(m) == row)
-					if recipients.is_empty(): assert(c.abandon_event())
-					else:
-						var m: Dictionary = recipients[0]
-						assert(c.apply_event(m.id,0 if m.get("sacrifice_traits",[]).size() >= c.Traits.capacity(m) else -1))
-				elif c.node().event == 8: assert(c.resolve_binding_grave())
+				assert(c.node().event in [1,5,6,7,8,9])
+				if c.node().event == 8: assert(c.resolve_binding_grave())
 				elif c.node().event == 9: assert(c.resolve_corpse_grave(true))
 				else: assert(c.apply_event())
 				assert(not c.apply_event())
@@ -102,23 +118,24 @@ func run():
 		assert(c.state == "complete")
 	var c = Route.new()
 	c.start_new(4)
-	c.add_resurrection_progress(2)
-	assert(c.resurrection_limit == 1 and c.resurrection_progress == 1 and c.resurrection_upgrade_cost() == 1)
-	c.add_resurrection_progress(2)
-	assert(c.resurrection_limit == 2 and c.resurrection_progress == 1 and c.resurrection_upgrade_cost() == 2)
 	c.state = "camp"
-	c.elite_sacrifice_progress = 5
+	c.corpse_remains = 3
+	assert(c.buy_skeleton_summon() and c.corpse_remains == 0 and c.skeleton_summons == 1)
+	c.elite_sacrifice_progress = c.ELITE_SACRIFICE_COST
 	assert(c.claim_ready_elite("revenant") and c.elite_sacrifice_progress == 0)
 	assert(not c.claim_ready_elite("revenant"))
 	c.state = "event"
 	c.nodes[str(c.stage)] = {"event":9}
 	var lady: Dictionary = c.trait_member("pale_lady")
+	var confidant: Dictionary = c.roster.filter(c.is_confidant)[0]
 	c.roster = [lady]
-	var original_hp: int = lady.max_hp
-	var original_traits: Array = lady.get("sacrifice_traits",[]).duplicate()
 	assert(not c.apply_event())
+	assert(not c.resolve_corpse_grave(false))
+	c.roster.append(confidant)
+	var original_hp: int = confidant.max_hp
+	var original_traits: Array = confidant.get("sacrifice_traits",[]).duplicate()
 	assert(c.resolve_corpse_grave(false))
-	assert(lady.max_hp == original_hp+1 and lady.get("sacrifice_traits",[]) == original_traits)
+	assert(confidant.max_hp == original_hp+1 and confidant.get("sacrifice_traits",[]) == original_traits)
 	assert(not c.resolve_corpse_grave(true))
 	c.state = "event"
 	c.nodes[str(c.stage)] = {"event":8,"recruit_reward":{"skeleton":2}}
@@ -130,7 +147,7 @@ func run():
 	assert(c.roster.filter(func(member): return member.type == "hollow_skeleton").size() == 2)
 	assert(not c.resolve_binding_grave())
 	test_gor()
-	print("PASS route three: 30 generated maps, all layer counts, events, guaranteed rewards, charging, boss")
+	print("PASS route three: 30 generated maps, all layer counts, events, corpse-only rewards, charging, boss")
 	quit()
 
 func check_paths(c, depth: int, location: Dictionary, battles: Array, visited: Dictionary):
@@ -191,9 +208,10 @@ func test_gor():
 	e.unit("z").hp = 1
 	e.execute({"actor":"lady","kind":"END_ALL"})
 	e.execute({"actor":"gor","kind":"BLOOD_HOOK","target":"z"})
-	assert(not e.unit("z").alive and e.unit("z_corpse").position == [3,5])
+	assert(not e.unit("z").alive and e.unit("z_corpse").is_empty())
 	# Corpses intercept and can be pulled. AI must not aim through a friendly unit.
 	e = fixture()
+	e.unit("z").team = "human"
 	e.die(e.unit("z"))
 	e.execute({"actor":"lady","kind":"END_ALL"})
 	e.execute({"actor":"gor","kind":"BLOOD_HOOK","target":"z_corpse"})

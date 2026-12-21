@@ -3,6 +3,7 @@ extends RefCounted
 const Elite = preload("res://scripts/EliteActions.gd")
 const Traits = preload("res://scripts/SacrificeTraits.gd")
 const BANDIT_MAX_MORALE := 10
+const SKELETON_TYPES := ["skeleton","skeleton_bow","skeleton_spear","skeleton_sword"]
 const DIRS = [Vector2i(1,0), Vector2i(0,1), Vector2i(-1,0), Vector2i(0,-1)]
 var definitions: Dictionary
 var setup: Dictionary
@@ -16,9 +17,12 @@ var cap: int
 var regen: int
 var round_number := 1
 var phase := "undead"
+var first_team := "undead"
+var initiative_dice: Dictionary = {}
 var winner := ""
 var human_order: Array = []
 var human_index := 0
+var bandit_focus_id := ""
 var undead_order: Array = []
 var undead_base_order: Array = []
 var undead_index := 0
@@ -31,8 +35,6 @@ var initial_team_sizes: Dictionary = {}
 var morale_half_loss_applied: Dictionary = {}
 var relics: Array = []
 var relic_round := -1
-var resurrection_limit := 0
-var resurrection_remaining := 0
 var rng := RandomNumberGenerator.new()
 
 func _init(seed_override: int = -1, load_setup: bool = true, level: int = 1, custom_setup: Dictionary = {}):
@@ -43,8 +45,6 @@ func _init(seed_override: int = -1, load_setup: bool = true, level: int = 1, cus
 	elif setup.seed != null: rng.seed = int(setup.seed)
 	else: rng.randomize()
 	relics = setup.get("relics",[]).duplicate()
-	resurrection_limit = maxi(0,int(setup.get("resurrection_limit",0)))
-	resurrection_remaining = resurrection_limit
 	width = int(setup.width)
 	height = int(setup.height)
 	for p in setup.obstacles: obstacles.append(packed(cell(p)))
@@ -58,7 +58,7 @@ func _init(seed_override: int = -1, load_setup: bool = true, level: int = 1, cus
 		u.position = packed(cell(u.position))
 		u.deployment_position = u.position.duplicate()
 		u.merge({"wounds":0,"bruises":0,"bruise_active":0,"auto_done":false,"hp":int(d.hp), "max_hp":int(d.hp), "ap":int(d.ap), "max_ap":int(d.ap), "speed":int(d.speed), "alive":true, "corpse":false, "braced":false, "protecting":false, "disarmed":false, "stunned":false, "disarm_active":false, "stun_active":false})
-		u.max_ap += Traits.ap_bonus(u.get("sacrifice_traits",[]))
+		u.max_ap += int(u.get("ap_bonus",0))+Traits.ap_bonus(u.get("sacrifice_traits",[]))
 		u.ap = u.max_ap
 		if u.team == "human" and u.get("faction","") == "bandit":
 			u.morale = BANDIT_MAX_MORALE
@@ -75,17 +75,29 @@ func _init(seed_override: int = -1, load_setup: bool = true, level: int = 1, cus
 		if first.position[1] != second.position[1]: return first.position[1] < second.position[1]
 		return first.position[0] < second.position[0]
 	human_order.sort_custom(initial_order)
-	undead_order.sort_custom(func(a, b):
-		var first_auto := bool(unit(a).get("autonomous",false))
-		var second_auto := bool(unit(b).get("autonomous",false))
-		return not first_auto if first_auto != second_auto else initial_order.call(a,b)
-	)
+	undead_order.sort_custom(initial_order)
 	undead_base_order = undead_order.duplicate()
 	for u in units:
 		if u.team == "undead":
 			for key in u.get("sacrifice_traits",[]): heal_unit(u,int(Traits.EFFECTS.get(key,{}).get("regen",0)))
 	trigger_relics()
 
+
+func roll_initiative(seed_value := -1):
+	if not initiative_dice.is_empty(): return
+	var dice := RandomNumberGenerator.new()
+	if seed_value < 0: dice.randomize()
+	else: dice.seed = seed_value
+	var undead_roll := dice.randi_range(1,6)
+	var human_roll := dice.randi_range(1,6)
+	while undead_roll == human_roll:
+		undead_roll = dice.randi_range(1,6)
+		human_roll = dice.randi_range(1,6)
+	initiative_dice = {"undead":undead_roll,"human":human_roll}
+	first_team = "undead" if undead_roll > human_roll else "human"
+	if first_team == "human":
+		relic_round = -1
+		begin_humans(false)
 
 static func cell(v) -> Vector2i:
 	return Vector2i(int(v[0]), int(v[1]))
@@ -116,7 +128,7 @@ static func adjacent8(a: Vector2i, b: Vector2i) -> bool:
 	return a != b and maxi(absi(a.x-b.x), absi(a.y-b.y)) <= 1
 
 func observation() -> Dictionary:
-	return {"units":units.duplicate(true), "width":width, "height":height, "obstacles":obstacles.duplicate(true), "domination":domination, "cap":cap, "regen":regen, "round":round_number, "phase":phase, "winner":winner, "human_order":human_order.duplicate(), "human_index":human_index, "undead_order":undead_order.duplicate(), "undead_index":undead_index, "undead_base_order":undead_base_order.duplicate(), "definitions":definitions.duplicate(true), "rng_seed":str(rng.seed), "rng_state":str(rng.state),"hollow_command":hollow_command.duplicate(true),"relics":relics.duplicate(),"relic_round":relic_round,"resurrection_limit":resurrection_limit,"resurrection_remaining":resurrection_remaining,"initial_team_sizes":initial_team_sizes.duplicate(true),"morale_half_loss_applied":morale_half_loss_applied.duplicate(true)}
+	return {"units":units.duplicate(true), "width":width, "height":height, "obstacles":obstacles.duplicate(true), "domination":domination, "cap":cap, "regen":regen, "round":round_number, "phase":phase,"first_team":first_team,"initiative_dice":initiative_dice.duplicate(),"winner":winner, "human_order":human_order.duplicate(), "human_index":human_index,"bandit_focus_id":bandit_focus_id, "undead_order":undead_order.duplicate(), "undead_index":undead_index, "undead_base_order":undead_base_order.duplicate(), "definitions":definitions.duplicate(true), "rng_seed":str(rng.seed), "rng_state":str(rng.state),"hollow_command":hollow_command.duplicate(true),"relics":relics.duplicate(),"relic_round":relic_round,"initial_team_sizes":initial_team_sizes.duplicate(true),"morale_half_loss_applied":morale_half_loss_applied.duplicate(true)}
 
 static func log_unit(u: Dictionary) -> String:
 	return "%s(%d,%d)" % [u.name,int(u.position[0]),int(u.position[1])]
@@ -148,15 +160,20 @@ func player_turn() -> bool:
 	return active_undead() != "" and active_hollow() == ""
 
 
-static func follower_name(_u: Dictionary, name: String) -> String:
-	return name
+static func follower_name(u: Dictionary, name: String) -> String:
+	return "召唤" + name if u.get("temporary",false) else name
 
 static func follower_prefix(u: Dictionary) -> String:
+	if u.type == "pale_lady": return "主角"
 	return "仆从" if u.get("autonomous",false) or str(u.type).begins_with("hollow_") else "亲信"
 
 static func effective_definition(defs: Dictionary, u: Dictionary) -> Dictionary:
 	var d: Dictionary = defs[u.type].duplicate(true)
-	d.ap = int(d.ap)+Traits.ap_bonus(u.get("sacrifice_traits",[]))
+	if u.has("skeleton_summons_left"):
+		d.erase("command_costs")
+		d["extra_actions"] = d.get("extra_actions",{})
+		d.extra_actions.SUMMON_SKELETON = {"name":"召唤骷髅","cost":2,"remaining":int(u.skeleton_summons_left)}
+	d.ap = int(d.ap)+int(u.get("ap_bonus",0))+Traits.ap_bonus(u.get("sacrifice_traits",[]))
 	d.damage = int(d.damage)+int(u.get("damage_bonus",0))+int(u.get("blessing",0))+int(u.get("battle_damage_bonus",0))
 	return d
 
@@ -173,6 +190,7 @@ func paths(id: String) -> Dictionary:
 	var u := unit(id)
 	if not can_act(u) or u.get("rooted",false): return {}
 	var start := cell(u.position)
+	var bandit: bool = u.team == "human" and u.get("faction","") == "bandit"
 	var found := {start: []}
 	var queue := [start]
 	while not queue.is_empty():
@@ -181,12 +199,24 @@ func paths(id: String) -> Dictionary:
 		for dir in DIRS:
 			var next: Vector2i = p + dir
 			if blocked(next) or found.has(next): continue
+			if bandit and not bandit_can_enter(u,next): continue
 			var path: Array = found[p].duplicate()
 			path.append(packed(next))
 			found[next] = path
 			queue.append(next)
 	found.erase(start)
 	return found
+
+func bandit_can_enter(actor: Dictionary, destination: Vector2i) -> bool:
+	var probe := actor.duplicate()
+	probe.position = packed(destination)
+	if not surrounded_by(probe,"undead",units): return true
+	var moved := units.duplicate()
+	moved[units.find(actor)] = probe
+	for enemy in moved:
+		if enemy.team != "undead" or not adjacent4(destination,cell(enemy.position)): continue
+		if surrounded_by(enemy,"human",moved): return true
+	return false
 
 func surrounded(actor: Dictionary, target: Dictionary, allow_friendly := false) -> bool:
 	if target.corpse or (target.team == actor.team and not allow_friendly): return false
@@ -251,7 +281,7 @@ static func is_hollow(u: Dictionary) -> bool:
 	return u.team == "undead" and u.get("autonomous",false)
 
 func can_command(u: Dictionary, kind: String) -> bool:
-	if not can_act(u) or u.get("autonomous",false): return false
+	if not can_act(u) or u.get("autonomous",false) or u.has("skeleton_summons_left"): return false
 	var costs: Dictionary = definitions[u.type].get("command_costs",{})
 	return costs.has(kind) and resource(u) >= int(costs[kind])
 
@@ -293,10 +323,16 @@ func actions(id: String, include_moves: bool = true) -> Array:
 		elif d.normal in ["CRUSH_ADVANCE","LACERATE","BITE","CHOP","SHOOT","SLASH","SCRATCH","CARVE","STONE","HAMSTRING","REND","CLEAVE","BLOOD_HOOK"] and not u.disarmed:
 			for target in units:
 				if target.alive and target.id != id and attack_range(u,cell(target.position)):
-					if (d.normal == "REND" or d.get("enemy_only",false)) and (target.corpse or target.team == u.team): continue
+					if (d.normal == "REND" or d.get("enemy_only",false)) and (target.team == u.team or (target.corpse and not d.get("can_attack_corpses",false))): continue
 					result.append({"actor":id,"kind":d.normal,"target":target.id})
 	for kind in d.get("extra_actions",{}):
 		if Elite.handles(kind): continue
+		if kind == "SUMMON_SKELETON":
+			if int(u.skeleton_summons_left) > 0 and resource(u) >= int(d.extra_actions[kind].cost):
+				for position in attack_area_cells(u,3):
+					if not blocked(cell(position)):
+						result.append({"actor":id,"kind":"SUMMON_SKELETON","cell":position})
+			continue
 		if kind == "SWEEP":
 			if not u.disarmed and resource(u) >= int(d.extra_actions[kind].cost): result.append({"actor":id,"kind":kind})
 			continue
@@ -314,16 +350,20 @@ func actions(id: String, include_moves: bool = true) -> Array:
 		for target in special_targets(id): result.append({"actor":id, "kind":d.special, "target":target})
 	return result
 
-func resurrection_targets() -> Array:
-	if phase != "undead" or winner != "" or resurrection_remaining <= 0: return []
-	return units.filter(func(u): return u.alive and u.corpse)
+func can_wait(id: String) -> bool:
+	if id.is_empty() or not player_turn() or id != active_undead(): return false
+	var actor := unit(id)
+	if not can_act(actor) or int(actor.get("waited_round",-1)) == round_number: return false
+	for other_id in undead_order.slice(undead_order.find(id)+1):
+		var other := unit(other_id)
+		if not other.is_empty() and other.alive and not other.corpse: return true
+	return false
 
 func validate(a: Dictionary) -> bool:
 	if winner != "": return false
-	if a.get("kind") == "RESURRECT":
-		return resurrection_targets().any(func(corpse): return a == {"kind":"RESURRECT","target":corpse.id})
+	if a.get("kind") == "WAIT": return can_wait(str(a.get("actor","")))
 	if a.get("kind") in ["END_TURN","END_ALL"]: return player_turn()
-	if a.get("kind") == "END_UNDEAD": return player_turn() and a.get("actor") == active_undead()
+	if a.get("kind") == "END_UNDEAD": return phase == "undead" and player_turn() and a.get("actor") == active_undead()
 	if a.get("kind") == "END_AUTO": return active_hollow() != "" and a.get("actor") == active_hollow()
 	if a.get("kind") == "END_UNIT": return phase == "human" and human_index < human_order.size() and a.get("actor") == human_order[human_index]
 	var normalized := normalize_action(a)
@@ -359,19 +399,20 @@ func execute(a: Dictionary) -> Array:
 		emit("turn","结束本轮所有剩余己方单位行动")
 		while phase == "undead" and winner == "" and active_undead() != "":
 			advance_undead()
+	elif a.kind == "WAIT":
+		var actor := unit(a.actor)
+		actor.waited_round = round_number
+		undead_index = undead_order.find(actor.id)
+		undead_order.remove_at(undead_index)
+		undead_order.append(actor.id)
+		skip_undead()
+		emit("turn","%s 等待，移到本轮行动队列末尾" % log_unit(actor))
 	elif a.kind in ["END_TURN","END_UNDEAD"]:
 		advance_undead()
 	elif a.kind == "END_AUTO":
 		advance_undead()
 	elif a.kind == "END_UNIT":
 		advance_human()
-	elif a.kind == "RESURRECT":
-		resurrection_remaining -= 1
-		var corpse := unit(a.target)
-		var active_index := undead_order.find(active_undead())
-		var acted_and_current := undead_order.slice(0,active_index+1)
-		summon_zombie_from_corpse(corpse,"spell_zombie_"+str(corpse.id),"献祭石",acted_and_current)
-		undead_index = maxi(0,active_index)
 	else:
 		var u := unit(a.actor)
 		var d: Dictionary = unit_definition(u)
@@ -410,6 +451,16 @@ func execute(a: Dictionary) -> Array:
 					var title: String = {"SCATTER":"分散","ORDER_ATTACK":"进攻命令","ORDER_DEFEND":"防御命令","AUTO_ATTACK":"自动攻击"}[a.kind]
 					var destination := " → (%d,%d)" % a.cell if a.has("cell") else ""
 					emit("order","%s 下令：%s%s" % [log_unit(u),title,destination])
+				"SUMMON_SKELETON":
+					spend(u,int(d.extra_actions.SUMMON_SKELETON.cost))
+					u.skeleton_summons_left -= 1
+					var id := "%s_skeleton_%d" % [u.id,int(u.skeleton_summons_left)]
+					var acted_and_current := undead_order.slice(0,undead_order.find(u.id)+1)
+					var kind: String = "hollow_"+SKELETON_TYPES[rng.randi_range(0,SKELETON_TYPES.size()-1)]
+					summon_battle_unit(kind,id,a.cell,true,acted_and_current)
+					var summoned := unit(id)
+					summoned.hunt_nearest = true
+					emit("summon","%s 召唤了%s，剩余%d次" % [log_unit(u),definitions[kind].name,u.skeleton_summons_left],{"target":id})
 				"BLESSING":
 					var target := unit(a.target)
 					spend(u,int(d.normal_cost))
@@ -514,7 +565,7 @@ func resolve_attack(u: Dictionary, a: Dictionary, d: Dictionary):
 	if a.kind == "EXECUTION" and Traits.low_hp(target): multiplier = 2
 	var trait_push: bool = surrounded(u,target,true) and "brute" in u.get("sacrifice_traits",[])
 	var strikes := (2 if a.kind == "CHOP" else 1)
-	var wounds := int({"CARVE":1,"HAMSTRING":4,"LACERATE":1,"BITE":1}.get(a.kind,0))
+	var wounds := int({"CARVE":1,"HAMSTRING":4,"BITE":1}.get(a.kind,0))
 	if a.kind == d.normal: wounds = int(d.get("wound_stacks",wounds))
 	var title: String = action.name + ("（围杀）" if encircled else "")
 	for strike in range(strikes):
@@ -523,8 +574,9 @@ func resolve_attack(u: Dictionary, a: Dictionary, d: Dictionary):
 		if not projectile.is_empty(): attack_event.projectile = projectile
 		emit("attack","%s 使用%s（第%d击）" % [log_unit(u),title,strike+1],attack_event)
 		var extra_damage := 3 if a.kind == "EXECUTION" else 0
+		if a.kind == "LACERATE": extra_damage = int(target.wounds)
 		var scaled := attack_base(u,target)
-		hit(u,target,int(d.damage)*multiplier,title,false,extra_damage,multiplier)
+		hit(u,target,int(d.damage)*multiplier,title,false,extra_damage,multiplier,true,true,false,not projectile.is_empty())
 		apply_wounds(target,scaled if d.get("wound_scale",false) else wounds)
 		if d.get("heal_scale",false): heal_unit(u,scaled)
 	if a.kind == "BLOOD_HOOK" and target.alive and winner == "":
@@ -633,7 +685,7 @@ func protector(target: Dictionary) -> Dictionary:
 		elif adjacent8(cell(u.position),cell(target.position)): return u
 	return {}
 
-func hit(source: Dictionary, target: Dictionary, base_damage: int, reason: String, independent: bool = false, flat_damage: int = 0, action_multiplier: int = 1, allow_surround_traits: bool = true, allow_encirclement: bool = true, fixed_amount: bool = false):
+func hit(source: Dictionary, target: Dictionary, base_damage: int, reason: String, independent: bool = false, flat_damage: int = 0, action_multiplier: int = 1, allow_surround_traits: bool = true, allow_encirclement: bool = true, fixed_amount: bool = false, ranged_damage: bool = false):
 	if not target.alive or winner != "": return
 	var fixed_opening := reason == "架镰先击"
 	var trait_bonus := 0 if fixed_amount else bonus(source)
@@ -680,6 +732,9 @@ func hit(source: Dictionary, target: Dictionary, base_damage: int, reason: Strin
 			push = push or (encircled and effect.get("push",false))
 	var shield: Dictionary = {} if independent else protector(target)
 	var receiver := target if shield.is_empty() else shield
+	if ranged_damage and not receiver.corpse and definitions[receiver.type].get("ranged_shield",false):
+		amount = floori(amount/2.0)
+		formula = "（%s）÷2（盾牌，向下取整）" % formula
 	formula += "＝%d点伤害" % amount
 	if not shield.is_empty():
 		emit("protected", "%s 受到护卫，%s 承担%d伤害" % [log_unit(target),log_unit(receiver),amount],{"target":target.id})
@@ -740,7 +795,7 @@ func die(u: Dictionary):
 	u.braced = false
 	u.protecting = false
 	emit("death", "%s %s" % [log_unit(u), "被摧毁" if u.corpse else "阵亡"], {"target":u.id})
-	if not u.corpse and not u.get("no_corpse",false):
+	if not u.corpse and u.team != "undead" and not u.get("no_corpse",false):
 		var remains: Dictionary = u.duplicate(true)
 		remains.merge({"id":u.id + "_corpse", "source_id":u.id, "name":"尸体", "team":"neutral", "type":"corpse", "autonomous":false, "wounds":0, "bruises":0, "bruise_active":0, "hp":10, "max_hp":10, "alive":true, "corpse":true, "ap":0, "max_ap":0, "disarmed":false, "stunned":false, "disarm_active":false, "stun_active":false}, true)
 		clear_morale(remains)
@@ -758,22 +813,50 @@ func die(u: Dictionary):
 		if not u.get("no_corpse",false):
 			for i in extra: spawn_extra_corpse(u,i)
 	if not u.corpse and u.team == "human": allied_death_morale(u.team)
+	if u.id == bandit_focus_id: bandit_focus_id = bandit_focus().get("id","")
 	effect_depth -= 1
 	check_winner()
 
 func clear_morale(u: Dictionary):
 	for key in ["morale","max_morale","morale_collapsed","morale_collapse_active","morale_recover_pending"]: u.erase(key)
 
+func defeated_enemies() -> Array:
+	return units.filter(func(u):
+		return u.team == "human" and not u.alive and not u.corpse and not u.get("fled",false))
+
+func earned_corpse_remains() -> int:
+	var total := 0
+	for u in defeated_enemies():
+		var tier := int(definitions[u.type].get("tier",0))
+		if u.get("faction","") == "bandit" and tier in [1,2,3]:
+			total += tier
+	return total
+
+func rout_bandits():
+	var bandits := units.filter(func(u):
+		return u.team == "human" and not u.corpse and u.get("faction","") == "bandit")
+	var survivors := bandits.filter(func(u): return u.alive)
+	if survivors.is_empty() or survivors.size() == bandits.size(): return
+	if survivors.size() > maxi(1,floori(bandits.size()/3.0)): return
+	for actor in survivors:
+		actor.alive = false
+		actor.fled = true
+		emit("flee","%s 溃逃，离开战场" % log_unit(actor),{"target":actor.id})
+
 func check_winner():
-	if effect_depth > 0: return
-	var humans := false
+	if effect_depth > 0 or winner != "": return
 	var undead := false
+	var protagonist_dead := false
 	for u in units:
-		if not u.alive or u.corpse: continue
-		if u.team == "human": humans = true
+		if u.corpse: continue
+		if u.team == "undead" and u.type == "pale_lady" and not u.alive: protagonist_dead = true
+		if not u.alive: continue
 		if u.team == "undead": undead = true
-	if not humans: winner = "undead"
-	elif not undead: winner = "human"
+	if protagonist_dead or not undead: winner = "human"
+	else:
+		rout_bandits()
+		if not units.any(func(u): return u.alive and not u.corpse and u.team == "human"):
+			winner = "undead"
 	if winner != "": emit("victory", "胜利！" if winner == "undead" else "战败")
 
 func clear_blessing(u: Dictionary):
@@ -833,12 +916,33 @@ func finish_phase(team: String):
 		u.stun_active = false
 		u.disarm_active = false
 
-func begin_humans():
-	finish_phase("undead")
+func bandit_focus() -> Dictionary:
+	var current := unit(bandit_focus_id)
+	if not current.is_empty() and current.alive and not current.corpse: return current
+	var bandits: Array = units.filter(func(u): return u.alive and not u.corpse and u.team == "human" and u.get("faction","") == "bandit")
+	if bandits.is_empty(): return {}
+	var best := {}
+	var best_score := INF
+	for target in units:
+		if not target.alive or target.corpse or target.team != "undead": continue
+		var score := float(target.hp)*0.7
+		for actor in bandits:
+			var gap := (cell(actor.position)-cell(target.position)).abs()
+			score += gap.x+gap.y
+		if score < best_score:
+			best = target
+			best_score = score
+	return best
+
+func begin_humans(after_undead := true):
+	if after_undead: finish_phase("undead")
 	if winner != "": return
 	phase = "human"
 	human_index = 0
+	if after_undead and first_team == "human": advance_round()
+	if winner != "": return
 	begin_phase("human")
+	bandit_focus_id = bandit_focus().get("id","")
 	emit("turn", "敌方回合：按固定速度顺序行动")
 	skip_dead()
 
@@ -847,20 +951,30 @@ func skip_dead():
 	if human_index >= human_order.size() and winner == "":
 		finish_phase("human")
 		phase = "undead"
-		round_number += 1
-		for corpse in units:
-			if not corpse.alive or not corpse.corpse: continue
-			corpse.hp = maxi(0,int(corpse.hp)-2)
-			emit("status","%s 腐朽：剩余%d生命" % [log_unit(corpse),corpse.hp],{"target":corpse.id})
-			if corpse.hp == 0: die(corpse)
-		begin_phase("undead")
+		if first_team == "undead": advance_round()
+		if winner != "": return
 		undead_order = undead_base_order.duplicate()
 		undead_index = 0
-		emit("turn", "第%d回合：亡灵各单位AP恢复至自身上限，亲信先于自动单位，各组按速度行动" % round_number)
+		begin_phase("undead")
+		emit("turn", "第%d回合 · 亡灵行动，AP 恢复至上限" % round_number)
 		skip_undead()
 
+func advance_round():
+	round_number += 1
+	human_index = 0
+	undead_index = 0
+	undead_order = undead_base_order.duplicate()
+	for corpse in units:
+		if not corpse.alive or not corpse.corpse: continue
+		corpse.hp = maxi(0,int(corpse.hp)-2)
+		emit("status","%s 腐朽：剩余%d生命" % [log_unit(corpse),corpse.hp],{"target":corpse.id})
+		if corpse.hp == 0: die(corpse)
+
 func advance_human():
-	finish_unit(unit(human_order[human_index]))
+	var actor := unit(human_order[human_index])
+	if actor.get("morale_collapsed",false):
+		emit("morale_skip","%s 士气崩溃，跳过回合" % log_unit(actor),{"target":actor.id})
+	finish_unit(actor)
 	if winner != "": return
 	human_index += 1
 	skip_dead()
@@ -905,22 +1019,28 @@ func trigger_relics():
 func summon_zombie_from_corpse(corpse: Dictionary, id: String, source: String, acted_and_current: Array = [], initial_hp: int = -1):
 	var position: Array = corpse.position.duplicate()
 	die(corpse)
-	var d: Dictionary = definitions.hollow_zombie
-	var summoned := {"id":id,"name":d.name,"type":"hollow_zombie","team":"undead","autonomous":true,"temporary":true,
+	summon_battle_unit("hollow_zombie",id,position,true,acted_and_current,initial_hp)
+	emit("summon","%s：尸体化为临时无主僵尸，本场可行动，战后消失" % source,{"target":id})
+
+func summon_battle_unit(kind: String, id: String, position: Array, autonomous: bool, acted_and_current: Array, initial_hp: int = -1):
+	var d: Dictionary = definitions[kind]
+	var summoned := {"id":id,"type":kind,"team":"undead","autonomous":autonomous,"temporary":true,
 		"position":position,"deployment_position":position.duplicate(),"hp":int(d.hp),"max_hp":int(d.hp),"ap":int(d.ap),"max_ap":int(d.ap),"speed":int(d.speed),
 		"wounds":0,"bruises":0,"bruise_active":0,"auto_done":false,"alive":true,"corpse":false,"braced":false,"protecting":false,"disarmed":false,"stunned":false,"disarm_active":false,"stun_active":false}
+	summoned.name = follower_name(summoned,d.name)
 	if initial_hp >= 0: summoned.hp = clampi(initial_hp,1,int(summoned.max_hp))
 	units.append(summoned)
 	undead_base_order.append(id)
 	undead_base_order.sort_custom(func(a,b):
 		var first := unit(a)
 		var second := unit(b)
-		if bool(first.get("autonomous",false)) != bool(second.get("autonomous",false)): return not first.get("autonomous",false)
 		if first.speed != second.speed: return first.speed > second.speed
 		if first.deployment_position[1] != second.deployment_position[1]: return first.deployment_position[1] < second.deployment_position[1]
 		return first.deployment_position[0] < second.deployment_position[0])
-	undead_order = acted_and_current + undead_base_order.filter(func(queued): return queued not in acted_and_current)
-	emit("summon","%s：尸体化为临时无主僵尸，本场可行动，战后消失" % source,{"target":id})
+	var waiting := undead_order.filter(func(queued):
+		return queued not in acted_and_current and int(unit(queued).get("waited_round",-1)) == round_number)
+	undead_order = acted_and_current + undead_base_order.filter(func(queued):
+		return queued not in acted_and_current and queued not in waiting) + waiting
 
 
 func attack_base(actor: Dictionary, target: Dictionary) -> int:

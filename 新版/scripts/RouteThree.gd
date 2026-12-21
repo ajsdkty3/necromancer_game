@@ -5,18 +5,19 @@ const EVENT_NAMES = ["亲信宝箱","仆从宝箱","献祭宝箱","召唤宝箱"
 const EVENT_DIMENSIONS = ["冥王","冥王","石头","石头","仆从","仆从","仆从","仆从","仆从","仆从"]
 const ENEMY_POOLS = [["scavenger","vagrant","dog"],["raider","ambusher","butcher"],["brute","executioner","headhunter"]]
 const SYSTEM_NAMES = ["野兽系","吸血鬼系","幽灵系","骷髅系","血肉傀儡系"]
-const SYSTEM_POOLS = [["ghoul","maggot"],["bloodkin"],["wraith","skull"],["skeleton","skeleton_bow","skeleton_spear"],["zombie","abomination"]]
+const SYSTEM_POOLS = [["ghoul","maggot"],["bloodkin"],["wraith","skull"],Rules.SKELETON_TYPES,["zombie","abomination"]]
 var selected_system := -1
 var locations: Dictionary = {}
 var visited: Dictionary = {}
 
 var event_result := ""
 
-func _init():
-	super(2)
-	route_id = 3
-	route_name = "路线三 · 荒野歧途"
+func _init(selected_route := 3):
+	super()
+	route_id = selected_route
+	route_name = "路线二 · 荒野歧途" if route_id == 2 else "路线三 · 荒野歧途"
 	last_stage = 12
+	uses_branching_map = true
 
 func start_new(seed_value: int = -1):
 	if seed_value < 0: route_rng.randomize()
@@ -61,24 +62,27 @@ func start_new(seed_value: int = -1):
 			elif is_battle:
 				n.kind = "battle"
 				n.title = "捕人者·戈尔" if depth == 12 else "强盗伏击"
-				n.random_recruits = 2
 				var counts: Array = [2,0,0] if depth == 2 else ([3,1,0] if depth <= 5 else ([3,3,0] if depth <= 8 else ([4,3,2] if depth < 12 else [0,6,3])))
 				var enemies := {}
 				for tier in 3:
+					var pool: Array = ENEMY_POOLS[tier].duplicate()
 					for count in counts[tier]:
-						var kind: String = ENEMY_POOLS[tier][route_rng.randi_range(0,3-1)]
+						var index := route_rng.randi_range(0,pool.size()-1)
+						var kind: String = pool[index]
 						enemies[kind] = int(enemies.get(kind,0))+1
+						if depth == 2: pool.remove_at(index)
 				if depth == 12: enemies = BOSS_ENEMIES.duplicate()
-				n.encounters = [{"enemies":enemies,"reward":{}}]
+				n.encounters = [{"enemies":enemies}]
 			else:
 				# Different places in the same row; contents are fixed for the run.
 				var used: Array = choices.map(func(c): return c.get("event",-1))
-				var event := route_rng.randi_range(0,9)
-				while event in used: event = route_rng.randi_range(0,9)
+				var events := [1,5,6,7,8,9]
+				var event: int = events[route_rng.randi_range(0,events.size()-1)]
+				while event in used: event = events[route_rng.randi_range(0,events.size()-1)]
 				n.event = event
 				n.title = EVENT_NAMES[event]
 				n.dimension = EVENT_DIMENSIONS[event]
-				n.trait_source = Traits.source(TIER_ONE[route_rng.randi_range(0,TIER_ONE.size()-1)])
+
 			choices.append(n)
 		locations[depth] = choices
 	build_connections(battle_depths_by_lane)
@@ -109,19 +113,6 @@ func choose_followers(index: int) -> bool:
 				place.recruit_reward = system_recruits(selected_system,2 if place.event == 8 else 1)
 	return true
 
-func roll_battle_recruits(result, _count: int) -> Dictionary:
-	var bundle := system_recruits(selected_system,1)
-	var fallen: Array = result.units.filter(func(unit):
-		if unit.team != "human" or unit.alive or unit.corpse or not definitions.has("hollow_"+str(unit.type)): return false
-		if stage == last_stage: return unit.type == "gor"
-		if stage >= 9: return unit.type in ENEMY_POOLS[2]
-		return true
-	)
-	if not fallen.is_empty():
-		var kind: String = fallen[route_rng.randi_range(0,fallen.size()-1)].type
-		bundle[kind] = int(bundle.get(kind,0))+1
-	return bundle
-
 func place_shops():
 	var options := []
 	for depth in range(3,last_stage):
@@ -136,8 +127,8 @@ func place_shops():
 			shop.goods.append(pool[route_rng.randi_range(0,pool.size()-1)])
 		options = options.filter(func(place): return place.depth != shop.depth)
 
-func shop_price(kind: String) -> int:
-	return node().goods.find(kind)+1
+func summon_pool() -> Array:
+	return SYSTEM_POOLS[selected_system] if selected_system >= 0 else []
 
 func map_location_label(place: Dictionary) -> String:
 	if place.depth == 1: return "启程"
@@ -197,33 +188,17 @@ func choose_location(lane: int) -> bool:
 func event_description() -> String:
 	if state != "event": return ""
 	match int(node().event):
-		0,4: return "选择一名%s，获得：%s。槽位满时可替换；也可放弃。" % ["亲信" if node().event == 0 else "仆从",Traits.EFFECTS[node().trait_source].text]
 		1: return "随机两名队员（包括候补）最大生命值+1。"
-		2: return "增加两次献祭进度，跨过本轮需求后余数累积到下一轮。"
-		3: return "召唤进度+2，最多5；满额后先领取一名亲信，再开始下一轮。"
 		8: return "你发现两具被封印的躯壳。献上一名仆从的灵魂，可以唤醒它们。"
 		9: return "你在一处坟墓发现一具还残留灵魂的尸体。你要如何处置它？"
 		_: return "获得%s，来自你选择的体系。超出出战名额则进入候补。" % bundle_label(node().recruit_reward)
 
-func apply_event(recipient_id := "", replace_slot := -1) -> bool:
+func apply_event(_recipient_id := "", _replace_slot := -1) -> bool:
 	if state != "event": return false
 	var event := int(node().event)
-	if event in [8,9]: return false
+	if event in [0,2,3,4,8,9]: return false
 	event_result = node().title
-	if event in [0,4]:
-		var recipient := trait_member(recipient_id)
-		if recipient.is_empty() or formation_row(recipient) != (1 if event == 0 else 0): return false
-		var slots: Array = recipient.get("sacrifice_traits",[]).duplicate()
-		if replace_slot < -1 or replace_slot >= slots.size(): return false
-		if replace_slot == -1 and slots.size() >= Traits.capacity(recipient): return false
-		var hp_before := Traits.hp_bonus(slots)
-		if replace_slot == -1: slots.append(node().trait_source)
-		else: slots[replace_slot] = node().trait_source
-		recipient.sacrifice_traits = slots
-		recipient.max_hp += Traits.hp_bonus(slots)-hp_before
-		recipient.hp = recipient.max_hp
-		event_result += "："+definitions[recipient.type].name+" 获得 "+Traits.EFFECTS[node().trait_source].text
-	elif event == 1:
+	if event == 1:
 		var members := roster.duplicate()
 		for count in mini(2,members.size()):
 			var index := route_rng.randi_range(0,members.size()-1)
@@ -232,12 +207,6 @@ func apply_event(recipient_id := "", replace_slot := -1) -> bool:
 			member.hp = member.max_hp
 			members.remove_at(index)
 			event_result += " · "+definitions[member.type].name+" 最大生命+1"
-	elif event == 2:
-		add_resurrection_progress(2)
-		event_result += "：每场%d次，当前累计%d/%d" % [resurrection_limit,resurrection_progress,resurrection_limit+1]
-	elif event == 3:
-		elite_sacrifice_progress = mini(5,elite_sacrifice_progress+2)
-		event_result += "：%d/5" % elite_sacrifice_progress
 	else:
 		grant_followers(node().recruit_reward)
 	completed = stage
@@ -263,7 +232,7 @@ func resolve_corpse_grave(revive: bool) -> bool:
 		grant_followers(node().recruit_reward)
 		event_result = "腐尸之墓："+bundle_label(node().recruit_reward)+"加入队伍"
 	else:
-		var confidants := roster.filter(func(member): return formation_row(member) == 1)
+		var confidants := roster.filter(func(member): return is_confidant(member))
 		if confidants.is_empty(): return false
 		var member: Dictionary = confidants[route_rng.randi_range(0,confidants.size()-1)]
 		member.max_hp += 1
@@ -279,6 +248,34 @@ func abandon_event() -> bool:
 	completed = stage
 	state = "camp"
 	return true
+
+func configure_battle_terrain(setup: Dictionary):
+	setup.terrain = "wasteland"
+	setup.scenery = []
+	var terrain_rng := RandomNumberGenerator.new()
+	terrain_rng.seed = int(setup.seed) ^ 0x172B
+	var deployed_columns := range(ALLY_REAR_COLUMN,ALLY_FRONT_COLUMN+1)
+	deployed_columns.append_array(range(BANDIT_FRONT_COLUMN,BANDIT_FRONT_COLUMN+2*BANDIT_GROUP_WIDTH))
+	for unit in setup.units:
+		var column := Rules.cell(unit.position).x
+		if column not in deployed_columns: deployed_columns.append(column)
+	var candidates: Array[Vector2i] = []
+	for y in range(1,int(setup.height)-1):
+		for x in range(1,int(setup.width)-1):
+			if x not in deployed_columns:
+				candidates.append(Vector2i(x,y))
+	var props := ["tree","gallows","cart","rock","fence"]
+	var count := terrain_rng.randi_range(5,8)
+	for i in count+1:
+		if candidates.is_empty(): break
+		var cell := candidates[terrain_rng.randi_range(0,candidates.size()-1)]
+		var position := Rules.packed(cell)
+		var kind: String = "banner" if i == count else props[terrain_rng.randi_range(0,props.size()-1)]
+		setup.obstacles.append(position)
+		setup.scenery.append({"kind":kind,"position":position})
+		# Leave at least two steps between obstacles for movement lanes.
+		candidates = candidates.filter(func(other):
+			return absi(other.x-cell.x)+absi(other.y-cell.y) >= 3)
 
 func scattered_bandit_deployment(enemies: Dictionary, rows: int, seed_value: int) -> Array:
 	if not enemies.has("gor"):

@@ -32,13 +32,9 @@ func run():
 					if stage == 11:
 						for kind in ["headhunter","brute","executioner","dog"]:
 							assert(int(encounter.enemies[kind]) == (4 if kind == "dog" else 3))
-						if "soul_talisman" not in c.relics: c.relics.append("soul_talisman")
 					var count: int = c.roster.size()
-					var reward_count := 0
-					for n in encounter.reward.values(): reward_count += int(n)
-					if "soul_talisman" in c.relics and stage != 11: reward_count += 1
 					win(c)
-					assert(c.roster.size() == count+reward_count)
+					assert(c.roster.size() == count)
 					assert(not c.resolve(c.battle))
 					assert(c.confirm_rewards() and not c.confirm_rewards())
 				2,3,7:
@@ -54,12 +50,13 @@ func run():
 						assert(ids.all(func(id): return c.trait_member(id).is_empty()))
 				9:
 					assert(c.state == "shop")
-					assert(not c.buy("executioner",["pale_lady","pale_lady","pale_lady"]))
 					for kind in ["executioner","brute","headhunter"]:
-						var ids := payment(c)
-						if ids.size() == 3:
-							assert(c.buy(kind,ids))
-							assert(not c.buy(kind,payment(c)))
+						var price: int = c.shop_price(kind)
+						c.corpse_remains = price-1
+						assert(not c.buy(kind))
+						c.corpse_remains = price
+						assert(c.buy(kind) and c.corpse_remains == 0)
+						assert(not c.buy(kind))
 		assert(c.state == "complete" and c.completed == 11 and c.advance() == null)
 		assert(c.relics.size() <= 3)
 
@@ -87,17 +84,15 @@ func run():
 	scene.campaign.state = "shop"
 	scene.show_route_state()
 	await capture("route_shop")
-	scene.flow.buttons.buy_executioner.pressed.emit()
-	assert(scene.flow.buttons.confirm_payment.disabled)
-	var ids := payment(scene.campaign)
-	for id in ids: scene.flow.buttons["pay_"+id].pressed.emit()
-	assert(not scene.flow.buttons.confirm_payment.disabled)
+	assert(scene.flow.buttons.buy_executioner.disabled)
+	scene.campaign.corpse_remains = scene.campaign.shop_price("executioner")
+	scene.show_route_state()
 	var before: int = scene.campaign.roster.size()
-	scene.flow.buttons.confirm_payment.pressed.emit()
-	assert(scene.campaign.roster.size() == before-2 and scene.flow.buttons.buy_executioner.disabled)
+	scene.flow.buttons.buy_executioner.pressed.emit()
+	assert(scene.campaign.roster.size() == before+1 and scene.flow.buttons.buy_executioner.disabled)
 	scene.queue_free()
 	await process_frame
-	print("Route one: 12 complete runs, paired rewards, fixed retries, shop, relics and UI passed")
+	print("Route one: 12 complete runs, corpse-only rewards, fixed retries, shop, relics and UI passed")
 	quit()
 
 func capture(name: String):

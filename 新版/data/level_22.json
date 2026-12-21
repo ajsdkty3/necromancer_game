@@ -1,0 +1,210 @@
+{
+  "name": "荒野大会战 25×15",
+  "width": 25,
+  "height": 15,
+  "seed": null,
+  "terrain": "wasteland",
+  "obstacles": [],
+  "units": [
+    {
+      "id": "pale_lady",
+      "type": "pale_lady",
+      "team": "undead",
+      "position": [
+        4,
+        7
+      ],
+      "skeleton_summons_left": 3
+    },
+    {
+      "id": "guard_0",
+      "type": "hollow_skeleton_sword",
+      "team": "undead",
+      "position": [
+        6,
+        4
+      ],
+      "autonomous": false
+    },
+    {
+      "id": "guard_1",
+      "type": "hollow_skeleton_sword",
+      "team": "undead",
+      "position": [
+        6,
+        6
+      ],
+      "autonomous": false
+    },
+    {
+      "id": "guard_2",
+      "type": "hollow_skeleton_sword",
+      "team": "undead",
+      "position": [
+        6,
+        8
+      ],
+      "autonomous": false
+    },
+    {
+      "id": "guard_3",
+      "type": "hollow_skeleton_sword",
+      "team": "undead",
+      "position": [
+        6,
+        10
+      ],
+      "autonomous": false
+    },
+    {
+      "id": "guard_4",
+      "type": "hollow_skeleton_sword",
+      "team": "undead",
+      "position": [
+        8,
+        3
+      ],
+      "autonomous": false
+    },
+    {
+      "id": "guard_5",
+      "type": "hollow_skeleton_sword",
+      "team": "undead",
+      "position": [
+        8,
+        5
+      ],
+      "autonomous": false
+    },
+    {
+      "id": "guard_6",
+      "type": "hollow_skeleton_sword",
+      "team": "undead",
+      "position": [
+        8,
+        7
+      ],
+      "autonomous": false
+    },
+    {
+      "id": "guard_7",
+      "type": "hollow_skeleton_sword",
+      "team": "undead",
+      "position": [
+        8,
+        9
+      ],
+      "autonomous": false
+    },
+    {
+      "id": "guard_8",
+      "type": "hollow_skeleton_sword",
+      "team": "undead",
+      "position": [
+        8,
+        11
+      ],
+      "autonomous": false
+    },
+    {
+      "id": "vagrant_0",
+      "type": "vagrant",
+      "team": "human",
+      "faction": "bandit",
+      "position": [
+        19,
+        3
+      ]
+    },
+    {
+      "id": "vagrant_1",
+      "type": "vagrant",
+      "team": "human",
+      "faction": "bandit",
+      "position": [
+        18,
+        5
+      ]
+    },
+    {
+      "id": "scavenger_2",
+      "type": "scavenger",
+      "team": "human",
+      "faction": "bandit",
+      "position": [
+        16,
+        3
+      ]
+    },
+    {
+      "id": "scavenger_3",
+      "type": "scavenger",
+      "team": "human",
+      "faction": "bandit",
+      "position": [
+        16,
+        5
+      ]
+    },
+    {
+      "id": "scavenger_4",
+      "type": "scavenger",
+      "team": "human",
+      "faction": "bandit",
+      "position": [
+        16,
+        7
+      ]
+    },
+    {
+      "id": "scavenger_5",
+      "type": "scavenger",
+      "team": "human",
+      "faction": "bandit",
+      "position": [
+        16,
+        9
+      ]
+    },
+    {
+      "id": "scavenger_6",
+      "type": "scavenger",
+      "team": "human",
+      "faction": "bandit",
+      "position": [
+        16,
+        11
+      ]
+    },
+    {
+      "id": "vagrant_7",
+      "type": "vagrant",
+      "team": "human",
+      "faction": "bandit",
+      "position": [
+        20,
+        7
+      ]
+    },
+    {
+      "id": "vagrant_8",
+      "type": "vagrant",
+      "team": "human",
+      "faction": "bandit",
+      "position": [
+        18,
+        9
+      ]
+    },
+    {
+      "id": "vagrant_9",
+      "type": "vagrant",
+      "team": "human",
+      "faction": "bandit",
+      "position": [
+        19,
+        11
+      ]
+    }
+  ]
+}

@@ -9,10 +9,11 @@ static func choose_action(e) -> Dictionary:
 	var end := {"actor":id,"kind":"END_AUTO"}
 	var actor: Dictionary = e.unit(id)
 	if actor.is_empty() or not e.can_act(actor): return end
+	if actor.get("hunt_nearest",false): return summoned_hunter_action(e,actor,end)
 	# Local feeding takes priority over orders and route planning.
 	var devour := adjacent_devour(e,actor)
 	if not devour.is_empty(): return devour
-	var commander_alive: bool = e.units.any(func(u): return u.alive and u.team == actor.team and u.type == "pale_lady")
+	var commander_alive: bool = not actor.get("temporary",false) and e.units.any(func(u): return u.alive and u.team == actor.team and u.type == "pale_lady")
 	if e.hollow_command.get("kind","") == "ORDER_ATTACK":
 		if commander_alive and int(e.definitions[actor.type].get("ranged_range",0)) > 0:
 			return follow_command(e,actor,end)
@@ -61,6 +62,25 @@ static func opening_advance(e, actor: Dictionary) -> Dictionary:
 	if path.is_empty() or path == [origin]: return {}
 	var action := {"actor":actor.id,"kind":"MOVE","cell":Rules.packed(path[0])}
 	return action if e.validate(action) else {}
+
+static func summoned_hunter_action(e, actor: Dictionary, end: Dictionary) -> Dictionary:
+	var attack := {}
+	var best_hp := INF
+	var best_lethal := false
+	var normal: String = e.definitions[actor.type].normal
+	for action in safe_actions(e,actor):
+		if action.kind != normal or not action.has("target"): continue
+		var target: Dictionary = e.unit(action.target)
+		if target.corpse or target.team == actor.team: continue
+		var lethal: bool = int(target.hp) <= e.attack_base(actor,target)
+		if attack.is_empty() or (lethal and not best_lethal) or (lethal == best_lethal and int(target.hp) < best_hp):
+			attack = action
+			best_hp = int(target.hp)
+			best_lethal = lethal
+	if not attack.is_empty(): return attack
+	var clearing := Clearing.choose(e,actor.id)
+	if not clearing.is_empty(): return clearing
+	return nearest_enemy_action(e,actor,end)
 
 static func nearest_enemy_action(e, actor: Dictionary, end: Dictionary) -> Dictionary:
 	var id: String = actor.id

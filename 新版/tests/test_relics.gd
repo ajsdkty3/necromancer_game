@@ -17,9 +17,9 @@ func _initialize():
 	var c = Campaign.new()
 	c.start_new(42)
 	c.choose_followers(0)
-	c.relics = ["jade_blood","corpse_stone","soul_talisman"]
+	c.relics = ["jade_blood","corpse_stone"]
 	var e = StartingBattle.next_battle(c)
-	assert(e.relic_round == 1 and e.relics.size() == 3)
+	assert(e.relic_round == 1 and e.relics.size() == c.relics.size())
 	e.unit("pale_lady").hp = 2
 	e.trigger_relics()
 	assert(e.unit("pale_lady").hp == 2) # Once per faction turn, not per unit.
@@ -30,7 +30,7 @@ func _initialize():
 	e.begin_phase("undead")
 	assert(e.unit("pale_lady").hp == 3)
 	var summons: Array = e.units.filter(func(u): return u.alive and not u.corpse and u.get("temporary",false))
-	assert(summons.size() == 1 and summons[0].hp == 10 and summons[0].ap == 6 and summons[0].autonomous)
+	assert(summons.size() == 1 and summons[0].hp == e.definitions.hollow_zombie.hp and summons[0].ap == e.definitions.hollow_zombie.ap and summons[0].autonomous)
 	assert(not e.unit(enemy.id+"_corpse").alive)
 	assert(summons[0].id in e.undead_order and summons[0].id in e.undead_base_order)
 	var cloned = Planner.restore(e.observation())
@@ -41,32 +41,31 @@ func _initialize():
 	for u in e.units.duplicate():
 		if u.team == "human" and u.alive and not u.corpse: e.die(u)
 	assert(c.resolve(e))
-	assert(c.last_reward.zombie == 1)
-	assert(c.roster.size() == permanent_count+1) # Talisman only; the fixture has no encounter reward.
+	assert(c.roster.size() == permanent_count)
 	assert(c.trait_member(summons[0].id).is_empty())
 	assert(not c.resolve(e))
 
-	# Summoning is not capped at the nine deployment slots.
+	# Summoning is not capped at the six follower deployment slots.
 	c.start_new(43)
 	c.choose_followers(0)
 	c.grant_followers({"zombie":10})
 	c.relics = ["corpse_stone"]
 	e = StartingBattle.next_battle(c)
-	assert(e.units.filter(func(u): return u.team == "undead" and u.autonomous).size() == 9)
+	assert(e.units.filter(func(u): return u.team == "undead" and not u.corpse).size() == 7)
 	e.die(e.unit(e.human_order[0]))
 	e.round_number = 2
 	e.begin_phase("undead")
-	assert(e.units.filter(func(u): return u.team == "undead" and u.autonomous and u.alive and not u.corpse).size() == 10)
+	assert(e.units.filter(func(u): return u.team == "undead" and u.alive and not u.corpse).size() == 8)
 	e.round_number = 3
 	e.begin_phase("undead")
 	assert(e.units.filter(func(u): return u.alive and not u.corpse and u.get("temporary",false)).size() == 1)
-	# Full inventory requires a discard; no reroll, duplication or second payment.
+	# An exhausted relic pool cannot consume the offering.
 	c.stage = 5
 	c.state = "relic"
 	c.relics = c.relic_definitions.keys()
 	var ids: Array = c.roster.filter(func(m): return m.type != "pale_lady").slice(0,3).map(func(m): return m.id)
-	assert(c.sacrifice_for_relic(ids) and c.pending_relic != "")
-	assert(not c.sacrifice_for_relic(ids) and not c.choose_followers(0))
-	assert(c.accept_relic("incoming") and c.relics.size() == 3 and c.state == "camp")
+	var before: int = c.roster.size()
+	assert(not c.sacrifice_for_relic(ids))
+	assert(c.pending_relic.is_empty() and c.roster.size() == before and c.state == "relic")
 	print("Relics: first round, healing, temporary summons, uncapped deployment, snapshot and reward uniqueness passed")
 	quit()

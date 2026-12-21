@@ -47,20 +47,12 @@
           "raider": 1,
           "dog": 3,
           "butcher": 1
-        },
-        "reward": {
-          "raider": 1,
-          "butcher": 1
         }
       },
       {
         "enemies": {
           "raider": 1,
           "vagrant": 3,
-          "ambusher": 2
-        },
-        "reward": {
-          "raider": 1,
           "ambusher": 2
         }
       }
@@ -84,11 +76,6 @@
           "butcher": 1,
           "raider": 2,
           "ambusher": 2
-        },
-        "reward": {
-          "butcher": 1,
-          "raider": 1,
-          "ambusher": 1
         }
       }
     ]
@@ -113,10 +100,6 @@
         "enemies": {
           "butcher": 2,
           "dog": 8
-        },
-        "reward": {
-          "butcher": 1,
-          "dog": 4
         }
       },
       {
@@ -125,10 +108,6 @@
           "vagrant": 2,
           "raider": 4,
           "butcher": 2
-        },
-        "reward": {
-          "scavenger": 1,
-          "raider": 4
         }
       },
       {
@@ -136,10 +115,6 @@
           "butcher": 2,
           "vagrant": 2,
           "ambusher": 6
-        },
-        "reward": {
-          "butcher": 1,
-          "ambusher": 4
         }
       }
     ]
@@ -162,9 +137,6 @@
           "executioner": 2,
           "dog": 8,
           "butcher": 4
-        },
-        "reward": {
-          "executioner": 2
         }
       },
       {
@@ -172,9 +144,6 @@
           "brute": 2,
           "raider": 6,
           "scavenger": 6
-        },
-        "reward": {
-          "brute": 2
         }
       },
       {
@@ -182,9 +151,6 @@
           "headhunter": 2,
           "ambusher": 6,
           "vagrant": 4
-        },
-        "reward": {
-          "headhunter": 2
         }
       }
     ]
@@ -192,7 +158,6 @@
   "11": {
     "kind": "battle",
     "title": "荒野终战",
-    "no_rewards": true,
     "encounters": [
       {
         "enemies": {
@@ -200,8 +165,7 @@
           "brute": 3,
           "executioner": 3,
           "dog": 4
-        },
-        "reward": {}
+        }
       }
     ]
   }

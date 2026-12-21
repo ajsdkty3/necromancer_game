@@ -27,7 +27,7 @@
       "type": "hollow_scavenger",
       "team": "undead",
       "position": [5, 3],
-      "autonomous": true
+      "autonomous": false
     },
     {
       "id": "scavenger_ally_1",
@@ -35,7 +35,7 @@
       "type": "hollow_scavenger",
       "team": "undead",
       "position": [5, 6],
-      "autonomous": true
+      "autonomous": false
     },
     {
       "id": "scavenger_ally_2",
@@ -43,7 +43,7 @@
       "type": "hollow_scavenger",
       "team": "undead",
       "position": [5, 2],
-      "autonomous": true
+      "autonomous": false
     },
     {
       "id": "butcher_0",

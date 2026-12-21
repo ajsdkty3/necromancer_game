@@ -7,13 +7,11 @@
   },
   "2": {
     "kind": "battle",
-    "random_recruits": 2,
     "encounters": [
       {
         "enemies": {
           "scavenger": 2
-        },
-        "reward": {}
+        }
       }
     ],
     "title": "试炼 1 · 第1轮"
@@ -26,15 +24,13 @@
   },
   "4": {
     "kind": "battle",
-    "random_recruits": 2,
     "encounters": [
       {
         "enemies": {
           "raider": 2,
           "scavenger": 2,
           "vagrant": 1
-        },
-        "reward": {}
+        }
       }
     ],
     "title": "试炼 2 · 第2轮"
@@ -47,15 +43,13 @@
   },
   "6": {
     "kind": "battle",
-    "random_recruits": 2,
     "encounters": [
       {
         "enemies": {
           "butcher": 2,
           "raider": 2,
           "ambusher": 2
-        },
-        "reward": {}
+        }
       }
     ],
     "title": "试炼 3 · 第3轮"
@@ -68,7 +62,6 @@
   },
   "8": {
     "kind": "battle",
-    "random_recruits": 2,
     "encounters": [
       {
         "enemies": {
@@ -78,8 +71,7 @@
           "dog": 3,
           "ambusher": 2,
           "headhunter": 1
-        },
-        "reward": {}
+        }
       },
       {
         "enemies": {
@@ -89,8 +81,7 @@
           "raider": 3,
           "ambusher": 2,
           "headhunter": 2
-        },
-        "reward": {}
+        }
       }
     ],
     "title": "试炼 4 · 第4轮"
@@ -103,7 +94,6 @@
   },
   "10": {
     "kind": "battle",
-    "random_recruits": 2,
     "encounters": [
       {
         "enemies": {
@@ -113,8 +103,7 @@
           "dog": 2,
           "ambusher": 3,
           "headhunter": 2
-        },
-        "reward": {}
+        }
       },
       {
         "enemies": {
@@ -124,8 +113,7 @@
           "raider": 3,
           "ambusher": 3,
           "headhunter": 2
-        },
-        "reward": {}
+        }
       }
     ],
     "title": "试炼 5 · 第5轮"

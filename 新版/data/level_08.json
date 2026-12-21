@@ -27,7 +27,7 @@
       "type": "pale_lady"
     },
     {
-      "autonomous": true,
+      "autonomous": false,
       "damage_bonus": 0.0,
       "growth_hits": 6.0,
       "hp": 5.0,
@@ -43,7 +43,7 @@
       "type": "hollow_skull"
     },
     {
-      "autonomous": true,
+      "autonomous": false,
       "damage_bonus": 0.0,
       "growth_hits": 11.0,
       "hp": 15.0,
@@ -59,7 +59,7 @@
       "type": "hollow_zombie"
     },
     {
-      "autonomous": true,
+      "autonomous": false,
       "damage_bonus": 0.0,
       "growth_hits": 5.0,
       "hp": 10.0,
@@ -75,7 +75,7 @@
       "type": "hollow_bloodkin"
     },
     {
-      "autonomous": true,
+      "autonomous": false,
       "damage_bonus": 0.0,
       "growth_hits": 4.0,
       "hp": 10.0,
@@ -107,7 +107,7 @@
       "type": "revenant"
     },
     {
-      "autonomous": true,
+      "autonomous": false,
       "damage_bonus": 0.0,
       "growth_hits": 1.0,
       "hp": 8.0,
@@ -123,7 +123,7 @@
       "type": "hollow_scavenger"
     },
     {
-      "autonomous": true,
+      "autonomous": false,
       "damage_bonus": 0.0,
       "growth_hits": 4.0,
       "hp": 8.0,
@@ -139,7 +139,7 @@
       "type": "hollow_ghoul"
     },
     {
-      "autonomous": true,
+      "autonomous": false,
       "damage_bonus": 0.0,
       "growth_hits": 2.0,
       "hp": 10.0,
@@ -155,7 +155,7 @@
       "type": "hollow_skeleton"
     },
     {
-      "autonomous": true,
+      "autonomous": false,
       "damage_bonus": 0.0,
       "growth_hits": 0.0,
       "hp": 12.0,
@@ -171,7 +171,7 @@
       "type": "hollow_headhunter"
     },
     {
-      "autonomous": true,
+      "autonomous": false,
       "damage_bonus": 0.0,
       "growth_hits": 0.0,
       "hp": 11.0,
@@ -188,9 +188,9 @@
     },
     {
       "faction": "bandit",
-      "hp": 40,
+      "hp": 80,
       "id": "gor_0",
-      "max_hp": 40,
+      "max_hp": 80,
       "name": "捕人者·戈尔",
       "position": [
         13,
@@ -201,10 +201,10 @@
     },
     {
       "faction": "bandit",
-      "hp": 20,
+      "hp": 40,
       "id": "brute_0",
-      "max_hp": 20,
-      "name": "蛮力的肉体",
+      "max_hp": 40,
+      "name": "蛮汉",
       "position": [
         14,
         6
@@ -214,10 +214,10 @@
     },
     {
       "faction": "bandit",
-      "hp": 16,
+      "hp": 32,
       "id": "executioner_0",
-      "max_hp": 16,
-      "name": "处决者的肉体",
+      "max_hp": 32,
+      "name": "刽子手",
       "position": [
         14,
         8
@@ -227,10 +227,10 @@
     },
     {
       "faction": "bandit",
-      "hp": 12,
+      "hp": 24,
       "id": "headhunter_0",
-      "max_hp": 12,
-      "name": "远程狙杀的肉体",
+      "max_hp": 24,
+      "name": "猎命者",
       "position": [
         15,
         7
@@ -240,10 +240,10 @@
     },
     {
       "faction": "bandit",
-      "hp": 8,
+      "hp": 16,
       "id": "ambusher_0",
-      "max_hp": 8,
-      "name": "暗中放箭的肉体",
+      "max_hp": 16,
+      "name": "伏击者",
       "position": [
         15,
         4
@@ -253,10 +253,10 @@
     },
     {
       "faction": "bandit",
-      "hp": 8,
+      "hp": 16,
       "id": "ambusher_1",
-      "max_hp": 8,
-      "name": "暗中放箭的肉体",
+      "max_hp": 16,
+      "name": "伏击者",
       "position": [
         15,
         5
@@ -266,10 +266,10 @@
     },
     {
       "faction": "bandit",
-      "hp": 8,
+      "hp": 16,
       "id": "ambusher_2",
-      "max_hp": 8,
-      "name": "暗中放箭的肉体",
+      "max_hp": 16,
+      "name": "伏击者",
       "position": [
         15,
         6
@@ -279,10 +279,10 @@
     },
     {
       "faction": "bandit",
-      "hp": 8,
+      "hp": 16,
       "id": "ambusher_3",
-      "max_hp": 8,
-      "name": "暗中放箭的肉体",
+      "max_hp": 16,
+      "name": "伏击者",
       "position": [
         15,
         8
@@ -292,10 +292,10 @@
     },
     {
       "faction": "bandit",
-      "hp": 8,
+      "hp": 16,
       "id": "ambusher_4",
-      "max_hp": 8,
-      "name": "暗中放箭的肉体",
+      "max_hp": 16,
+      "name": "伏击者",
       "position": [
         15,
         9
@@ -305,10 +305,10 @@
     },
     {
       "faction": "bandit",
-      "hp": 8,
+      "hp": 16,
       "id": "ambusher_5",
-      "max_hp": 8,
-      "name": "暗中放箭的肉体",
+      "max_hp": 16,
+      "name": "伏击者",
       "position": [
         15,
         10

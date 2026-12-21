@@ -2,17 +2,19 @@ extends "res://tests/test_encirclement_actions.gd"
 const Human = preload("res://scripts/HumanPolicy.gd")
 func run():
 	var definitions: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/units.json"))
-	for row in [["raider",11,3,7],["butcher",15,2,4],["executioner",16,3,3],["headhunter",12,2,8]]:
+	for row in [["raider",11,3,7],["butcher",15,2,2],["executioner",16,3,3],["headhunter",12,2,8]]:
 		for prefix in ["","hollow_","bound_"]:
 			var d: Dictionary = definitions[prefix+row[0]]
-			assert(d.hp == row[1] and d.damage == row[2] and d.speed == row[3])
-	# Melee scaling uses the modified base, not the raw archetype number.
+			assert(d.hp == row[1]*(2 if prefix == "" else 1) and d.damage == row[2] and d.speed == row[3])
+	# Lacerate adds existing wounds to modified base damage before applying sacrifice wounds.
 	var e := fixture([entry("a","hollow_butcher","undead",[3,3]),entry("t","brute","human",[4,3]),entry("reserve","brute","human",[9,7])])
 	e.undead_order = ["a"]
 	e.unit("a").blessing = 2
 	e.unit("a").bruises = 1
+	e.unit("a").sacrifice_traits = ["butcher"]
+	e.unit("t").wounds = 3
 	e.execute({"actor":"a","kind":"LACERATE","target":"t"})
-	assert(e.unit("t").hp == 17 and e.unit("t").wounds == 3)
+	assert(e.unit("t").hp == 34 and e.unit("t").wounds == 5)
 	# Bruise and knockback both happen on the normal brute hit.
 	e = fixture([entry("a","hollow_brute","undead",[3,3]),entry("t","brute","human",[4,3]),entry("reserve","brute","human",[9,7])])
 	e.undead_order = ["a"]

@@ -50,7 +50,8 @@ func test_cleave_and_commands():
 	assert(scene.buttons[2].tooltip_text.contains("冥祝 · 4AP"))
 	assert(scene.action_box is HBoxContainer and scene.buttons.size() == 4)
 	var lady = scene.engine.unit(scene.engine.active_undead())
-	assert(lady.name == "冥王使徒")
+	assert(lady.name == "死灵法师")
+	assert(scene.portrait_frame("pale_lady",false).texture.resource_path.ends_with("/necromancer.png"))
 	var recipient = scene.engine.units.filter(func(u): return u.alive and u.team == "undead" and u.id != lady.id)[0]
 	recipient.position = [lady.position[0]+1,lady.position[1]]
 	assert(not scene.engine.validate({"actor":lady.id,"kind":"SWAP","target":recipient.id}))
@@ -80,17 +81,17 @@ func test_cleave_and_commands():
 	assert(not scene.engine.can_command(lady,"AUTO_ATTACK"))
 	assert(not scene.engine.validate({"actor":lady.id,"kind":"AUTO_ATTACK"}))
 	assert(not scene.engine.validate({"actor":lady.id,"kind":"SCATTER"}))
-	assert(scene.buttons.all(func(button): return button.custom_minimum_size.x == 32))
+	assert(scene.buttons.all(func(button): return button.custom_minimum_size.x == 56))
 	scene.open_test_formation(6)
 	scene.start_test(6)
-	assert(Rules.is_hollow(scene.engine.unit("ghoul")) and scene.engine.unit("butcher").hp == 15)
+	assert(Rules.is_hollow(scene.engine.unit("ghoul")) and scene.engine.unit("butcher").hp == 30)
 	scene.queue_free()
 
 func test_bandit_attacks():
 	for spec in [
 		["scavenger","CARVE",3,1],["vagrant","STONE",3,0],
 		["raider","CHOP",8,0],["ambusher","SHOOT",4,0],
-		["butcher","LACERATE",3,3],["dog","BITE",2,1],
+		["butcher","LACERATE",5,2],["dog","BITE",2,1],
 		["executioner","EXECUTION",7,2],["headhunter","HAMSTRING",3,4],
 	]:
 		var ranged: bool = spec[0] in ["ambusher","vagrant","headhunter"]
@@ -102,7 +103,7 @@ func test_bandit_attacks():
 			entry("c","scavenger","human",[5,4],"bandit"),
 		],"human")
 		e.human_order = ["actor","a","b","c"]
-		if spec[0] == "executioner": e.unit("target").wounds = 2
+		if spec[0] in ["executioner","butcher"]: e.unit("target").wounds = 2
 		attack(e,"actor",spec[1],"target")
 		assert(e.unit("target").hp == 25 - spec[2],str(spec))
 		assert(e.unit("target").wounds == spec[3],str(spec))
@@ -118,13 +119,13 @@ func test_bandit_attacks():
 		entry("victim","brute","human",[4,4],"bandit"),
 	])
 	attack(e,"zombie","SCRATCH","victim")
-	assert(e.unit("victim").hp == 16 and e.unit("zombie").ap == 1)
+	assert(e.unit("victim").hp == 36 and e.unit("zombie").ap == 1)
 
 func test_ghoul():
 	var e := fixture([
 		entry("ghoul","hollow_ghoul","undead",[3,4]),
 		entry("target","scavenger","human",[4,4],"bandit"),
-		entry("reserve","brute","human",[9,7],"bandit"),
+		entry("reserve","hook","human",[9,7]),
 	])
 	e.unit("target").hp = 2
 	attack(e,"ghoul","REND","target")

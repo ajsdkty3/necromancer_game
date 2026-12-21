@@ -55,8 +55,7 @@ func run():
 	assert(not e.validate(cast))
 	for i in 2:
 		if i == 1:
-			e.die(actor)
-			e.execute({"kind":"END_AUTO","actor":e.active_hollow()})
+			e.execute({"kind":"END_UNDEAD","actor":actor.id})
 		cast.target = e.human_order[i] + "_corpse"
 		var corpse: Dictionary = e.unit(cast.target)
 		var position: Array = corpse.position.duplicate()
@@ -83,7 +82,7 @@ func run():
 		assert(not corpse.alive and zombie.id in e.undead_order)
 		assert(actor.ap == 0)
 		if i == 0: assert(e.active_undead() == "pale_lady")
-		else: assert(e.active_hollow() != "" and not actor.alive)
+		else: assert(e.active_hollow() != "" and actor.alive)
 		assert(not e.validate(cast))
 	scene.install_battle(e)
 	assert(scene.resurrection_button.disabled)
@@ -93,6 +92,10 @@ func run():
 	assert(e.resurrection_remaining == 0)
 	var retry = c.retry()
 	assert(retry.resurrection_remaining == 2 and c.roster.size() == 7)
+	retry.die(retry.unit("pale_lady"))
+	assert(retry.units.any(func(u): return u.team == "undead" and u.alive and not u.corpse))
+	assert(retry.winner == "human" and retry.resurrection_targets().is_empty())
+	assert(c.resolve(retry) and c.state == "defeated" and c.retry() == null)
 	c.start_new(43)
 	assert(c.resurrection_limit == 0)
 	scene.queue_free()

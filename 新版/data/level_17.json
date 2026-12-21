@@ -1,0 +1,57 @@
+{
+  "name": "召唤骷髅测试",
+  "width": 12,
+  "height": 9,
+  "seed": 1718,
+  "terrain": "wasteland",
+  "obstacles": [
+    [
+      9,
+      1
+    ],
+    [
+      6,
+      2
+    ],
+    [
+      8,
+      6
+    ],
+    [
+      5,
+      5
+    ],
+    [
+      7,
+      4
+    ],
+    [
+      10,
+      7
+    ]
+  ],
+  "scenery": [
+    {"kind": "gallows", "position": [9, 1]},
+    {"kind": "tree", "position": [6, 2]},
+    {"kind": "cart", "position": [8, 6]},
+    {"kind": "rock", "position": [5, 5]},
+    {"kind": "fence", "position": [7, 4]},
+    {"kind": "banner", "position": [10, 7]}
+  ],
+  "units": [
+    {"id": "pale_lady", "type": "pale_lady", "team": "undead", "position": [2, 4], "skeleton_summons_left": 3},
+    {"id": "hollow_skeleton_bow_2", "type": "hollow_skeleton_bow", "team": "undead", "autonomous": false, "position": [3, 2]},
+    {"id": "hollow_skeleton_bow_6", "type": "hollow_skeleton_bow", "team": "undead", "autonomous": false, "position": [3, 6]},
+    {"id": "hollow_skeleton_spear_2", "type": "hollow_skeleton_spear", "team": "undead", "autonomous": false, "position": [4, 2]},
+    {"id": "hollow_skeleton_spear_3", "type": "hollow_skeleton_spear", "team": "undead", "autonomous": false, "position": [4, 3]},
+    {"id": "hollow_skeleton_5", "type": "hollow_skeleton", "team": "undead", "autonomous": false, "position": [4, 5]},
+    {"id": "hollow_skeleton_6", "type": "hollow_skeleton", "team": "undead", "autonomous": false, "position": [4, 6]},
+    {"id": "executioner", "type": "executioner", "team": "human", "faction": "bandit", "position": [9, 4]},
+    {"id": "headhunter_1", "type": "headhunter", "team": "human", "faction": "bandit", "position": [10, 5]},
+    {"id": "butcher_1", "type": "butcher", "team": "human", "faction": "bandit", "position": [9, 3]},
+    {"id": "headhunter_2", "type": "headhunter", "team": "human", "faction": "bandit", "position": [10, 3]},
+    {"id": "butcher_2", "type": "butcher", "team": "human", "faction": "bandit", "position": [9, 6]},
+    {"id": "dog", "type": "dog", "team": "human", "faction": "bandit", "position": [8, 5]},
+    {"id": "executioner_2", "type": "executioner", "team": "human", "faction": "bandit", "position": [11, 5]}
+  ]
+}

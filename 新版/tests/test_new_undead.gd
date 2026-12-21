@@ -43,8 +43,22 @@ func run():
 	assert(e.unit("target").hp == 13 and e.unit("actor").ap == 2)
 	e = make("hollow_skeleton_spear")
 	attack(e,"actor","SCRATCH","target")
-	assert(e.unit("target").position == [5,4] and e.unit("target").hp == 11 and e.unit("actor").ap == 1)
-	for kind in ["hollow_skeleton","hollow_skeleton_bow","hollow_skeleton_spear"]:
+	assert(e.unit("target").position == [5,4] and e.unit("target").hp == 12 and e.unit("actor").ap == 2)
+	e = make("hollow_skeleton_sword")
+	attack(e,"actor","SLASH","target")
+	assert(e.unit("actor").max_hp == 12 and e.unit("actor").ap == 2 and e.unit("actor").speed == 4)
+	assert(e.unit("target").hp == 12 and e.unit("target").position == [4,4])
+	e = fixture([entry("archer","ambusher","human",[1,4],"bandit"),entry("sword","hollow_skeleton_sword","undead",[4,4]),entry("brute","brute","human",[5,4],"bandit")],"human")
+	e.human_order = ["archer","brute"]
+	attack(e,"archer","SHOOT","sword")
+	assert(e.unit("sword").hp == 11)
+	e.execute({"kind":"END_UNIT","actor":"archer"})
+	attack(e,"brute","CRUSH_ADVANCE","sword")
+	assert(e.unit("sword").hp == 7)
+	e.unit("sword").wounds = 1
+	e.finish_unit(e.unit("sword"))
+	assert(e.unit("sword").hp == 6 and e.unit("sword").wounds == 0)
+	for kind in ["hollow_skeleton","hollow_skeleton_bow","hollow_skeleton_spear","hollow_skeleton_sword"]:
 		assert(Campaign.Traits.hp_bonus([Campaign.Traits.source(kind)]) == 1)
 	e = make("hollow_wraith")
 	var friend: Dictionary = e.unit("target").duplicate(true)
@@ -71,7 +85,7 @@ func run():
 	assert(e.units.filter(func(u): return u.corpse).is_empty())
 	e = make("hollow_abomination")
 	e.die(e.unit("actor"))
-	assert(e.units.filter(func(u): return u.corpse).size() == 2)
+	assert(e.unit("actor_corpse").is_empty() and e.unit("actor_extra_corpse_0").alive)
 	e = make("hollow_skull")
 	e.unit("target").corpse = true
 	assert(HollowAI.area_action(e,e.unit("actor")).is_empty())
@@ -118,11 +132,10 @@ func run():
 	assert(m.type == "hollow_maggot")
 	for u in e.units.duplicate():
 		if u.team == "human": e.die(u)
+	var member_count: int = c.roster.size()
 	assert(c.resolve(e))
+	assert(c.roster.size() == member_count)
 	assert(m.type == "hollow_rotfly" and m.growth_hits == 0 and m.max_hp == 16 and m.sacrifice_traits == ["zombie"])
-	var recruits := 0
-	for n in c.last_reward.values(): recruits += int(n)
-	assert(recruits == 2)
 	assert(c.last_evolutions.size() == 1)
 	assert(c.confirm_rewards())
 	c.advance()
@@ -142,7 +155,7 @@ func run():
 	e = make("hollow_skeleton_spear")
 	e.obstacles.append([5,4])
 	attack(e,"actor","SCRATCH","target")
-	assert(not e.unit("target").stunned and e.unit("target").position == [4,4] and e.unit("target").hp == 10)
+	assert(not e.unit("target").stunned and e.unit("target").position == [4,4] and e.unit("target").hp == 11)
 	e = make("hollow_skull")
 	e.unit("target").corpse = true
 	e.unit("target").hp = 10

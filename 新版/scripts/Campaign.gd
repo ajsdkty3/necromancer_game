@@ -1,8 +1,17 @@
 extends RefCounted
 ## 路线与队伍状态；战斗UI只提交结算、收编、前进请求。
-const ELITE_SACRIFICE_COST := 5
+const ELITE_SACRIFICE_COST := 10
+const ACTIVE_FOLLOWER_LIMIT := 6
+const CORPSE_UPGRADES := {"hp":[10,10,10],"damage":[10,10,10],"ap":[15,15]}
 const FORMATION_COLUMNS := 13
+var formation_columns := 8
+var unified_formation := true
 const DEPLOYMENT_LIMITS := [9,3]
+var formation_limits: Array = DEPLOYMENT_LIMITS.duplicate()
+const ALLY_REAR_COLUMN := 3
+const ALLY_FRONT_COLUMN := 5
+const BANDIT_FRONT_COLUMN := 13
+const BANDIT_GROUP_WIDTH := 3
 const LAST_STAGE := 11
 const CEMETERY_STAGES := [] # Retired; no cemetery nodes on this route.
 const Traits = preload("res://scripts/SacrificeTraits.gd")
@@ -20,14 +29,15 @@ var state := "idle" # choice / relic / shop / camp / battle / reward / complete 
 var nodes: Dictionary
 var relic_definitions: Dictionary
 var relics: Array = []
-var resurrection_limit := 0
-var resurrection_progress := 0
+var skeleton_summons := 0
+var unequipped_parts: Array = []
+var starting_summon_pool: Array = []
 var pending_relic := ""
 var shop_bought: Array = []
 var reward_serial := 0
-var last_reward: Dictionary = {}
+var corpse_remains := 0
+var last_corpse_remains := 0
 var last_evolutions: Array = []
-var checkpoint: Array = []
 var elite_sacrifice_progress := 0
 var elite_summon_serial := 0
 var definitions: Dictionary
@@ -36,7 +46,9 @@ var encounter_pools: Array
 var encounters: Dictionary = {}
 var battle_seeds: Dictionary = {}
 var route_rng := RandomNumberGenerator.new()
-const TIER_ONE = ["zombie","ghoul","bloodkin","wraith","skeleton","skeleton_bow","skeleton_spear","skull","abomination","maggot"]
+const TIER_ONE = ["zombie","ghoul","bloodkin","wraith","skeleton","skeleton_bow","skeleton_spear","skeleton_sword","skull","abomination","maggot"]
+
+var uses_branching_map := false
 
 func _init(selected_route := 1):
 	route_id = selected_route
@@ -69,12 +81,14 @@ func start_new(seed_value: int = -1):
 	stage = 1
 	completed = 0
 	relics.clear()
-	resurrection_limit = 0
-	resurrection_progress = 0
+	skeleton_summons = 0
+	unequipped_parts.clear()
+	starting_summon_pool.clear()
 	pending_relic = ""
 	shop_bought.clear()
 	reward_serial = 0
-	last_reward.clear()
+	corpse_remains = 0
+	last_corpse_remains = 0
 	last_evolutions.clear()
 	elite_sacrifice_progress = 0
 	elite_summon_serial = 0
@@ -106,31 +120,38 @@ func deployment_cells(front: int, rows: int, toward: int, count: int) -> Array:
 			slots.append([front+column*toward,y])
 	return slots
 
+static func is_confidant(member: Dictionary) -> bool:
+	return member.get("type","") != "pale_lady" and formation_row(member) == 1
+
+func deployment_limit(row: int) -> int:
+	return int(formation_limits[row]) + int(row == 1 and roster.any(func(m): return m.type == "pale_lady"))
+
 static func formation_row(member: Dictionary) -> int:
-	return 0 if str(member.type).begins_with("hollow_") else 1
+	return int(member.get("formation_rank",0 if str(member.type).begins_with("hollow_") else 1))
 
 func formation_slots() -> Array:
+	if unified_formation: return unified_formation_slots()
 	var rows := [[],[]]
 	# Reserve slots are not the board height. Center default deployments on
 	# the actual battlefield, expanding only for large armies or manual slots.
-	var board_rows := FORMATION_COLUMNS
+	var board_rows := formation_columns
 	for member in roster:
 		board_rows = maxi(board_rows,int(formation.get(member.id,-1))+1)
 	var default_slots := deployment_cells(0,board_rows,0,1)
-	for column in range(board_rows,FORMATION_COLUMNS): default_slots.append([0,column])
+	for column in range(board_rows,formation_columns): default_slots.append([0,column])
 	for row in rows:
-		row.resize(FORMATION_COLUMNS)
+		row.resize(formation_columns)
 		row.fill("")
 	# Reserve the protagonist's place before filling other elite slots.
 	for member in roster:
 		if member.type != "pale_lady": continue
 		var column: int = int(formation.get(member.id,-1))
-		if column < 0 or column >= FORMATION_COLUMNS: column = int(default_slots[0][1])
+		if column < 0 or column >= formation_columns: column = int(default_slots[0][1])
 		rows[1][column] = member.id
 	for member in roster:
 		var row := formation_row(member)
 		var column := int(formation.get(member.id,-1))
-		if row >= 0 and column >= 0 and column < FORMATION_COLUMNS and rows[row][column] == "" and rows[row].count("") > FORMATION_COLUMNS-DEPLOYMENT_LIMITS[row]:
+		if row >= 0 and column >= 0 and column < formation_columns and rows[row][column] == "" and rows[row].count("") > formation_columns-deployment_limit(row):
 			rows[row][column] = member.id
 	# Alternate from the inside of the wings outward, reserving slots 6–8.
 	var servant_slots: Array = []
@@ -140,21 +161,51 @@ func formation_slots() -> Array:
 	for row in [1,0]:
 		for member in roster:
 			if formation_row(member) != row or formation.has(member.id) or member.id in rows[row]: continue
-			if rows[row].count("") <= FORMATION_COLUMNS-DEPLOYMENT_LIMITS[row]: continue
+			if rows[row].count("") <= formation_columns-deployment_limit(row): continue
 			for slot in (servant_slots if row == 0 else default_slots):
-				if slot[1] >= FORMATION_COLUMNS: continue
+				if slot[1] >= formation_columns: continue
 				if rows[row][slot[1]] == "":
 					rows[row][slot[1]] = member.id
 					break
+	return rows
+
+func unified_formation_slots() -> Array:
+	var rows := [[],[]]
+	for row in rows:
+		row.resize(formation_columns)
+		row.fill("")
+	var protagonist := trait_member("pale_lady")
+	if not protagonist.is_empty():
+		var place := clampi(int(formation.get("pale_lady",formation_columns+3)),0,2*formation_columns-1)
+		rows[place/formation_columns][place%formation_columns] = "pale_lady"
+	var deployed := 0
+	for member in roster:
+		if member.type == "pale_lady" or deployed >= ACTIVE_FOLLOWER_LIMIT: continue
+		var place := int(formation.get(member.id,-1))
+		if place < 0 or place >= 2*formation_columns: continue
+		var row := place/formation_columns
+		var column := place%formation_columns
+		if rows[row][column] != "": continue
+		rows[row][column] = member.id
+		deployed += 1
+	for member in roster:
+		if deployed >= ACTIVE_FOLLOWER_LIMIT: break
+		if member.type == "pale_lady" or formation.has(member.id): continue
+		var row := formation_row(member)
+		for column in [3,4,2,5,1,6,0,7]:
+			if rows[row][column] != "": continue
+			rows[row][column] = member.id
+			deployed += 1
+			break
 	return rows
 
 func formation_positions() -> Dictionary:
 	var positions := {}
 	var slots := formation_slots()
 	for row in 2:
-		for column in FORMATION_COLUMNS:
+		for column in formation_columns:
 			var id: String = slots[row][column]
-			if id != "": positions[id] = [5 if row == 0 else 3,column + (1 if route_id >= 2 else 0)]
+			if id != "": positions[id] = [ALLY_FRONT_COLUMN if row == 0 else ALLY_REAR_COLUMN,column + (1 if route_id >= 2 else 0)]
 	return positions
 
 func can_edit_formation() -> bool:
@@ -164,20 +215,24 @@ func save_formation_slots(slots: Array):
 	formation.clear()
 	for member in roster: formation[member.id] = -1
 	for row in 2:
-		for i in FORMATION_COLUMNS:
-			if slots[row][i] != "": formation[slots[row][i]] = i
+		for i in formation_columns:
+			if slots[row][i] != "": formation[slots[row][i]] = i+row*formation_columns if unified_formation else i
 
 func move_formation_member(id: String, row: int, column: int) -> bool:
-	if not can_edit_formation() or row < 0 or row >= 2 or column < 0 or column >= FORMATION_COLUMNS: return false
+	if not can_edit_formation() or row < 0 or row >= 2 or column < 0 or column >= formation_columns: return false
 	var member := trait_member(id)
-	if member.is_empty() or formation_row(member) != row: return false
+	if member.is_empty() or (not unified_formation and formation_row(member) != row): return false
 	var slots := formation_slots()
-	var previous: int = slots[row].find(id)
-	if previous == column: return false
+	var from_row := 1 if unified_formation and id in slots[1] else (0 if unified_formation else row)
+	var previous: int = slots[from_row].find(id)
+	if from_row == row and previous == column: return false
 	if previous < 0 and trait_member(str(slots[row][column])).get("type","") == "pale_lady": return false
-	if previous < 0 and slots[row][column] == "" and slots[row].count("") <= FORMATION_COLUMNS-DEPLOYMENT_LIMITS[row]: return false
+	if previous < 0 and slots[row][column] == "":
+		if unified_formation:
+			if formation_positions().size()-int(not trait_member("pale_lady").is_empty()) >= ACTIVE_FOLLOWER_LIMIT: return false
+		elif slots[row].count("") <= formation_columns-deployment_limit(row): return false
 	if previous >= 0:
-		slots[row][previous] = slots[row][column]
+		slots[from_row][previous] = slots[row][column]
 	else:
 		var reserves := reserve_slots()
 		var reserve_index := reserves.find(id)
@@ -226,10 +281,10 @@ func bench_member(id: String, target := -1) -> bool:
 		reserves[previous_reserve] = displaced
 	else:
 		var slots := formation_slots()
-		var row := formation_row(member)
+		var row := (1 if id in slots[1] else 0) if unified_formation else formation_row(member)
 		var previous: int = slots[row].find(id)
 		if previous < 0: return false
-		if displaced != "" and formation_row(trait_member(displaced)) != row: return false
+		if not unified_formation and displaced != "" and formation_row(trait_member(displaced)) != row: return false
 		if displaced == "" and formation_positions().size() <= 1: return false
 		slots[row][previous] = displaced
 		save_formation_slots(slots)
@@ -270,13 +325,22 @@ func scattered_bandit_deployment(enemies: Dictionary, rows: int, seed_value: int
 			available[column].sort_custom(func(a,b): return a.score < b.score)
 		for i in members.size():
 			var column: int = columns[i%3]
+			if members[i].type == "butcher" and not available[1].is_empty(): column = 1
+			if available[column].is_empty():
+				for candidate in columns:
+					if available[candidate].is_empty(): continue
+					column = candidate
+					break
 			var slot: Dictionary = available[column].pop_front()
-			members[i].position = [13+group*3+column,int(slot.y)]
+			members[i].position = [BANDIT_FRONT_COLUMN+group*BANDIT_GROUP_WIDTH+column,int(slot.y)]
 			deployed.append(members[i])
 	return deployed
 
+func configure_battle_terrain(_setup: Dictionary):
+	pass
+
 func launch():
-	if state != "camp" or stage > last_stage or roster.is_empty(): return null
+	if state != "camp" or stage > last_stage or trait_member("pale_lady").is_empty(): return null
 	if node().kind != "battle":
 		battle = null
 		state = node().kind
@@ -285,23 +349,17 @@ func launch():
 		var pool := pool_for(stage)
 		encounters[stage] = pool[route_rng.randi_range(0,pool.size()-1)].duplicate(true)
 	if not battle_seeds.has(stage): battle_seeds[stage] = route_rng.randi()
-	checkpoint = roster.duplicate(true)
 	var encounter := current_encounter()
 	var positions_by_id := formation_positions()
-	if positions_by_id.is_empty():
-		# A payment can consume all deployed followers while the Lady is benched.
-		var fallback: Dictionary = trait_member("pale_lady")
-		if fallback.is_empty(): fallback = roster[0]
-		formation.erase(fallback.id)
-		positions_by_id = formation_positions()
 	var rows := 15 if route_id >= 2 else 10
 	for position in positions_by_id.values():
 		rows = maxi(rows,int(position[1])+1)
 	var entries: Array = []
 	for member in roster:
 		if not positions_by_id.has(member.id): continue
-		var is_automatic := formation_row(member) != 1
-		entries.append({"id":member.id,"name":definitions[member.type].name,"type":member.type,"team":"undead","position":positions_by_id[member.id],"autonomous":is_automatic,"growth_hits":int(member.get("growth_hits",0)),"damage_bonus":int(member.get("damage_bonus",0)),"sacrifice_traits":member.get("sacrifice_traits",[]).duplicate()})
+		var entry := {"id":member.id,"name":definitions[member.type].name,"type":member.type,"team":"undead","position":positions_by_id[member.id],"autonomous":false,"growth_hits":int(member.get("growth_hits",0)),"damage_bonus":int(member.get("damage_bonus",0)),"ap_bonus":int(member.get("ap_bonus",0)),"sacrifice_traits":equipped_parts(member).filter(func(part): return part != null)}
+		if member.type == "pale_lady": entry.skeleton_summons_left = skeleton_summons
+		entries.append(entry)
 	if route_id >= 2:
 		entries.append_array(scattered_bandit_deployment(encounter.enemies,rows,int(battle_seeds[stage])))
 	else:
@@ -313,7 +371,8 @@ func launch():
 			for number in int(encounter.enemies[archetype]):
 				entries.append({"id":"%s_%d" % [archetype,number],"name":definitions[archetype].name,"type":archetype,"team":"human","faction":"bandit","position":positions[index]})
 				index += 1
-	var setup := {"name":"%s · 第%d节点 · %s" % [route_name,stage,encounter_label(encounter)],"width":20 if route_id >= 2 else 24,"height":rows,"seed":battle_seeds[stage],"obstacles":[],"units":entries,"relics":relics.duplicate(),"resurrection_limit":resurrection_limit}
+	var setup := {"name":"%s · 第%d节点 · %s" % [route_name,stage,encounter_label(encounter)],"width":20 if route_id >= 2 else 24,"height":rows,"seed":battle_seeds[stage],"obstacles":[],"units":entries,"relics":relics.duplicate()}
+	configure_battle_terrain(setup)
 	battle = Rules.new(int(battle_seeds[stage]),true,1,setup)
 	for member in roster:
 		var unit: Dictionary = battle.unit(member.id)
@@ -323,20 +382,30 @@ func launch():
 	state = "battle"
 	return battle
 
+func remove_battle_casualties(result):
+	var casualties: Array = []
+	for u in result.units:
+		if u.team == "undead" and not u.alive and not u.corpse and not u.get("temporary",false):
+			casualties.append(u.id)
+	consume_payment(casualties)
+
 func resolve(result) -> bool:
 	if state != "battle" or result != battle or result.winner == "": return false
-	# Battle casualties never remove roster members; corpses are not extra followers.
-	# Retain reserves; only update the members who actually participated.
+	sync_summons(result)
+	remove_battle_casualties(result)
 	for u in result.units:
-		if not u.corpse and u.team == "undead" and not u.get("temporary",false):
+		if u.alive and not u.corpse and u.team == "undead" and not u.get("temporary",false):
 			var permanent_hp := int(u.max_hp)-int(u.get("blessing",0))-int(u.get("devour_growth",0))
 			var updated := {"id":u.id,"type":u.type,"hp":permanent_hp,"max_hp":permanent_hp,"growth_hits":int(u.get("growth_hits",0)),"damage_bonus":int(u.get("damage_bonus",0)),"sacrifice_traits":u.get("sacrifice_traits",[]).duplicate()}
 			var member := trait_member(str(u.id))
 			if member.is_empty(): roster.append(updated)
 			else: member.merge(updated,true)
+	last_corpse_remains = 0
 	if result.winner != "undead":
 		state = "defeated"
 		return true
+	last_corpse_remains = result.earned_corpse_remains()
+	corpse_remains += last_corpse_remains
 	last_evolutions.clear()
 	for member in roster:
 		var d: Dictionary = definitions[member.type]
@@ -344,27 +413,11 @@ func resolve(result) -> bool:
 			last_evolutions.append("%s → %s" % [d.name,definitions[d.evolve_to].name])
 			member.type = d.evolve_to
 			member.growth_hits = 0
-			member.max_hp = int(definitions[member.type].hp)+Traits.hp_bonus(member.get("sacrifice_traits",[]))
+			member.max_hp = int(definitions[member.type].hp)+Traits.hp_bonus(equipped_parts(member))
 			member.hp = member.max_hp
-	last_reward = current_encounter().get("reward",{}).duplicate(true)
-	if int(node().get("random_recruits",0)) > 0:
-		last_reward = roll_battle_recruits(result,int(node().random_recruits))
-	if node().get("no_rewards",false): last_reward.clear()
-	elif "soul_talisman" in relics: last_reward.zombie = int(last_reward.get("zombie",0))+1
-	grant_followers(last_reward)
 	completed = stage
 	state = "reward"
 	return true
-
-func roll_battle_recruits(result, count: int) -> Dictionary:
-	var bundle := {}
-	var candidates: Array = result.setup.units.filter(func(u): return u.team == "human" and definitions.has("hollow_"+str(u.type)))
-	for i in mini(count,candidates.size()):
-		var index := route_rng.randi_range(0,candidates.size()-1)
-		var kind: String = candidates[index].type
-		candidates.remove_at(index)
-		bundle[kind] = int(bundle.get(kind,0))+1
-	return bundle
 
 func confirm_rewards() -> bool:
 	if state != "reward": return false
@@ -372,7 +425,10 @@ func confirm_rewards() -> bool:
 	return true
 
 func member_definition(member: Dictionary) -> Dictionary:
-	return Rules.effective_definition(definitions,member)
+	var effective := member.duplicate()
+	if member.type == "pale_lady": effective.skeleton_summons_left = skeleton_summons
+	effective.sacrifice_traits = equipped_parts(member).filter(func(part): return part != null)
+	return Rules.effective_definition(definitions,effective)
 
 func advance():
 	if state == "shop": completed = stage
@@ -383,7 +439,12 @@ func advance():
 
 func retry():
 	if state not in ["battle","defeated"]: return null
-	roster = checkpoint.duplicate(true)
+	if state == "battle":
+		sync_summons(battle)
+		remove_battle_casualties(battle)
+	if trait_member("pale_lady").is_empty():
+		state = "defeated"
+		return null
 	state = "camp"
 	return launch()
 
@@ -395,24 +456,81 @@ func trait_member(id: String) -> Dictionary:
 func can_attribute() -> bool:
 	return state in ["camp","choice","relic","shop","map","event"] and pending_relic == ""
 
-func resurrection_upgrade_cost() -> int:
-	return resurrection_limit + 1 - resurrection_progress
+func equipped_parts(member: Dictionary) -> Array:
+	return member.get("parts",member.get("sacrifice_traits",[]))
 
-func can_upgrade_resurrection(ids: Array) -> bool:
-	if not can_attribute() or not valid_payment(ids,resurrection_upgrade_cost()): return false
-	return ids.all(func(id): return formation_row(trait_member(id)) == 0)
+func part_capacity(member: Dictionary) -> int:
+	if member.is_empty() or member.type == "pale_lady": return 0
+	return Traits.capacity(member)
 
-func upgrade_resurrection(ids: Array) -> bool:
-	if not can_upgrade_resurrection(ids): return false
-	consume_payment(ids)
-	add_resurrection_progress(ids.size())
+func change_part(id: String, slot: int, inventory_index := -1) -> bool:
+	var member := trait_member(id)
+	if not can_attribute() or slot < 0 or slot >= part_capacity(member): return false
+	var parts := equipped_parts(member).duplicate()
+	parts.resize(part_capacity(member))
+	var previous = parts[slot]
+	if inventory_index == -1 and previous == null: return false
+	if inventory_index < -1 or inventory_index >= unequipped_parts.size(): return false
+	var hp_before := Traits.hp_bonus(parts)
+	parts[slot] = null if inventory_index < 0 else unequipped_parts.pop_at(inventory_index)
+	if previous != null: unequipped_parts.append(previous)
+	member.parts = parts
+	member.erase("sacrifice_traits")
+	member.max_hp += Traits.hp_bonus(parts)-hp_before
+	member.hp = member.max_hp
+	return true
+
+func upgrade_cost(id: String, kind: String) -> int:
+	var member := trait_member(id)
+	if member.is_empty() or not CORPSE_UPGRADES.has(kind): return 0
+	if not is_confidant(member) and (member.type != "pale_lady" or kind == "ap"): return 0
+	var count := int(member.get("corpse_upgrades",{}).get(kind,0))
+	var prices: Array = CORPSE_UPGRADES[kind]
+	return int(prices[count]) if count < prices.size() else 0
+
+func upgrade_with_remains(id: String, kind: String) -> bool:
+	var price := upgrade_cost(id,kind)
+	if not can_attribute() or price == 0 or corpse_remains < price: return false
+	var member := trait_member(id)
+	corpse_remains -= price
+	if not member.has("corpse_upgrades"): member.corpse_upgrades = {}
+	member.corpse_upgrades[kind] = int(member.corpse_upgrades.get(kind,0))+1
+	match kind:
+		"hp":
+			member.max_hp += 5
+			member.hp += 5
+		"damage": member.damage_bonus = int(member.get("damage_bonus",0))+1
+		"ap": member.ap_bonus = int(member.get("ap_bonus",0))+1
+	return true
+
+func buy_skeleton_summon() -> bool:
+	if not can_attribute() or corpse_remains < 3 or trait_member("pale_lady").is_empty(): return false
+	corpse_remains -= 3
+	skeleton_summons += 1
+	return true
+
+func sync_summons(result):
+	if result != battle: return
+	var hero: Dictionary = result.unit("pale_lady")
+	skeleton_summons = mini(skeleton_summons,int(hero.get("skeleton_summons_left",skeleton_summons)))
+
+func summon_pool() -> Array:
+	return starting_summon_pool
+
+func recruit_with_remains() -> bool:
+	var pool := summon_pool()
+	if not can_attribute() or corpse_remains < 5 or pool.is_empty(): return false
+	corpse_remains -= 5
+	var kind: String = pool[route_rng.randi_range(0,pool.size()-1)]
+	grant_followers({kind:1})
 	return true
 
 func sacrifice_for_elite(id: String) -> bool:
 	return sacrifice_batch_for_elite([id])
 
 func can_sacrifice_for_elite(ids: Array, kind := "revenant") -> bool:
-	if route_id == 3 and (elite_sacrifice_progress >= 5 or ids.size() > 5-elite_sacrifice_progress): return false
+	if elite_sacrifice_progress+ids.size() > ELITE_SACRIFICE_COST: return false
+	if not ids.all(func(id): return str(trait_member(id).get("type","")).begins_with("hollow_")): return false
 	if kind not in ELITE_TYPES or roster.any(func(m): return m.type == kind): return false
 	return can_attribute() and ids.size() in range(1,ELITE_SACRIFICE_COST+1) and valid_payment(ids,ids.size())
 
@@ -429,27 +547,6 @@ func sacrifice_batch_for_elite(ids: Array, kind := "revenant") -> bool:
 			summoned_id = "summoned_%s_%d" % [kind,elite_summon_serial]
 		var health := int(definitions[kind].hp)
 		roster.append({"id":summoned_id,"type":kind,"hp":health,"max_hp":health,"sacrifice_traits":[]})
-	return true
-
-func attribute(donor_id: String, recipient_id: String, replace_slot := -1) -> bool:
-	if not can_attribute() or donor_id == recipient_id: return false
-	var donor := trait_member(donor_id)
-	var recipient := trait_member(recipient_id)
-	if donor.is_empty() or recipient.is_empty() or donor.type == "pale_lady": return false
-	var source := Traits.source(str(donor.type))
-	if not Traits.EFFECTS.has(source): return false
-	var slots: Array = recipient.get("sacrifice_traits",[]).duplicate()
-	if replace_slot < -1 or replace_slot >= slots.size(): return false
-	if replace_slot == -1 and slots.size() >= Traits.capacity(recipient): return false
-	var previous_hp := Traits.hp_bonus(slots)
-	if replace_slot >= 0: slots[replace_slot] = source
-	else: slots.append(source)
-	var delta := Traits.hp_bonus(slots)-previous_hp
-	recipient.sacrifice_traits = slots
-	recipient.max_hp = maxi(1,int(recipient.max_hp)+delta)
-	recipient.hp = clampi(int(recipient.hp)+delta,1,int(recipient.max_hp))
-	roster = roster.filter(func(member): return member.id != donor_id)
-	formation.erase(donor_id)
 	return true
 
 func node() -> Dictionary:
@@ -474,6 +571,7 @@ func choose_followers(index: int) -> bool:
 	if state not in ["choice","relic"] or pending_relic != "": return false
 	var offers: Array = node().get("offers",[])
 	if index < 0 or index >= offers.size(): return false
+	if stage == 1: starting_summon_pool = offers[index].keys()
 	grant_followers(offers[index])
 	completed = stage
 	state = "camp"
@@ -488,16 +586,37 @@ func valid_payment(ids: Array, count: int = 3) -> bool:
 		seen[id] = true
 	return true
 
+func corpse_return_value(id: String) -> int:
+	var member := trait_member(id)
+	if member.is_empty() or not str(member.type).begins_with("hollow_"): return 0
+	var tier := int(definitions[member.type].get("tier",0))
+	return int({1:3,2:6,3:8}.get(tier,0))
+
+func return_servant_to_remains(id: String) -> bool:
+	if not can_attribute(): return false
+	var value := corpse_return_value(id)
+	if value <= 0: return false
+	consume_payment([id])
+	corpse_remains += value
+	return true
+
 func consume_payment(ids: Array):
+	for id in ids:
+		var member := trait_member(id)
+		unequipped_parts.append_array(member.get("parts",[]).filter(func(part): return part != null))
 	roster = roster.filter(func(m): return m.id not in ids)
-	for id in ids: formation.erase(id)
+	for id in ids:
+		formation.erase(id)
+		reserve_placement.erase(id)
 
-func shop_price(_kind: String) -> int:
-	return 3
+func shop_price(kind: String) -> int:
+	return int(definitions.get(kind,{}).get("tier",0))*5
 
-func buy(kind: String, ids: Array) -> bool:
-	if state != "shop" or kind not in node().goods or kind in shop_bought or not valid_payment(ids,shop_price(kind)): return false
-	consume_payment(ids)
+func buy(kind: String) -> bool:
+	if state != "shop" or kind not in node().goods or kind in shop_bought: return false
+	var price := shop_price(kind)
+	if price <= 0 or corpse_remains < price: return false
+	corpse_remains -= price
 	shop_bought.append(kind)
 	grant_followers({kind:1})
 	return true
@@ -505,7 +624,7 @@ func buy(kind: String, ids: Array) -> bool:
 func sacrifice_for_relic(ids: Array) -> bool:
 	if state != "relic" or pending_relic != "" or not valid_payment(ids): return false
 	var pool: Array = relic_definitions.keys().filter(func(key): return key not in relics)
-	if pool.is_empty(): pool = relic_definitions.keys()
+	if pool.is_empty(): return false
 	consume_payment(ids)
 	pending_relic = pool[route_rng.randi_range(0,pool.size()-1)]
 	if relics.size() < 3: accept_relic()
@@ -526,14 +645,8 @@ func accept_relic(discard := "") -> bool:
 	state = "camp"
 	return true
 
-func add_resurrection_progress(amount: int):
-	resurrection_progress += maxi(0,amount)
-	while resurrection_progress >= resurrection_limit+1:
-		resurrection_progress -= resurrection_limit+1
-		resurrection_limit += 1
-
 func claim_ready_elite(kind: String) -> bool:
-	if not can_attribute() or elite_sacrifice_progress < 5 or kind not in ELITE_TYPES or roster.any(func(m): return m.type == kind): return false
+	if not can_attribute() or elite_sacrifice_progress < ELITE_SACRIFICE_COST or kind not in ELITE_TYPES or roster.any(func(m): return m.type == kind): return false
 	elite_sacrifice_progress = 0
 	elite_summon_serial += 1
 	var health := int(definitions[kind].hp)

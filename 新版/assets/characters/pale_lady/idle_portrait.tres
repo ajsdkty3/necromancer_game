@@ -1,10 +1,10 @@
 [gd_resource type="Resource" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/UnitPortrait.gd" id="1"]
-[ext_resource type="Texture2D" path="res://assets/characters/pale_lady/apostle_ice_crown.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/characters/necromancer/necromancer.png" id="2"]
 
 [resource]
 script = ExtResource("1")
 texture = ExtResource("2")
-region = Rect2(138, 80, 890, 1113)
-outline = PackedVector2Array(138, 80, 1028, 80, 1028, 1193, 138, 1193)
+region = Rect2(190, 0, 870, 1254)
+outline = PackedVector2Array(190, 0, 1060, 0, 1060, 1254, 190, 1254)

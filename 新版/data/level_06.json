@@ -16,7 +16,7 @@
       "type": "hollow_ghoul",
       "team": "undead",
       "position": [5, 3],
-      "autonomous": true
+      "autonomous": false
     },
     {
       "id": "scavenger",

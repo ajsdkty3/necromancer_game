@@ -7,7 +7,8 @@ func fixture(kind := "raider"):
 	var entries := [
 		{"id":"player","type":"pale_knight","team":"undead","position":[0,1]},
 		{"id":"enemy","type":kind,"team":"human","faction":"bandit","position":[4,1]},
-		{"id":"dead","type":"scavenger","team":"human","faction":"bandit","position":[2,1]}]
+		{"id":"dead","type":"scavenger","team":"human","faction":"bandit","position":[2,1]},
+		{"id":"reserve","type":"scavenger","team":"human","faction":"bandit","position":[5,1]}]
 	for entry in entries: entry["name"] = entry.id
 	var rocks: Array = []
 	for x in 6:

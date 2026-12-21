@@ -1,4 +1,4 @@
-﻿extends SceneTree
+extends SceneTree
 
 const Rules = preload("res://scripts/Rules.gd")
 const Planner = preload("res://scripts/TacticalPlanner.gd")
@@ -15,9 +15,9 @@ func _initialize():
 	var undead: Dictionary = e.unit("undead")
 	assert(bandit.morale == 10 and not undead.has("morale"))
 	e.hit(undead,bandit,3,"test")
-	assert(bandit.hp == 12 and bandit.morale == 9)
+	assert(bandit.hp == 37 and bandit.morale == 9)
 	e.die(e.unit("ally"))
-	assert(bandit.morale == 1)
+	assert(bandit.morale == 1 and bandit.fled and e.unit("bandit_corpse").is_empty())
 	assert(not e.unit("ally_corpse").has("morale"))
 	for seed_value in 20:
 		e = Rules.new(seed_value,true,1,setup)
@@ -30,9 +30,9 @@ func _initialize():
 		assert(copy.unit("bandit") == bandit)
 		assert(e.events.any(func(event): return event.kind == "morale" and event.result == "collapse"))
 		assert(bandit.morale_collapsed and bandit.morale == 0 and e.rng.state == rng_state)
-		assert(e.unit_definition(bandit).damage == 5)
+		assert(e.unit_definition(bandit).damage == 4)
 		e.hit(undead,bandit,3,"test")
-		assert(bandit.hp == 10,"collapse does not increase incoming damage")
+		assert(bandit.hp == 35,"collapse does not increase incoming damage")
 		e.phase = "human"
 		e.human_order = ["bandit","ally"]
 		e.human_index = 0

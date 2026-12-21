@@ -12,12 +12,12 @@
     {"kind":"fence","position":[7,4]},
     {"kind":"banner","position":[10,7]}
   ],
-  "obstacles": [[9,1],[6,2],[8,6],[5,5],[7,4]],
+  "obstacles": [[9,1],[6,2],[8,6],[5,5],[7,4],[10,7]],
   "units": [
     {"id":"pale_lady","type":"pale_lady","team":"undead","position":[2,4]},
-    {"id":"hook","type":"hollow_skeleton","team":"undead","autonomous":true,"position":[3,3]},
-    {"id":"bow","type":"hollow_skeleton_bow","team":"undead","autonomous":true,"position":[3,4]},
-    {"id":"spear","type":"hollow_skeleton_spear","team":"undead","autonomous":true,"position":[3,6]},
+    {"id":"hook","type":"hollow_skeleton","team":"undead","autonomous":false,"position":[3,3]},
+    {"id":"bow","type":"hollow_skeleton_bow","team":"undead","autonomous":false,"position":[3,4]},
+    {"id":"spear","type":"hollow_skeleton_spear","team":"undead","autonomous":false,"position":[3,6]},
     {"id":"brute","type":"brute","team":"human","faction":"bandit","position":[9,4]},
     {"id":"ambusher","type":"ambusher","team":"human","faction":"bandit","position":[10,5]},
     {"id":"scavenger","type":"scavenger","team":"human","faction":"bandit","position":[8,3]},

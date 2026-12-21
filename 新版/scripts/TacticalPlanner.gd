@@ -24,9 +24,12 @@ static func restore(o: Dictionary):
 	e.regen = int(o.regen)
 	e.round_number = int(o.round)
 	e.phase = o.phase
+	e.first_team = o.get("first_team","undead")
+	e.initiative_dice = o.get("initiative_dice",{}).duplicate()
 	e.winner = o.winner
 	e.human_order = o.human_order.duplicate()
 	e.human_index = int(o.human_index)
+	e.bandit_focus_id = o.get("bandit_focus_id","")
 	e.undead_order = o.get("undead_order",[]).duplicate()
 	e.undead_base_order = o.get("undead_base_order",e.undead_order).duplicate()
 	e.undead_index = int(o.get("undead_index",0))
@@ -34,8 +37,6 @@ static func restore(o: Dictionary):
 	if o.has("rng_state"): e.rng.state = int(o.rng_state)
 	e.relics = o.get("relics",[]).duplicate()
 	e.relic_round = int(o.get("relic_round",-1))
-	e.resurrection_limit = int(o.get("resurrection_limit",0))
-	e.resurrection_remaining = int(o.get("resurrection_remaining",0))
 	e.hollow_command = o.get("hollow_command",{}).duplicate(true)
 	e.initial_team_sizes = o.get("initial_team_sizes",{}).duplicate(true)
 	e.morale_half_loss_applied = o.get("morale_half_loss_applied",{}).duplicate(true)
@@ -50,20 +51,12 @@ static func distance(a: Vector2i, b: Vector2i) -> int:
 static func living(e, team: String) -> Array:
 	return e.units.filter(func(u): return u.alive and not u.corpse and u.team == team)
 
-func plan(o: Dictionary) -> Dictionary:
+func plan(o: Dictionary, prefer_focus := true) -> Dictionary:
 	explored = 0
 
 	var initial = restore(o)
 	bandits = living(initial,"human").any(func(u): return u.get("faction", "") == "bandit")
-	focus_id = ""
-	if bandits:
-		var best_cost := INF
-		for enemy in living(initial,"undead"):
-			var cost := float(enemy.hp) * 0.7
-			for ally in living(initial,"human"): cost += distance(Rules.cell(ally.position),Rules.cell(enemy.position))
-			if cost < best_cost:
-				best_cost = cost
-				focus_id = enemy.id
+	focus_id = initial.bandit_focus().get("id","") if bandits and prefer_focus else ""
 	var beam: Array = [{"state":initial, "actions":[], "score":evaluate(initial)}]
 	# 一层对应一个单位的完整行动。顺序由规则决定，不能返回已结束的单位。
 	for stage in 1:
@@ -213,7 +206,7 @@ func position_value(e, actor: Dictionary, p: Vector2i) -> float:
 		# Moving farther beyond that gives no additional benefit.
 		if enemies.any(func(enemy): return Rules.adjacent4(p,Rules.cell(enemy.position))): score -= 15.0
 		return score
-	if bandits and focus_id != "":
+	if bandits:
 		var target := melee_target(e,actor)
 		if not target.is_empty():
 			var t := Rules.cell(target.position)

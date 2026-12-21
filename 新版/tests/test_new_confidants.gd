@@ -59,7 +59,7 @@ func run():
 		assert(e.unit("actor").hp == (10 if collapsed else 11))
 	e = make("hans")
 	act(e,"APPETIZER","friend")
-	assert(not e.unit("friend").alive and e.unit("friend_corpse").alive and e.unit_definition(e.unit("actor")).damage == 4)
+	assert(not e.unit("friend").alive and e.unit("friend_corpse").is_empty() and e.unit_definition(e.unit("actor")).damage == 4)
 	e.unit("actor").ap = 5
 	e.unit("enemy").hp = 3
 	act(e,"PREPARE","enemy")
@@ -122,11 +122,11 @@ func run():
 		assert(c.sacrifice_batch_for_elite(ids,kind))
 		assert(not c.can_sacrifice_for_elite(["missing"],kind))
 	assert(c.formation_positions().has("pale_lady"))
-	assert(c.formation_slots()[1].filter(func(id): return id != "").size() == 3)
+	assert(c.formation_slots()[1].filter(func(id): return id != "").size() == 4)
 	assert(not c.bench_member("pale_lady"))
 	var reserves: Array = c.reserve_members()
 	assert(not c.move_formation_member(reserves[0].id,1,c.formation_slots()[1].find("pale_lady")))
-	# Hans grows in battle but roster damage and casualties are restored afterwards.
+	# Hans keeps no combat damage bonus and the sacrificed servant is lost.
 	var camp = Campaign.new()
 	camp.start_new(42)
 	camp.stage = 4
@@ -143,7 +143,7 @@ func run():
 	for victim in battle.units.duplicate():
 		if victim.alive and victim.team == "human" and not victim.corpse: battle.die(victim)
 	assert(camp.resolve(battle))
-	assert(camp.member_definition(camp.trait_member("chef")).damage == 1 and camp.trait_member("food").hp == 15)
+	assert(camp.member_definition(camp.trait_member("chef")).damage == 1 and camp.trait_member("food").is_empty())
 	# UI uses shared legal actions and supports the two-stage teleport selection.
 	var scene = load("res://Battle.tscn").instantiate()
 	root.add_child(scene)

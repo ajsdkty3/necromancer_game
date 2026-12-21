@@ -57,10 +57,12 @@ func run():
 	check(e.unit("target").hp == 46 and e.unit("target").position == [6,5],"surrounded bruised attack deals 4 and pushes")
 	for row in [["butcher","LACERATE",1],["butcher","LACERATE",3],["dog","BITE",1]]:
 		e = fixture(row[0])
+		if row[0] == "butcher": e.unit("target").wounds = row[2]
 		if row[2] == 3: surround(e)
 		check(e.validate({"actor":"actor","kind":row[1],"target":"target"}),"new action legal")
 		e.execute({"actor":"actor","kind":row[1],"target":"target"})
-		check(e.unit("target").wounds == (3 if row[2] == 3 else 2) if row[0] == "butcher" else e.unit("target").wounds == 1,"scaled butcher wounds and fixed dog wound")
+		check(e.unit("target").wounds == row[2],"butcher keeps existing wounds and dog applies one wound")
+		if row[0] == "butcher": check(e.unit("target").hp == 50-2-int(row[2])-int(row[2] == 3),"lacerate adds existing wounds to damage")
 		var hp := int(e.unit("target").hp)
 		e.finish_unit(e.unit("target"))
 		check(e.unit("target").hp == hp-(1 if int(row[2]) > 0 else 0),"wounds independent")
