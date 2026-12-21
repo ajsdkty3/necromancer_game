@@ -6,6 +6,6 @@
     {"id":"pale_lady","type":"pale_lady","team":"undead","position":[0,2],"skeleton_summons_left":3},
     {"id":"guard","type":"hollow_skeleton_sword","team":"undead","position":[2,2],"autonomous":false},
     {"id":"scavenger","type":"scavenger","team":"human","faction":"bandit","position":[3,3]},
-    {"id":"ambusher","type":"ambusher","team":"human","faction":"bandit","position":[5,3]}
+    {"id":"whipper","type":"whipper","team":"human","faction":"bandit","position":[5,3]}
   ]
 }

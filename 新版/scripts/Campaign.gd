@@ -30,7 +30,10 @@ var nodes: Dictionary
 var relic_definitions: Dictionary
 var relics: Array = []
 var skeleton_summons := 0
+var battle_summon_type := "hollow_skeleton_sword"
+var corpse_summon_type := "hollow_skeleton_sword"
 var unequipped_parts: Array = []
+var part_placement: Dictionary = {}
 var starting_summon_pool: Array = []
 var pending_relic := ""
 var shop_bought: Array = []
@@ -46,7 +49,7 @@ var encounter_pools: Array
 var encounters: Dictionary = {}
 var battle_seeds: Dictionary = {}
 var route_rng := RandomNumberGenerator.new()
-const TIER_ONE = ["zombie","ghoul","bloodkin","wraith","skeleton","skeleton_bow","skeleton_spear","skeleton_sword","skull","abomination","maggot"]
+const TIER_ONE = ["zombie","ghoul","bloodkin","wraith","skeleton","skeleton_bow","skeleton_spear","skeleton_sword","skeleton_hammer","skeleton_chain","skull","abomination","maggot"]
 
 var uses_branching_map := false
 
@@ -82,7 +85,10 @@ func start_new(seed_value: int = -1):
 	completed = 0
 	relics.clear()
 	skeleton_summons = 0
+	battle_summon_type = "hollow_skeleton_sword"
+	corpse_summon_type = "hollow_skeleton_sword"
 	unequipped_parts.clear()
+	part_placement.clear()
 	starting_summon_pool.clear()
 	pending_relic = ""
 	shop_bought.clear()
@@ -169,20 +175,26 @@ func formation_slots() -> Array:
 					break
 	return rows
 
+func formation_row_order() -> Array:
+	return [0,2,1] if route_id == 2 and unified_formation else [0,1]
+
+func formation_row_label(row: int) -> String:
+	return ["前排","后排","中排"][row]
+
 func unified_formation_slots() -> Array:
-	var rows := [[],[]]
+	var rows := [[],[],[]] if route_id == 2 else [[],[]]
 	for row in rows:
 		row.resize(formation_columns)
 		row.fill("")
 	var protagonist := trait_member("pale_lady")
 	if not protagonist.is_empty():
-		var place := clampi(int(formation.get("pale_lady",formation_columns+3)),0,2*formation_columns-1)
+		var place := clampi(int(formation.get("pale_lady",formation_columns+3)),0,rows.size()*formation_columns-1)
 		rows[place/formation_columns][place%formation_columns] = "pale_lady"
 	var deployed := 0
 	for member in roster:
 		if member.type == "pale_lady" or deployed >= ACTIVE_FOLLOWER_LIMIT: continue
 		var place := int(formation.get(member.id,-1))
-		if place < 0 or place >= 2*formation_columns: continue
+		if place < 0 or place >= rows.size()*formation_columns: continue
 		var row := place/formation_columns
 		var column := place%formation_columns
 		if rows[row][column] != "": continue
@@ -202,10 +214,12 @@ func unified_formation_slots() -> Array:
 func formation_positions() -> Dictionary:
 	var positions := {}
 	var slots := formation_slots()
-	for row in 2:
+	for row in slots.size():
 		for column in formation_columns:
 			var id: String = slots[row][column]
-			if id != "": positions[id] = [ALLY_FRONT_COLUMN if row == 0 else ALLY_REAR_COLUMN,column + (1 if route_id >= 2 else 0)]
+			if id != "":
+				var x: int = [3,1,2][row] if route_id == 2 else (ALLY_FRONT_COLUMN if row == 0 else ALLY_REAR_COLUMN)
+				positions[id] = [x,column + (1 if route_id >= 2 else 0)]
 	return positions
 
 func can_edit_formation() -> bool:
@@ -214,16 +228,18 @@ func can_edit_formation() -> bool:
 func save_formation_slots(slots: Array):
 	formation.clear()
 	for member in roster: formation[member.id] = -1
-	for row in 2:
+	for row in slots.size():
 		for i in formation_columns:
 			if slots[row][i] != "": formation[slots[row][i]] = i+row*formation_columns if unified_formation else i
 
 func move_formation_member(id: String, row: int, column: int) -> bool:
-	if not can_edit_formation() or row < 0 or row >= 2 or column < 0 or column >= formation_columns: return false
+	if not can_edit_formation() or row < 0 or row >= formation_row_order().size() or column < 0 or column >= formation_columns: return false
 	var member := trait_member(id)
 	if member.is_empty() or (not unified_formation and formation_row(member) != row): return false
 	var slots := formation_slots()
-	var from_row := 1 if unified_formation and id in slots[1] else (0 if unified_formation else row)
+	var from_row := row
+	for candidate in slots.size():
+		if id in slots[candidate]: from_row = candidate
 	var previous: int = slots[from_row].find(id)
 	if from_row == row and previous == column: return false
 	if previous < 0 and trait_member(str(slots[row][column])).get("type","") == "pale_lady": return false
@@ -281,7 +297,9 @@ func bench_member(id: String, target := -1) -> bool:
 		reserves[previous_reserve] = displaced
 	else:
 		var slots := formation_slots()
-		var row := (1 if id in slots[1] else 0) if unified_formation else formation_row(member)
+		var row := formation_row(member)
+		for candidate in slots.size():
+			if id in slots[candidate]: row = candidate
 		var previous: int = slots[row].find(id)
 		if previous < 0: return false
 		if not unified_formation and displaced != "" and formation_row(trait_member(displaced)) != row: return false
@@ -296,7 +314,11 @@ func reserve_members() -> Array:
 	var deployed := formation_positions()
 	return roster.filter(func(member): return not deployed.has(member.id))
 
+func bandit_front_column() -> int:
+	return 10 if route_id == 2 else BANDIT_FRONT_COLUMN
+
 func scattered_bandit_deployment(enemies: Dictionary, rows: int, seed_value: int) -> Array:
+	if route_id == 2: return compact_bandit_deployment(enemies,rows,seed_value)
 	var deployment_rng := RandomNumberGenerator.new()
 	deployment_rng.seed = seed_value
 	var groups: Array = [[],[]]
@@ -332,7 +354,7 @@ func scattered_bandit_deployment(enemies: Dictionary, rows: int, seed_value: int
 					column = candidate
 					break
 			var slot: Dictionary = available[column].pop_front()
-			members[i].position = [BANDIT_FRONT_COLUMN+group*BANDIT_GROUP_WIDTH+column,int(slot.y)]
+			members[i].position = [bandit_front_column()+group*BANDIT_GROUP_WIDTH+column,int(slot.y)]
 			deployed.append(members[i])
 	return deployed
 
@@ -351,14 +373,17 @@ func launch():
 	if not battle_seeds.has(stage): battle_seeds[stage] = route_rng.randi()
 	var encounter := current_encounter()
 	var positions_by_id := formation_positions()
-	var rows := 15 if route_id >= 2 else 10
+	var rows := 15 if route_id >= 3 else 10
 	for position in positions_by_id.values():
 		rows = maxi(rows,int(position[1])+1)
 	var entries: Array = []
 	for member in roster:
 		if not positions_by_id.has(member.id): continue
 		var entry := {"id":member.id,"name":definitions[member.type].name,"type":member.type,"team":"undead","position":positions_by_id[member.id],"autonomous":false,"growth_hits":int(member.get("growth_hits",0)),"damage_bonus":int(member.get("damage_bonus",0)),"ap_bonus":int(member.get("ap_bonus",0)),"sacrifice_traits":equipped_parts(member).filter(func(part): return part != null)}
-		if member.type == "pale_lady": entry.skeleton_summons_left = skeleton_summons
+		if member.type == "pale_lady":
+			entry.skeleton_summons_left = skeleton_summons
+			entry.battle_summon_type = battle_summon_type
+			entry.corpse_summon_type = corpse_summon_type
 		entries.append(entry)
 	if route_id >= 2:
 		entries.append_array(scattered_bandit_deployment(encounter.enemies,rows,int(battle_seeds[stage])))
@@ -371,7 +396,7 @@ func launch():
 			for number in int(encounter.enemies[archetype]):
 				entries.append({"id":"%s_%d" % [archetype,number],"name":definitions[archetype].name,"type":archetype,"team":"human","faction":"bandit","position":positions[index]})
 				index += 1
-	var setup := {"name":"%s · 第%d节点 · %s" % [route_name,stage,encounter_label(encounter)],"width":20 if route_id >= 2 else 24,"height":rows,"seed":battle_seeds[stage],"obstacles":[],"units":entries,"relics":relics.duplicate()}
+	var setup := {"name":"%s · 第%d节点 · %s" % [route_name,stage,encounter_label(encounter)],"width":14 if route_id == 2 else (20 if route_id >= 3 else 24),"height":rows,"seed":battle_seeds[stage],"obstacles":[],"units":entries,"relics":relics.duplicate()}
 	configure_battle_terrain(setup)
 	battle = Rules.new(int(battle_seeds[stage]),true,1,setup)
 	for member in roster:
@@ -426,7 +451,10 @@ func confirm_rewards() -> bool:
 
 func member_definition(member: Dictionary) -> Dictionary:
 	var effective := member.duplicate()
-	if member.type == "pale_lady": effective.skeleton_summons_left = skeleton_summons
+	if member.type == "pale_lady":
+		effective.skeleton_summons_left = skeleton_summons
+		effective.battle_summon_type = battle_summon_type
+		effective.corpse_summon_type = corpse_summon_type
 	effective.sacrifice_traits = equipped_parts(member).filter(func(part): return part != null)
 	return Rules.effective_definition(definitions,effective)
 
@@ -472,7 +500,7 @@ func change_part(id: String, slot: int, inventory_index := -1) -> bool:
 	if inventory_index == -1 and previous == null: return false
 	if inventory_index < -1 or inventory_index >= unequipped_parts.size(): return false
 	var hp_before := Traits.hp_bonus(parts)
-	parts[slot] = null if inventory_index < 0 else unequipped_parts.pop_at(inventory_index)
+	parts[slot] = null if inventory_index < 0 else take_inventory_part(inventory_index)
 	if previous != null: unequipped_parts.append(previous)
 	member.parts = parts
 	member.erase("sacrifice_traits")
@@ -483,7 +511,7 @@ func change_part(id: String, slot: int, inventory_index := -1) -> bool:
 func upgrade_cost(id: String, kind: String) -> int:
 	var member := trait_member(id)
 	if member.is_empty() or not CORPSE_UPGRADES.has(kind): return 0
-	if not is_confidant(member) and (member.type != "pale_lady" or kind == "ap"): return 0
+	if not is_confidant(member): return 0
 	var count := int(member.get("corpse_upgrades",{}).get(kind,0))
 	var prices: Array = CORPSE_UPGRADES[kind]
 	return int(prices[count]) if count < prices.size() else 0
@@ -651,4 +679,104 @@ func claim_ready_elite(kind: String) -> bool:
 	elite_summon_serial += 1
 	var health := int(definitions[kind].hp)
 	roster.append({"id":"summoned_%s_%d" % [kind,elite_summon_serial],"type":kind,"hp":health,"max_hp":health,"sacrifice_traits":[]})
+	return true
+
+func compact_bandit_deployment(enemies: Dictionary, rows: int, seed_value: int) -> Array:
+	var deployment_rng := RandomNumberGenerator.new()
+	deployment_rng.seed = seed_value
+	var groups: Array = [[],[]]
+	for kind in enemies:
+		var ranged := int(definitions[kind].get("ranged_range",0)) > 0
+		for number in int(enemies[kind]):
+			groups[int(ranged)].append({"id":"%s_%d" % [kind,number],"name":definitions[kind].name,"type":kind,"team":"human","faction":"bandit"})
+	var available: Array = [[],[],[]]
+	for column in 3:
+		for y in rows:
+			available[column].append({"y":y,"score":absf(y-(rows-1)*0.5)+deployment_rng.randf_range(0,3)})
+		available[column].sort_custom(func(a,b): return a.score < b.score)
+	var result: Array = []
+	for group in 2:
+		var preference := [0,1,2] if group == 0 else [2,1,0]
+		for i in groups[group].size():
+			var column: int = preference[i%2]
+			if available[column].is_empty():
+				for candidate in preference:
+					if not available[candidate].is_empty():
+						column = candidate
+						break
+			assert(not available[column].is_empty(),"Enemy deployment exceeds three-column capacity")
+			var slot: Dictionary = available[column].pop_front()
+			var member: Dictionary = groups[group][i]
+			member.position = [bandit_front_column()+column,int(slot.y)]
+			result.append(member)
+	return result
+
+func free_part_slot(id: String) -> int:
+	var member := trait_member(id)
+	if member.is_empty(): return -1
+	var parts := equipped_parts(member)
+	for slot in part_capacity(member):
+		if slot >= parts.size() or parts[slot] == null: return slot
+	return -1
+
+func equip_inventory_part(id: String, index: int) -> bool:
+	var slot := free_part_slot(id)
+	return slot >= 0 and change_part(id,slot,index)
+
+func return_part(index: int) -> bool:
+	if not can_attribute() or index < 0 or index >= unequipped_parts.size(): return false
+	take_inventory_part(index)
+	corpse_remains += 1
+	return true
+
+func inventory_slots() -> Array:
+	var count := maxi(24,unequipped_parts.size()+4)
+	for index in part_placement:
+		if int(index) < unequipped_parts.size(): count = maxi(count,int(part_placement[index])+1)
+	count = ceili(count/4.0)*4
+	var slots: Array = []
+	slots.resize(count)
+	slots.fill(-1)
+	for index in unequipped_parts.size():
+		var place := int(part_placement.get(index,-1))
+		if place >= 0 and place < slots.size() and slots[place] == -1: slots[place] = index
+	for index in unequipped_parts.size():
+		if index in slots: continue
+		var place := slots.find(-1)
+		slots[place] = index
+		part_placement[index] = place
+	return slots
+
+func move_inventory_part(index: int, destination: int) -> bool:
+	if not can_attribute() or index < 0 or index >= unequipped_parts.size(): return false
+	var slots := inventory_slots()
+	if destination < 0 or destination >= slots.size(): return false
+	var source := slots.find(index)
+	if source == destination: return false
+	var other: int = slots[destination]
+	part_placement[index] = destination
+	if other >= 0: part_placement[other] = source
+	return true
+
+func take_inventory_part(index: int):
+	inventory_slots()
+	var value = unequipped_parts.pop_at(index)
+	var updated := {}
+	for old_index in part_placement:
+		if int(old_index) == index: continue
+		updated[int(old_index)-int(int(old_index)>index)] = part_placement[old_index]
+	part_placement = updated
+	return value
+
+func unload_part_to_inventory(id: String, equipment_slot: int, destination: int) -> bool:
+	var slots := inventory_slots()
+	if destination < 0 or destination >= slots.size() or slots[destination] != -1: return false
+	if not change_part(id,equipment_slot): return false
+	part_placement[unequipped_parts.size()-1] = destination
+	return true
+
+func configure_mage_summon(kind: String, from_corpse: bool = false) -> bool:
+	if not can_attribute() or not kind.begins_with("hollow_") or kind.trim_prefix("hollow_") not in TIER_ONE: return false
+	if from_corpse: corpse_summon_type = kind
+	else: battle_summon_type = kind
 	return true

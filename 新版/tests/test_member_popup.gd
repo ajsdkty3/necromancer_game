@@ -1,0 +1,41 @@
+extends SceneTree
+func _initialize(): call_deferred("run")
+func run():
+	var scene = load("res://Battle.tscn").instantiate()
+	root.add_child(scene)
+	scene.set_process(false)
+	scene.start_campaign(3)
+	scene.flow.buttons.choose_3.pressed.emit()
+	scene.show_team()
+	var original = scene.flow.body.get_child(0)
+	var formation: Dictionary = scene.campaign.formation_positions().duplicate(true)
+	scene.show_team_member("pale_lady")
+	await process_frame
+	assert(scene.member_dialog.visible and scene.member_dialog.exclusive)
+	assert(scene.flow.body.get_child(0) == original)
+	assert(scene.member_dialog.find_child("DetailsScroll",true,false) != null)
+	assert(scene.member_dialog.get_ok_button().text == "关闭")
+	scene.campaign.grant_followers({"skeleton_sword":1})
+	var member: Dictionary = scene.campaign.roster.back()
+	scene.show_team_member(member.id)
+	await process_frame
+	assert(scene.member_dialog.visible and scene.flow.body.get_child(0) == original)
+	assert(scene.member_dialog.title.contains("剑盾"))
+	scene.campaign.unequipped_parts.append("zombie")
+	assert(scene.campaign.change_part(member.id,0,0))
+	scene.show_team_member(member.id)
+	await process_frame
+	assert(scene.campaign.equipped_parts(member)[0] == "zombie")
+	assert(scene.flow.body.get_child(0) == original)
+	var confirm = scene.attribute_dialog("test","test","确认",func(): pass)
+	assert(confirm.get_parent() == scene.member_dialog)
+	confirm.hide()
+	confirm.queue_free()
+	scene.close_member_popup()
+	await process_frame
+	assert(not scene.member_dialog.visible and scene.flow.visible)
+	for id in formation: assert(scene.campaign.formation_positions()[id] == formation[id])
+	print("PASS member popup: overlay preserves roster, equipment refresh, nested confirmation, close")
+	scene.queue_free()
+	await process_frame
+	quit()

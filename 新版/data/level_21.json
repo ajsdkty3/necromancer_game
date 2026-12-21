@@ -107,8 +107,8 @@
       ]
     },
     {
-      "id": "ambusher_0",
-      "type": "ambusher",
+      "id": "whipper_0",
+      "type": "whipper",
       "team": "human",
       "faction": "bandit",
       "position": [
@@ -117,8 +117,8 @@
       ]
     },
     {
-      "id": "ambusher_1",
-      "type": "ambusher",
+      "id": "whipper_1",
+      "type": "whipper",
       "team": "human",
       "faction": "bandit",
       "position": [

@@ -48,7 +48,7 @@
         "enemies": {
           "butcher": 2,
           "raider": 2,
-          "ambusher": 2
+          "whipper": 2
         }
       }
     ],
@@ -69,7 +69,7 @@
           "brute": 2,
           "butcher": 2,
           "dog": 3,
-          "ambusher": 2,
+          "whipper": 2,
           "headhunter": 1
         }
       },
@@ -79,7 +79,7 @@
           "brute": 1,
           "butcher": 2,
           "raider": 3,
-          "ambusher": 2,
+          "whipper": 2,
           "headhunter": 2
         }
       }
@@ -101,7 +101,7 @@
           "brute": 2,
           "butcher": 2,
           "dog": 2,
-          "ambusher": 3,
+          "whipper": 3,
           "headhunter": 2
         }
       },
@@ -111,7 +111,7 @@
           "brute": 2,
           "butcher": 2,
           "raider": 3,
-          "ambusher": 3,
+          "whipper": 3,
           "headhunter": 2
         }
       }

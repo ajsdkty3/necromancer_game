@@ -25,7 +25,6 @@ const PORTRAITS = {
 	"vagrant": preload("res://assets/characters/vagrant/idle_portrait.tres"),
 	"dog": preload("res://assets/characters/dog/idle_portrait.tres"),
 	"raider": preload("res://assets/characters/raider/idle_portrait.tres"),
-	"ambusher": preload("res://assets/characters/ambusher/idle_portrait.tres"),
 	"butcher": preload("res://assets/characters/butcher/idle_portrait.tres"),
 	"brute": preload("res://assets/characters/brute/idle_portrait.tres"),
 	"executioner": preload("res://assets/characters/executioner/idle_portrait.tres"),

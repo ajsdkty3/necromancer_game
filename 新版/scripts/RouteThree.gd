@@ -1,9 +1,9 @@
 extends "res://scripts/Campaign.gd"
 ## A run is generated once. Every path respects the encounter count of each interval.
-const BOSS_ENEMIES = {"gor":1,"brute":1,"executioner":1,"headhunter":1,"ambusher":6}
+const BOSS_ENEMIES = {"gor":1,"brute":1,"executioner":1,"headhunter":1,"whipper":6}
 const EVENT_NAMES = ["亲信宝箱","仆从宝箱","献祭宝箱","召唤宝箱","仆从宝箱","异士之墓","屠戮之墓","恐惧之墓","禁锢之墓","腐尸之墓"]
 const EVENT_DIMENSIONS = ["冥王","冥王","石头","石头","仆从","仆从","仆从","仆从","仆从","仆从"]
-const ENEMY_POOLS = [["scavenger","vagrant","dog"],["raider","ambusher","butcher"],["brute","executioner","headhunter"]]
+const ENEMY_POOLS = [["scavenger","vagrant","dog"],["raider","whipper","butcher"],["brute","executioner","headhunter"]]
 const SYSTEM_NAMES = ["野兽系","吸血鬼系","幽灵系","骷髅系","血肉傀儡系"]
 const SYSTEM_POOLS = [["ghoul","maggot"],["bloodkin"],["wraith","skull"],Rules.SKELETON_TYPES,["zombie","abomination"]]
 var selected_system := -1
@@ -254,8 +254,8 @@ func configure_battle_terrain(setup: Dictionary):
 	setup.scenery = []
 	var terrain_rng := RandomNumberGenerator.new()
 	terrain_rng.seed = int(setup.seed) ^ 0x172B
-	var deployed_columns := range(ALLY_REAR_COLUMN,ALLY_FRONT_COLUMN+1)
-	deployed_columns.append_array(range(BANDIT_FRONT_COLUMN,BANDIT_FRONT_COLUMN+2*BANDIT_GROUP_WIDTH))
+	var deployed_columns := range(1,4) if route_id == 2 else range(ALLY_REAR_COLUMN,ALLY_FRONT_COLUMN+1)
+	deployed_columns.append_array(range(bandit_front_column(),bandit_front_column()+(3 if route_id == 2 else 2*BANDIT_GROUP_WIDTH)))
 	for unit in setup.units:
 		var column := Rules.cell(unit.position).x
 		if column not in deployed_columns: deployed_columns.append(column)
@@ -280,14 +280,15 @@ func configure_battle_terrain(setup: Dictionary):
 func scattered_bandit_deployment(enemies: Dictionary, rows: int, seed_value: int) -> Array:
 	if not enemies.has("gor"):
 		return super.scattered_bandit_deployment(enemies,rows,seed_value)
-	# Facing the player on the left: x=13 front, x=14 melee, x=15 ranged.
+	# Facing the player on the left: front, melee, then ranged.
+	var front := bandit_front_column()
 	var center := floori(float(rows)/2.0)
 	var deployment_rng := RandomNumberGenerator.new()
 	deployment_rng.seed = seed_value
-	var boss_cell := [13,0] if deployment_rng.randi_range(0,1) == 0 else [14,rows-1]
+	var boss_cell := [front,0] if deployment_rng.randi_range(0,1) == 0 else [front+1,rows-1]
 	var entries: Array = []
-	var positions := {"gor":[boss_cell],"brute":[[14,center-1]],"executioner":[[14,center+1]],
-		"headhunter":[[15,center]],"ambusher":[[15,center-3],[15,center-2],[15,center-1],[15,center+1],[15,center+2],[15,center+3]]}
+	var positions := {"gor":[boss_cell],"brute":[[front+1,center-1]],"executioner":[[front+1,center+1]],
+		"headhunter":[[front+2,center]],"whipper":[[front+2,center-3],[front+2,center-2],[front+2,center-1],[front+2,center+1],[front+2,center+2],[front+2,center+3]]}
 	for kind in enemies:
 		for number in int(enemies[kind]):
 			entries.append({"id":"%s_%d" % [kind,number],"name":definitions[kind].name,"type":kind,"team":"human","faction":"bandit","position":positions[kind][number].duplicate()})

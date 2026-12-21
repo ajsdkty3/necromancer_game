@@ -176,7 +176,7 @@ func test_gor():
 	var e = fixture()
 	e.execute({"actor":"lady","kind":"END_ALL"})
 	e.execute({"actor":"gor","kind":"BLOOD_HOOK","target":"z"})
-	assert(e.unit("z").position == [6,5] and e.unit("z").hp == 12 and e.unit("gor").ap == 2)
+	assert(e.unit("z").position == [6,5] and e.unit("z").hp == 11 and e.unit("gor").ap == 2)
 	e.unit("gor").ap = 8
 	e.execute({"actor":"gor","kind":"SHACKLE","target":"z"})
 	assert(e.unit("z").rooted)
@@ -215,7 +215,7 @@ func test_gor():
 	e.die(e.unit("z"))
 	e.execute({"actor":"lady","kind":"END_ALL"})
 	e.execute({"actor":"gor","kind":"BLOOD_HOOK","target":"z_corpse"})
-	assert(e.unit("z_corpse").position == [6,5] and e.unit("z_corpse").hp == 7)
+	assert(e.unit("z_corpse").position == [6,5] and e.unit("z_corpse").hp == 6)
 	e = fixture([{"id":"block","type":"scavenger","team":"human","position":[6,5]}])
 	e.execute({"actor":"lady","kind":"END_ALL"})
 	var plan: Dictionary = preload("res://scripts/HumanPolicy.gd").plan_snapshot(e.observation())

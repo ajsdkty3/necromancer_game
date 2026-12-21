@@ -31,7 +31,7 @@
     "title": "迷途亡者",
     "offers": [
       {
-        "ambusher": 1
+        "whipper": 1
       },
       {
         "raider": 1
@@ -53,7 +53,7 @@
         "enemies": {
           "raider": 1,
           "vagrant": 3,
-          "ambusher": 2
+          "whipper": 2
         }
       }
     ]
@@ -75,7 +75,7 @@
         "enemies": {
           "butcher": 1,
           "raider": 2,
-          "ambusher": 2
+          "whipper": 2
         }
       }
     ]
@@ -88,7 +88,7 @@
         "scavenger": 2
       },
       {
-        "ambusher": 1
+        "whipper": 1
       }
     ]
   },
@@ -114,7 +114,7 @@
         "enemies": {
           "butcher": 2,
           "vagrant": 2,
-          "ambusher": 6
+          "whipper": 6
         }
       }
     ]
@@ -149,7 +149,7 @@
       {
         "enemies": {
           "headhunter": 2,
-          "ambusher": 6,
+          "whipper": 6,
           "vagrant": 4
         }
       }

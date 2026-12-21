@@ -1,0 +1,53 @@
+extends "res://tests/test_encirclement_actions.gd"
+func skeleton(kind: String, position := [4,4]):
+	var e = fixture([entry("actor","hollow_"+kind,"undead",[3,4]),entry("target","brute","human",position),entry("reserve","scavenger","human",[9,7])])
+	e.unit("target").hp = 100
+	e.unit("target").max_hp = 100
+	return e
+func run():
+	var e = skeleton("skeleton_sword")
+	assert(e.unit_definition(e.unit("actor")).damage == 4)
+	assert(not e.unit_definition(e.unit("actor")).get("ranged_shield",false))
+	attack(e,"actor","SLASH","target")
+	assert(e.unit("target").hp == 96)
+	e = skeleton("skeleton_hammer")
+	attack(e,"actor","SLASH","target")
+	assert(e.unit("actor").position == [4,4] and e.unit("target").position == [5,4])
+	assert(e.unit("actor").ap == 2 and e.unit("target").hp == 98)
+	e = skeleton("skeleton_hammer")
+	e.obstacles.append([5,4])
+	attack(e,"actor","SLASH","target")
+	assert(e.unit("actor").position == [3,4] and e.unit("target").position == [4,4])
+	e = skeleton("skeleton_chain",[5,4])
+	attack(e,"actor","SLASH","target")
+	assert(e.unit("target").position == [4,4] and e.unit("target").hp == 98)
+	assert(not e.unit("target").get("entangled",false))
+	e = skeleton("skeleton_chain",[5,4])
+	e.obstacles.append([4,4])
+	attack(e,"actor","SLASH","target")
+	assert(e.unit("target").position == [5,4] and e.unit("target").hp == 98)
+	e = skeleton("skeleton_chain",[4,5])
+	assert(not e.validate({"actor":"actor","kind":"SLASH","target":"target"}))
+	for release in ["expiry","source_death","target_death","source_move","target_move"]:
+		e = skeleton("skeleton")
+		attack(e,"actor","SCRATCH","target")
+		assert(e.unit("actor").entangled and e.unit("target").entangled)
+		assert(e.paths("actor").is_empty())
+		e.begin_phase("human")
+		e.phase = "human"
+		assert(e.paths("target").is_empty())
+		assert(e.unit("actor").entangled and e.unit("target").entangled)
+		match release:
+			"expiry": e.begin_phase("undead")
+			"source_death": e.die(e.unit("actor"))
+			"target_death": e.die(e.unit("target"))
+			"source_move": e.force_move(e.unit("actor"),Vector2i(3,3),"test")
+			"target_move": e.force_move(e.unit("target"),Vector2i(4,3),"test")
+		assert(not e.unit("actor").entangled and not e.unit("target").entangled)
+	var c = preload("res://scripts/RouteTwo.gd").new()
+	c.start_new(9)
+	c.choose_followers(0)
+	assert(c.configure_mage_summon("hollow_skeleton_hammer"))
+	assert(c.configure_mage_summon("hollow_skeleton_chain",true))
+	print("PASS skeletons: sword, hammer follow/block, chain pull/range/block, entanglement expiration/death/displacement, summon pools")
+	quit()

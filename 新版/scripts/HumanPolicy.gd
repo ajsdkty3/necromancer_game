@@ -72,7 +72,7 @@ static func butcher_attack(e, actor: Dictionary, focus: Dictionary) -> Dictionar
 		if action.kind != "LACERATE": continue
 		var target: Dictionary = e.unit(action.target)
 		if target.corpse or target.team == actor.team: continue
-		var candidate := Vector3i(int(target.wounds),int(target.id == focus.get("id","")),-int(target.hp))
+		var candidate := Vector3i(int(target.wounds > 0),int(target.id == focus.get("id","")),-int(target.hp))
 		if candidate > rank:
 			best = action
 			rank = candidate

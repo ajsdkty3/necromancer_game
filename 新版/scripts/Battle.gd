@@ -79,7 +79,6 @@ const WASTELAND_WEAPONS := {
 	"skeleton_bow": {"attack":"arrow","damage":"arrow_hit"},
 	"scavenger": {"attack":"knife_swipe","damage":"knife_hit"},
 	"brute": {"attack":"club_swing","damage":"club_hit"},
-	"ambusher": {"attack":"arrow","damage":"arrow_hit"},
 	"vagrant": {"attack":"stone","damage":"stone_hit"},
 }
 var wasteland_wind: AudioStreamPlayer
@@ -92,6 +91,10 @@ var campaign_mode := false
 var flow
 var flow_layer: CanvasLayer
 var level := 7
+const LinearRoute = preload("res://scripts/RouteTwo.gd")
+var team_inventory
+var member_dialog: AcceptDialog
+var member_scroll: ScrollContainer
 var route_window: AcceptDialog
 var pause_overlay: PauseOverlay
 var pause_return_button: Button
@@ -152,7 +155,7 @@ var logs: Array = []
 const OPENING_SECONDS := 5.0
 const OPENING_LINES := {
 	"scavenger": {"human":"烂肉，我不怕你们！","undead":"您叫我捅谁我就捅谁"},
-	"vagrant": {"human":"神后啊，从这些亵渎之物手里救我。","undead":"死灵法师大人，我将永远做您最忠实的信徒"},
+	"vagrant": {"human":"神后啊，从这些亵渎之物手里救我。","undead":"法师大人，我将永远做您最忠实的信徒"},
 }
 var elapsed := 0.0
 const DEATH_DIALOGUE_MS := 3000
@@ -763,7 +766,7 @@ func refresh():
 			if d.get("extra_corpse",0) > 0: detail.text += "\n死亡后在八邻空格额外产生一具尸体"
 			if int(u.get("wounds",0)) > 0: detail.text += "\n创伤%d层：回合结束固定扣1血，层数减半向下取整" % u.wounds
 			if int(u.get("bruises",0)) > 0: detail.text += "\n挫伤（不可叠加）：基础伤害降至%d" % maxi(0,int(d.damage)-1)
-			for pair in [["braced","架镰中"],["protecting","护卫中"],["disarmed","缴械：无法攻击"],["stunned","眩晕：无法行动"],["rooted","定身：无法主动移动"]]:
+			for pair in [["braced","架镰中"],["protecting","护卫中"],["disarmed","缴械：无法攻击"],["stunned","眩晕：无法行动"],["rooted","定身：无法主动移动"],["entangled","纠缠：双方无法主动移动"]]:
 				if u.get(pair[0],false): detail.text += "\n" + pair[1]
 			if d.has("command_costs"):
 				for option in [
@@ -799,13 +802,14 @@ func normal_action_text(d: Dictionary) -> String:
 		"BRACE": normal_text = "架镰 · 10AP\n先击八邻格一名单位：1基础伤害\n点自身可空放；移动触发%d基础伤害\n移动解除" % d.damage
 		"BLESSING": normal_text += "9×9内一名友军（可选自己）\n当前生命、最大生命与基础伤害各+%d，持续一轮" % d.damage
 		"SLASH", "SCRATCH": normal_text += "十字一格单体 · 基础伤害×1"
-		"LACERATE": normal_text += "十字一格 · 基础伤害×1＋目标当前创伤层数的伤害"
-		"BITE": normal_text += "十字一格 · 基础伤害×1＋1创伤"
+		"EXECUTION": normal_text += "十字一格 · 基础伤害×1＋目标全部创伤层数，并消耗这些创伤"
+		"LACERATE": normal_text += "十字一格 · 基础伤害×1；目标已有创伤时额外造成4伤害"
+		"BITE": normal_text += "十字一格 · 基础伤害×1"
 		"CRUSH_ADVANCE": normal_text += "十字一格 · 基础伤害×1、挫伤并击退；受阻时目标受到1点碰撞伤害"
 		"REND": normal_text += "十字一格 · 一名敌人，基础伤害×1"
 		"SLAUGHTER": normal_text += "选择十字方向：前方及其两侧3格\n各基础伤害×1＋2创伤，含友伤"
 		"CARVE": normal_text = "割肉 · %d%s\n十字一格单体 · %d基础伤害＋1创伤" % [d.normal_cost,"AP",d.damage]
-		"STONE": normal_text = "飞石 · %d%s\n八向直线3格 · %d基础伤害＋挫伤（不可叠加）\n单位与障碍阻挡，含友伤" % [d.normal_cost,"AP",d.damage]
+		"STONE": normal_text = "飞石 · %d%s\n八向直线%d格 · %d基础伤害＋挫伤（不可叠加）\n单位与障碍阻挡，含友伤" % [d.normal_cost,"AP",d.ranged_range,d.damage]
 		"CHOP": normal_text = "双劈 · %d%s\n十字一格 · 连续2次%d基础伤害" % [d.normal_cost,"AP",d.damage]
 		"BLOOD_HOOK": normal_text = "血钩 · 6AP\n八向5格 · 基础伤害×1，拉到自身前方空格；障碍阻挡，首个单位挡射"
 		"HAMSTRING": normal_text = "断筋 · %d%s\n八方向直线5格 · %d基础伤害＋4创伤\n障碍阻挡；命中首个单位，含友伤" % [d.normal_cost,"AP",d.damage]
@@ -815,6 +819,9 @@ func normal_action_text(d: Dictionary) -> String:
 	if d.get("heal_scale",false): normal_text += "\n回复基础伤害×1生命，不超过上限"
 	if d.get("push_on_hit",false): normal_text = "%s · %dAP\n十字一格单体 · 基础伤害×1并击退，受阻时目标受到1点碰撞伤害" % [d.normal_name,d.normal_cost]
 	if d.get("root_on_hit",false): normal_text += "并定身一回合"
+	if d.get("entangle_on_hit",false): normal_text += "\n纠缠：双方无法主动移动，至施放者下次回合开始；任一方死亡或强制位移即解除"
+	if d.get("follow_push",false): normal_text += "；成功击退后跟进到目标原格"
+	if d.get("pull_on_hit",false): normal_text = "%s · %dAP\n十字两格单个敌人，基础伤害×1；向自身拖拽一格，落点被占则不拖拽" % [d.normal_name,d.normal_cost]
 	if d.normal == "SHOOT" and d.get("enemy_only",false) and not d.get("wound_scale",false):
 		normal_text = "%s · %dAP\n八方向直线%d格 · 基础伤害×1；障碍阻挡，首个单位拦截" % [d.normal_name,d.normal_cost,d.ranged_range]
 	if Rules.Elite.DESCRIPTIONS.has(d.normal): normal_text = "%s · %dAP\n%s" % [d.normal_name,d.normal_cost,Rules.Elite.DESCRIPTIONS[d.normal]]
@@ -822,11 +829,13 @@ func normal_action_text(d: Dictionary) -> String:
 	return normal_text
 
 func extra_action_description(d: Dictionary, kind: String) -> String:
+	if kind == "REVIVE_CORPSE":
+		return "4AP，选择自身四格内的一具尸体，摧毁后原地召唤%s。无需召唤次数；召唤物自动寻找敌人战斗，战后消失，不占永久队伍名额。" % d.extra_actions[kind].get("summon_name","骷髅（剑盾）")
 	if kind == "SUMMON_SKELETON":
-		return "剩余 %d 次\n在自身三格内选择一个空格，随机召唤一名Ⅰ阶骷髅。召唤物自动行动，优先攻击容易击杀的目标，战后消失。" % int(d.extra_actions[kind].remaining)
+		return "剩余 %d 次\n在自身三格内选择空格，召唤%s。召唤物自动寻找敌人战斗，战后消失，不占永久队伍名额。" % [int(d.extra_actions[kind].remaining),d.extra_actions[kind].get("summon_name","骷髅（剑盾）")]
 	var description: String = {
 		"CLEAVE":"十字一格单体 · 基础伤害×1",
-		"EXECUTION":"十字一格单体 · 3＋基础伤害×1；目标生命低于50%（向下取整）时为3＋基础伤害×2",
+		"EXECUTION":"十字一格单体 · 基础伤害×1＋目标全部创伤层数，并消耗这些创伤",
 		"SHACKLE":"十字一格 · 基础伤害×1，定身1回合；不能主动步行，仍可攻击",
 		"DEVOUR":"摧毁十字相邻的一具尸体，恢复等于尸体当前生命值的生命，不超过自身生命上限",
 		"GUARD_ALLY":"守护十字相邻一格一回合；自身位置改变即解除",
@@ -838,7 +847,7 @@ func extra_action_description(d: Dictionary, kind: String) -> String:
 
 func surround_description(_d: Dictionary, kind: String) -> String:
 	if kind == "SWEEP": return "\n无围杀增伤"
-	if kind in ["SUMMON_SKELETON","BLESSING","DEVOUR","PROTECT","GUARD_ALLY","SWAP","BLOOD_FEAST"] or (Rules.Elite.handles(kind) and kind not in Rules.Elite.ATTACKS): return ""
+	if kind in ["REVIVE_CORPSE","SUMMON_SKELETON","BLESSING","DEVOUR","PROTECT","GUARD_ALLY","SWAP","BLOOD_FEAST"] or (Rules.Elite.handles(kind) and kind not in Rules.Elite.ATTACKS): return ""
 	return "\n围杀：攻击被包围目标时，基础伤害＋1（先加成，再计算倍率与次数）"
 
 func has_kind(kind: String) -> bool:
@@ -924,7 +933,7 @@ func request_action(a: Dictionary):
 	if not engine.player_turn(): return
 	if a.has("actor") and engine.unit(a.actor).get("autonomous",false): return
 	if not engine.validate(a): return
-	if a.has("target") and a.kind not in ["BLESSING","GUARD_ALLY","SWAP","HEAL","CORPSE_AID","AWAKEN","FERRY"] and not skip_warning:
+	if a.has("target") and a.kind not in ["REVIVE_CORPSE","BLESSING","GUARD_ALLY","SWAP","HEAL","CORPSE_AID","AWAKEN","FERRY"] and not skip_warning:
 		var target: Dictionary = engine.unit(a.target)
 		if a.kind in ["SHOOT","STONE","HAMSTRING","BLOOD_HOOK"]:
 			target = engine.shot_target(engine.unit(a.actor),Rules.cell(target.position))
@@ -1236,7 +1245,7 @@ func _unhandled_input(event):
 		if event.button_index == MOUSE_BUTTON_LEFT and mode in ["SWEEP","SCREAM","DETONATE","PLAGUE"]:
 			if engine.attack_range(selected_unit(),p,false,mode): request_action({"actor":selected,"kind":mode})
 			return
-		if event.button_index == MOUSE_BUTTON_LEFT and mode in ["SWAP","DEVOUR","REND","GUARD_ALLY","CLEAVE","DISARM","BASH","CHOP","SHOOT","SLASH","SCRATCH","CARVE","STONE","HAMSTRING","BLOOD_HOOK","SHACKLE","CRUSH_ADVANCE","LACERATE","BITE","EXECUTION","BLESSING"]:
+		if event.button_index == MOUSE_BUTTON_LEFT and mode in ["REVIVE_CORPSE","SWAP","DEVOUR","REND","GUARD_ALLY","CLEAVE","DISARM","BASH","CHOP","SHOOT","SLASH","SCRATCH","CARVE","STONE","HAMSTRING","BLOOD_HOOK","SHACKLE","CRUSH_ADVANCE","LACERATE","BITE","EXECUTION","BLESSING"]:
 			if not target.is_empty(): request_action({"actor":selected,"kind":mode,"target":target.id})
 			return
 	if event.button_index == MOUSE_BUTTON_LEFT and not target.is_empty():
@@ -1448,7 +1457,7 @@ func _draw():
 				if reachable.has(hover): outline([hover],Color("b5d6e5",0.75),1.1)
 			else: outline(reachable.keys(),move_ink)
 			if reachable.has(hover): fill_tile(hover,Color(move_ink,0.34) if tabletop or is_gallows() else Color(0.2,0.6,1,0.4))
-		elif mode == "SUMMON_SKELETON" or Rules.Elite.handles(mode):
+		elif mode in ["SUMMON_SKELETON","REVIVE_CORPSE"] or Rules.Elite.handles(mode):
 			var cells: Array = []
 			for a in legal:
 				if a.kind != mode: continue
@@ -1466,7 +1475,7 @@ func _draw():
 					for p in around(hover,true)+[hover]: fill_tile(p,Color(color,0.3))
 				else: fill_tile(hover,Color(color,0.3))
 			if mode == "FERRY" and ferry_target != "": outline([Rules.cell(engine.unit(ferry_target).position)],Color.WHITE,3)
-		elif mode in ["SWAP","DEVOUR","REND","GUARD_ALLY", "SLAUGHTER", "SWEEP", "SCREAM", "DETONATE", "PLAGUE", "CLEAVE", "DISARM", "BASH", "BRACE", "CHOP", "SHOOT",   "SLASH", "SCRATCH",   "CARVE", "STONE","HAMSTRING","BLOOD_HOOK","SHACKLE","CRUSH_ADVANCE","LACERATE","BITE","EXECUTION","BLESSING"]:
+		elif mode in ["REVIVE_CORPSE","SWAP","DEVOUR","REND","GUARD_ALLY", "SLAUGHTER", "SWEEP", "SCREAM", "DETONATE", "PLAGUE", "CLEAVE", "DISARM", "BASH", "BRACE", "CHOP", "SHOOT",   "SLASH", "SCRATCH",   "CARVE", "STONE","HAMSTRING","BLOOD_HOOK","SHACKLE","CRUSH_ADVANCE","LACERATE","BITE","EXECUTION","BLESSING"]:
 			var range_cells := attack_preview_cells(selected_unit(),mode)
 			var range_color := move_ink if mode in ["BLESSING","GUARD_ALLY","SWAP"] else RED
 			outline(range_cells,range_color)
@@ -1955,7 +1964,7 @@ static func negative_statuses(u: Dictionary) -> Array:
 	if int(u.get("wounds",0)) > 0: result.append({"kind":"wounds","count":int(u.wounds),"color":Color("ff655d")})
 	if int(u.get("bruises",0)) > 0: result.append({"kind":"bruises","count":1,"color":Color("bf8aff")})
 	if u.get("disarmed",false): result.append({"kind":"disarmed","count":1,"color":Color("f1b566")})
-	if u.get("rooted",false): result.append({"kind":"rooted","count":1,"color":Color("94b6df")})
+	if u.get("rooted",false) or u.get("entangled",false): result.append({"kind":"rooted","count":1,"color":Color("94b6df")})
 	if u.get("stunned",false): result.append({"kind":"stunned","count":1,"color":Color("ffe778")})
 	return result
 
@@ -2011,11 +2020,11 @@ func show_main_menu():
 	set_wasteland_audio(false)
 	flow.reset("EXILED NECROMANCER / 流放死亡法师", "她已死去，却仍与你同行。", "率领亡灵穿过荒野，带领随从继续前行。")
 	var columns = flow.row()
-	var route = flow.card("路线一 · 荒野", "11个节点：集结、战斗、祭坛与商店。\n死灵法师独自出发，在节点1选择3僵尸或2食尸鬼。",columns)
+	var route = flow.card("路线一 · 荒野", "11个节点：集结、战斗、祭坛与商店。\n法师独自出发，在节点1选择3僵尸或2食尸鬼。",columns)
 	flow.button("start","开始游戏",show_opening_story,route)
 	if campaign_runs.has(1):
 		flow.button("continue","继续路线一",resume_campaign.bind(1),route)
-	var route_two = flow.card("路线二 · 荒野歧途", "12层分支地图 · 4–6场战斗\n树林、宝箱与墓穴；终点挑战捕人者·戈尔。",columns)
+	var route_two = flow.card("路线二 · 荒野旅途", "12个单线程节点 · 3–4场随机战斗\n前三节点召集仆从；收集亡灵部件与尸体。",columns)
 	flow.button("start_route_two","开始路线二",start_campaign.bind(2),route_two)
 	if campaign_runs.has(2):
 		flow.button("continue_route_two","继续路线二",resume_campaign.bind(2),route_two)
@@ -2036,7 +2045,7 @@ func show_opening_story():
 	flow_layer.add_child(story)
 
 func start_campaign(selected_route := 1):
-	campaign = preload("res://scripts/RouteThree.gd").new(selected_route) if selected_route in [2,3] else Campaign.new()
+	campaign = preload("res://scripts/RouteTwo.gd").new() if selected_route == 2 else (preload("res://scripts/RouteThree.gd").new(3) if selected_route == 3 else Campaign.new())
 	campaign_runs[selected_route] = campaign
 	campaign_mode = true
 	level = 101
@@ -2129,12 +2138,12 @@ func show_tests():
 	flow.button("test20","断墙遭遇战   |   10 对 10 · H 名牌 · C 视角 · V 光照 · Tab 详情",start_test.bind(BREACH_TEST))
 	flow.button("test19","荒野大会战   |   10 对 10 · C 切换视角 · V 光照 · H 名牌 · Tab 详情",start_test.bind(HOST_TEST))
 	flow.button("test18","刑场 · 微缩战棋   |   2 对 2 · 召唤骷髅 · Tab 查看详情",start_test.bind(GALLOWS_TEST))
-	var wasteland = flow.card("荒野断路","三种骷髅随死灵法师迎战强盗，枯树、板车和破栅栏会挡路。")
+	var wasteland = flow.card("荒野断路","三种骷髅随法师迎战强盗，枯树、板车和破栅栏会挡路。")
 	flow.button("test16","开始荒野场景测试",start_test.bind(16),wasteland)
 	var skeletons = flow.card("三种骷髅混编","钩镰、弓箭、长矛骷髅各 4 名。己方由玩家操控，敌方自动行动。\n敌方 4 名Ⅱ阶、8 名Ⅰ阶强盗。")
 	flow.button("test%d" % SKELETON_TEST,"开始三种骷髅混编测试",start_test.bind(SKELETON_TEST),skeletons)
 	flow.button("formation_test%d" % SKELETON_TEST,"调整站位",open_test_formation.bind(SKELETON_TEST),skeletons)
-	var summoning = flow.card("召唤骷髅测试","死灵法师与三种骷髅各 2 名，均可直接操控。\n敌方：2 猎命者、2 屠夫、2 刽子手、1 恶犬。")
+	var summoning = flow.card("召唤骷髅测试","法师与三种骷髅各 2 名，均可直接操控。\n敌方：2 猎命者、2 屠夫、2 刽子手、1 恶犬。")
 	flow.button("test%d" % SKELETON_SUMMON_TEST,"开始召唤骷髅测试",start_test.bind(SKELETON_SUMMON_TEST),summoning)
 	var columns = flow.row()
 	for destination in [7,8]:
@@ -2145,7 +2154,7 @@ func show_tests():
 		var card = flow.card(title,"己方%d名 · 敌方%d名\n保留原通关强化\n观察血钩拖人后，强盗是否包围并集火。" % [party.size(),enemies.size()],columns)
 		flow.button("test%d" % destination,"开始Boss测试",start_test.bind(destination),card)
 		flow.button("formation_test%d" % destination,"调整站位",open_test_formation.bind(destination),card)
-	var maggots = flow.card("双蛆对战","死灵法师率领2只巨大的蛆，对战2名Ⅰ阶强盗。")
+	var maggots = flow.card("双蛆对战","法师率领2只巨大的蛆，对战2名Ⅰ阶强盗。")
 	var matchups := GridContainer.new()
 	matchups.columns = 3
 	matchups.add_theme_constant_override("h_separation",12)
@@ -2163,7 +2172,7 @@ func show_tests():
 func open_test_formation(destination: int):
 	if not test_formations.has(destination):
 		var editor := Campaign.new()
-		if destination in [7,8,SKELETON_TEST]: editor.route_id = 2
+		if destination in [7,8,SKELETON_TEST]: editor.route_id = 3
 		if destination == SKELETON_TEST:
 			editor.formation_limits = [8,4]
 			editor.formation_columns = SKELETON_FORMATION_COLUMNS
@@ -2281,7 +2290,7 @@ func show_route_node():
 			var card = flow.card(title,"悬浮画像查看单位详情",columns)
 			add_recruit_bundle(card,offers[i])
 			flow.button("choose_%d" % i,"选择此项",func():
-				if campaign.choose_followers(i): show_camp()
+				if campaign.choose_followers(i): show_route_state()
 			,card)
 		if campaign.state == "relic":
 			var card = flow.card("献祭换遗物","选择3名随从永久献祭，随机获得1件未持有的遗物。与领取僵尸二选一。",columns)
@@ -2423,10 +2432,10 @@ func show_camp():
 		advance_campaign()
 		return
 	set_wasteland_audio(false)
-	flow.reset(campaign.route_name+" / 节点完成", "整顿队伍", "阵亡和献祭都会永久移除成员。可调整出战阵型，也可向献祭石献祭。")
+	flow.reset(campaign.route_name+" / 节点完成", "整顿队伍", "调整出战阵型、装配部件，或花费尸体召唤单位。" if campaign is LinearRoute else "阵亡和献祭都会永久移除成员。可调整出战阵型，也可向献祭石献祭。")
 	flow.route_progress(campaign.completed,campaign.stage,campaign.nodes)
 	var columns = flow.row()
-	var team = flow.card("队伍 · %d名随从" % campaign.roster.size(),"最多出战6名随从，另加死灵法师。\n其余单位留在候补。",columns)
+	var team = flow.card("队伍 · %d名随从" % campaign.roster.size(),"最多出战6名随从，另加法师。\n其余单位留在候补。",columns)
 	flow.button("manage","管理队伍",show_team,team)
 	if campaign.stage < campaign.last_stage:
 		var next: Dictionary = campaign.nodes[str(campaign.stage+1)]
@@ -2486,8 +2495,8 @@ func show_formation():
 	var slots: Array = formation_campaign.formation_slots()
 	var by_id := {}
 	for member in formation_campaign.roster: by_id[member.id] = member
-	for row in 2:
-		flow.label("前排" if row == 0 else "后排",19)
+	for row in formation_campaign.formation_row_order():
+		flow.label(formation_campaign.formation_row_label(row),19)
 		var grid := GridContainer.new()
 		grid.columns = formation_campaign.formation_columns
 		grid.add_theme_constant_override("h_separation",4)
@@ -2525,8 +2534,15 @@ func show_formation_member(id: String):
 	if entry.is_empty(): return
 	var definitions: Dictionary = formation_campaign.definitions
 	var d := Rules.effective_definition(definitions,entry)
-	var columns = open_member_page("测试关卡 / 初始布阵",str(d.name),show_formation)
+	var columns = open_member_popup("测试关卡 / 初始布阵",str(d.name),show_formation)
 	add_member_skills(columns,d,int(entry.get("hp",d.hp)),int(entry.get("max_hp",d.hp)),int(entry.get("growth_hits",0)),definitions)
+	var equipment = flow.card("装备槽","测试关卡部件仅供查看。",columns)
+	var capacity: int = formation_campaign.part_capacity(entry)
+	var parts: Array = formation_campaign.equipped_parts(entry)
+	if capacity == 0: flow.label("此单位没有装备槽。",17,Color("bbc8c7"),equipment)
+	for slot in capacity:
+		var part = parts[slot] if slot < parts.size() else null
+		flow.label("%d · %s" % [slot+1,"空槽" if part == null else str(Campaign.Traits.EFFECTS[part].text)],17,Color("bbc8c7"),equipment)
 
 func move_formation_slot(id: String, row: int, column: int):
 	if not formation_campaign.move_formation_member(id,row,column): return
@@ -2615,9 +2631,9 @@ func sacrifice_roster_card(parent: Node, member: Dictionary, column: int, key_pr
 
 func show_sacrifice_roster(key_prefix: String, selected_ids: Array, can_select: Callable, select_member: Callable):
 	var slots: Array = campaign.formation_slots()
-	for rank in [0,1]:
+	for rank in campaign.formation_row_order():
 		var count: int = campaign.formation_columns-slots[rank].count("")
-		flow.label(("后排" if rank == 1 else "前排")+" · %d" % count,19,Color("d6c18b"))
+		flow.label(campaign.formation_row_label(rank)+" · %d" % count,19,Color("d6c18b"))
 		var grid := GridContainer.new()
 		grid.columns = campaign.formation_columns
 		grid.add_theme_constant_override("h_separation",5)
@@ -2640,6 +2656,10 @@ func move_team_member(id: String, rank: int, column: int):
 	show_team()
 
 func show_team(id: String = ""):
+	if campaign_mode and campaign is LinearRoute:
+		show_inventory_team(id)
+		return
+	if id == "" and is_instance_valid(member_dialog): member_dialog.hide()
 	if campaign == null or not campaign_mode:
 		flow.reset("测试关卡", "队伍管理仅用于正式路线", "测试战斗不生成永久队伍。")
 		flow.button("back","返回战斗",func(): flow.hide())
@@ -2659,9 +2679,9 @@ func show_team(id: String = ""):
 	var count_label = flow.label("出战 %d/6 · 尸体残骸 %d" % [maxi(0,campaign.formation_positions().size()-1),campaign.corpse_remains],18,Color("d6c18b"))
 	count_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var slots: Array = campaign.formation_slots()
-	for rank in [0,1]:
+	for rank in campaign.formation_row_order():
 		var count: int = campaign.formation_columns-slots[rank].count("")
-		flow.label(("后排" if rank == 1 else "前排")+" · %d" % count,19,Color("d6c18b"))
+		flow.label(campaign.formation_row_label(rank)+" · %d" % count,19,Color("d6c18b"))
 		var grid := GridContainer.new()
 		grid.columns = campaign.formation_columns
 		grid.add_theme_constant_override("h_separation",5)
@@ -2685,22 +2705,27 @@ func show_team(id: String = ""):
 		team_slot(grid,campaign.trait_member(reserve_slots[index]),-1,index)
 
 func show_team_member(id: String):
+	if campaign is LinearRoute:
+		if is_instance_valid(team_inventory): team_inventory.show_member(id)
+		else: show_inventory_team(id)
+		return
 	var member: Dictionary = campaign.trait_member(id)
 	if member.is_empty():
 		show_team()
 		return
-	var columns = open_member_page(campaign.route_name+" / 亡者名册",follower_label(member),show_team)
+	var columns = open_member_popup(campaign.route_name+" / 亡者名册",follower_label(member),show_team)
 	var live: Dictionary = campaign.battle.unit(id) if campaign.state == "battle" and campaign.battle != null else {}
 	var d: Dictionary = campaign.member_definition(member) if live.is_empty() else campaign.battle.unit_definition(live)
 	var stats: Dictionary = live if not live.is_empty() else member
 	add_member_skills(columns,d,int(stats.hp),int(stats.max_hp),int(stats.get("growth_hits",0)),campaign.definitions)
 	var management: VBoxContainer = flow.card("队伍管理","持有尸体残骸 %d" % campaign.corpse_remains,columns)
 	if member.type == "pale_lady":
-		flow.label("死灵法师必须上场，阵亡即战败。",17,Color("bbc8c7"),management)
+		flow.label("法师必须上场，阵亡即战败。",17,Color("bbc8c7"),management)
 		flow.button("buy_summon_charge","补充召唤 1 次 · 3 残骸",func():
 			if campaign.buy_skeleton_summon(): show_team_member(id)
 		,management,not campaign.can_attribute() or campaign.corpse_remains < 3)
 		flow.label("用掉的召唤次数需要重新补充。",16,Color("bbc8c7"),management)
+		add_mage_summon_controls(management,func(): show_team_member(id))
 	show_member_upgrades(management,member)
 	show_member_parts(management,member)
 	var remains: int = campaign.corpse_return_value(id)
@@ -2710,11 +2735,51 @@ func show_team_member(id: String):
 				if campaign.return_servant_to_remains(id): show_team())
 		,management,not campaign.can_attribute())
 
-func open_member_page(context: String, unit_name: String, back: Callable) -> HBoxContainer:
-	flow.reset(context,unit_name,"")
-	var toolbar = flow.row()
-	flow.button("back","返回队伍",back,toolbar)
-	return flow.row()
+func open_member_popup(context: String, unit_name: String, back: Callable) -> HBoxContainer:
+	var scroll_position := member_scroll.scroll_vertical if is_instance_valid(member_scroll) and member_dialog.visible else 0
+	if not is_instance_valid(member_dialog):
+		member_dialog = AcceptDialog.new()
+		member_dialog.name = "MemberDetails"
+		member_dialog.ok_button_text = "关闭"
+		member_dialog.exclusive = true
+		member_dialog.dialog_hide_on_ok = true
+		add_child(member_dialog)
+		member_dialog.confirmed.connect(close_member_popup)
+		member_dialog.canceled.connect(close_member_popup)
+	member_dialog.set_meta("back",back)
+	member_dialog.set_meta("team_scroll",flow.scroll.scroll_vertical)
+	member_dialog.title = unit_name + " · 单位详情"
+	if is_instance_valid(member_scroll):
+		member_dialog.remove_child(member_scroll)
+		member_scroll.queue_free()
+	for key in ["upgrade_hp","upgrade_damage","upgrade_ap","buy_summon_charge","return_servant"]:
+		flow.buttons.erase(key)
+	member_scroll = ScrollContainer.new()
+	member_scroll.name = "DetailsScroll"
+	member_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	member_dialog.add_child(member_scroll)
+	var content := VBoxContainer.new()
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content.add_theme_constant_override("separation",14)
+	member_scroll.add_child(content)
+	flow.label(context,16,Color("d6c18b"),content)
+	flow.label(unit_name,26,Color.WHITE,content)
+	var columns := HBoxContainer.new()
+	columns.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	columns.add_theme_constant_override("separation",16)
+	content.add_child(columns)
+	var viewport_size := get_viewport_rect().size
+	member_dialog.popup_centered(Vector2i(int(minf(1020,viewport_size.x*0.9)),int(minf(760,viewport_size.y*0.88))))
+	member_scroll.set_deferred("scroll_vertical",scroll_position)
+	return columns
+
+func close_member_popup():
+	if not is_instance_valid(member_dialog): return
+	member_dialog.hide()
+	var back: Callable = member_dialog.get_meta("back")
+	var scroll_position: int = member_dialog.get_meta("team_scroll",0)
+	back.call()
+	flow.scroll.set_deferred("scroll_vertical",scroll_position)
 
 func add_member_skills(parent: Node, d: Dictionary, hp: int, max_hp: int, growth_hits: int, definitions: Dictionary):
 	var info: VBoxContainer = flow.card("属性与技能","生命 %d/%d · 基础伤害 %d · %d AP · 速度 %d" % [hp,max_hp,d.damage,d.ap,d.speed],parent)
@@ -2731,7 +2796,9 @@ func add_member_skills(parent: Node, d: Dictionary, hp: int, max_hp: int, growth
 	if d.has("evolve_to"):
 		flow.label("蝇王之赐：%d/%d次；战后进化为%s" % [growth_hits,int(d.evolve_hits),definitions[d.evolve_to].name],17,Color("bbc8c7"),info)
 	if d.has("trait_description"):
-		flow.label(str(d.trait_description),17,Color("d6c18b"),info)
+		flow.label("被动："+str(d.trait_description),17,Color("d6c18b"),info)
+	if int(d.get("extra_corpse",0)) > 0:
+		flow.label("被动：死亡后在八邻空格额外生成%d具尸体。" % int(d.extra_corpse),17,Color("d6c18b"),info)
 
 func show_member_upgrades(info: VBoxContainer, member: Dictionary):
 	var id: String = member.id
@@ -2746,8 +2813,10 @@ func show_member_upgrades(info: VBoxContainer, member: Dictionary):
 
 func show_member_parts(info: VBoxContainer, member: Dictionary):
 	var capacity: int = campaign.part_capacity(member)
-	if capacity <= 0: return
-	flow.label("亡灵部件",18,Color("d6c18b"),info)
+	if capacity <= 0:
+		flow.label("装备槽：此单位没有装备槽。",17,Color("bbc8c7"),info)
+		return
+	flow.label("装备槽 · 亡灵部件",18,Color("d6c18b"),info)
 	var equipped: Array = campaign.equipped_parts(member)
 	for slot in capacity:
 		var part = equipped[slot] if slot < equipped.size() else null
@@ -2773,6 +2842,9 @@ func show_member_parts(info: VBoxContainer, member: Dictionary):
 			row.add_child(choices)
 
 func show_sacrifice_menu():
+	if campaign is LinearRoute:
+		show_linear_recruitment()
+		return
 	if campaign == null or not campaign.can_attribute(): return
 	flow.reset("队伍管理","亡灵仪式","持有尸体残骸 %d" % campaign.corpse_remains)
 	var columns = flow.row()
@@ -2795,7 +2867,7 @@ func retry_current():
 func show_defeat():
 	set_wasteland_audio(false)
 	var can_retry: bool = not campaign.trait_member("pale_lady").is_empty()
-	flow.reset(campaign.route_name+" / 战败", "旅途在此中断", "阵亡成员已永久离队。可用剩余成员重试本关。" if can_retry else "死灵法师已阵亡。")
+	flow.reset(campaign.route_name+" / 战败", "旅途在此中断", "阵亡成员已永久离队。可用剩余成员重试本关。" if can_retry else "法师已阵亡。")
 	if can_retry: flow.button("retry","重试本关",retry_current)
 	flow.button("main","返回主菜单",show_main_menu)
 
@@ -2843,6 +2915,9 @@ func add_recruit_portrait(parent: Node, tile: Control, unit_type: String, suffix
 	content.add_child(caption)
 
 func show_elite_summoning(selected_ids: Array = [], notice := "", summon_kind := "revenant"):
+	if campaign is LinearRoute:
+		show_linear_recruitment()
+		return
 	if campaign == null or not campaign.can_attribute(): return
 	var limit := Campaign.ELITE_SACRIFICE_COST
 	flow.reset("献祭石 / 召唤", "召唤亲信", "每累计献祭%d名仆从，召唤一位亲信。亲信占用随从出战名额。" % limit)
@@ -2891,7 +2966,8 @@ func attribute_dialog(title_text: String, message: String, confirm_text: String,
 	dialog.dialog_text = message
 	dialog.ok_button_text = confirm_text
 	dialog.cancel_button_text = "取消"
-	add_child(dialog)
+	if is_instance_valid(member_dialog) and member_dialog.visible: member_dialog.add_child(dialog)
+	else: add_child(dialog)
 	dialog.canceled.connect(dialog.queue_free)
 	dialog.confirmed.connect(func():
 		dialog.hide()
@@ -2917,6 +2993,9 @@ func show_route_map():
 	flow.body.add_child(map)
 
 func show_route_event():
+	if campaign is LinearRoute:
+		show_linear_event()
+		return
 	set_wasteland_audio(false)
 	flow.reset(campaign.route_name+" / 第%d节点" % campaign.stage,campaign.node().title,campaign.event_description())
 	if int(campaign.node().event) == 8:
@@ -2956,3 +3035,117 @@ func show_binding_grave_payment(donor_id: String = ""):
 	show_sacrifice_roster("binding_donor_",[donor_id],
 		func(member): return Campaign.formation_row(member) == 0,
 		func(id): show_binding_grave_payment("" if id == donor_id else id))
+
+func show_inventory_team(id := ""):
+	if is_instance_valid(member_dialog): member_dialog.hide()
+	flow.reset(campaign.route_name+" / 队伍管理","队伍与部件背包","")
+	var toolbar = flow.row()
+	flow.button("back","返回战斗" if campaign.state == "battle" else "返回旅程",func():
+		if campaign.state == "battle": flow.hide()
+		else: show_route_state()
+	,toolbar)
+	flow.button("sacrifice_entry","召唤单位",show_linear_recruitment,toolbar,not campaign.can_attribute())
+	team_inventory = preload("res://scripts/TeamInventory.gd").new()
+	flow.body.add_child(team_inventory)
+	team_inventory.setup(campaign,self)
+	if not id.is_empty(): team_inventory.show_member(id)
+
+func show_linear_recruitment():
+	if campaign.pending_servant_summon:
+		show_servant_species()
+		return
+	flow.reset(campaign.route_name,"召唤单位","持有 %d尸体 · 亲信召唤价格按整局累计次数递增，返还不降价。" % campaign.corpse_remains)
+	flow.button("recruit_servant","献祭3尸体 · 选择种族召唤Ⅰ阶仆从",func():
+		if campaign.recruit_with_remains(): show_linear_recruitment()
+	,null,not campaign.can_attribute() or campaign.corpse_remains < 3)
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation",12)
+	grid.add_theme_constant_override("v_separation",12)
+	flow.body.add_child(grid)
+	for kind in Campaign.ELITE_TYPES:
+		var d: Dictionary = campaign.definitions[kind]
+		var owned: bool = campaign.roster.any(func(m): return m.type == kind)
+		var card = flow.card(str(d.name),"生命%d · 基础伤害%d · %dAP · 速度%d" % [d.hp,d.damage,d.ap,d.speed],grid)
+		flow.button("summon_"+kind,"已拥有" if owned else "召唤 · %d尸体" % campaign.confidant_price(),func():
+			if campaign.buy_confidant(kind): show_linear_recruitment()
+		,card,owned or not campaign.can_attribute() or campaign.corpse_remains < campaign.confidant_price())
+	flow.button("back","返回队伍",show_team)
+
+func show_linear_event():
+	flow.reset(campaign.route_name+" / 第%d节点" % campaign.stage,campaign.node().title,"奖励每个节点只能领取一次。")
+	if campaign.node().event == "parts":
+		var columns = flow.row()
+		for i in campaign.node().part_offers.size():
+			var key: String = campaign.node().part_offers[i]
+			var effect: Dictionary = Campaign.Traits.EFFECTS[key]
+			var card = flow.card(effect.name,effect.text,columns)
+			flow.button("part_choice_%d" % i,"获得此部件",func():
+				if campaign.choose_part(i): show_route_state()
+			,card)
+	else:
+		flow.label("掷一枚六面骰，点数即获得的尸体数。",22)
+		flow.button("roll_remains","掷骰子",func():
+			var amount: int = campaign.roll_remains()
+			if amount > 0:
+				show_route_state()
+				var result := AcceptDialog.new()
+				result.title = "尸体骰子"
+				result.dialog_text = "⚄  掷出%d点，获得%d尸体。" % [amount,amount]
+				result.ok_button_text = "收下"
+				add_child(result)
+				result.confirmed.connect(result.queue_free)
+				result.canceled.connect(result.queue_free)
+				result.popup_centered(Vector2i(420,180)))
+	flow.button("manage","管理队伍",show_team)
+
+func show_servant_species():
+	flow.reset(campaign.route_name,"选择召唤种族","已献祭3具尸体。选择一个种族，随机获得该种族的一名Ⅰ阶仆从；不会再次扣费。")
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation",14)
+	grid.add_theme_constant_override("v_separation",14)
+	flow.body.add_child(grid)
+	for system in campaign.SYSTEM_POOLS.size():
+		var pool: Array = campaign.SYSTEM_POOLS[system]
+		var names: Array = pool.map(func(kind): return campaign.definitions["hollow_"+kind].name)
+		var card = flow.card(campaign.SYSTEM_NAMES[system],"随机获得1名：\n"+"、".join(names),grid)
+		flow.button("summon_species_%d" % system,"选择此种族",func():
+			if campaign.choose_recruit_system(system):
+				var obtained: String = campaign.definitions[campaign.roster.back().type].name
+				show_linear_recruitment()
+				flow.label("召唤成功："+obtained,22,Color("d6c18b"))
+		,card)
+	flow.button("back","返回队伍（保留本次召唤）",show_team)
+
+func add_mage_summon_controls(parent: Node, changed: Callable):
+	var names: Array = preload("res://scripts/RouteThree.gd").SYSTEM_NAMES
+	var pools: Array = preload("res://scripts/RouteThree.gd").SYSTEM_POOLS
+	for from_corpse in [false,true]:
+		var current: String = campaign.corpse_summon_type if from_corpse else campaign.battle_summon_type
+		flow.label(("复生尸体" if from_corpse else "召唤骷髅")+" · 当前："+str(campaign.definitions[current].name),18,Color("d6c18b"),parent)
+		var species := OptionButton.new()
+		species.name = "CorpseSummonSpecies" if from_corpse else "BattleSummonSpecies"
+		for name in names: species.add_item(name)
+		species.disabled = not campaign.can_attribute()
+		parent.add_child(species)
+		var units := OptionButton.new()
+		units.name = "CorpseSummonUnit" if from_corpse else "BattleSummonUnit"
+		units.disabled = not campaign.can_attribute()
+		parent.add_child(units)
+		var fill_units := func(index: int):
+			units.clear()
+			units.add_item("请选择具体单位")
+			for kind in pools[index]:
+				units.add_item(campaign.definitions["hollow_"+kind].name)
+				units.set_item_metadata(units.item_count-1,"hollow_"+kind)
+		var active := 0
+		for index in pools.size():
+			if current.trim_prefix("hollow_") in pools[index]: active = index
+		species.select(active)
+		fill_units.call(active)
+		for index in range(1,units.item_count):
+			if units.get_item_metadata(index) == current: units.select(index)
+		species.item_selected.connect(fill_units)
+		units.item_selected.connect(func(index):
+			if index > 0 and campaign.configure_mage_summon(str(units.get_item_metadata(index)),from_corpse): changed.call())

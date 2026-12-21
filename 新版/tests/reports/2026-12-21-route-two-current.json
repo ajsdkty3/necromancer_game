@@ -1,0 +1,72 @@
+[
+  {
+    "test": "test_route_two_linear",
+    "passed": true,
+    "output": "Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org\r\n\r\nPASS linear route: 150 seeds, encounter budget, rewards once, 8 complete flows, economy, stacked equipment; events { \"choice\": 489, \"parts\": 168, \"remains\": 160 }\r\n"
+  },
+  {
+    "test": "test_part_grid",
+    "passed": true,
+    "output": "Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org\r\n\r\nPASS part grid: swap, empty move, equip preserves holes, targeted unload, return, new items, locks, reset\r\n"
+  },
+  {
+    "test": "test_route_two_inventory",
+    "passed": true,
+    "output": "Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org\r\n\r\nPASS inventory UI: selection, left detail and right bag, click equip/unload, full slots, drag unloading\r\n"
+  },
+  {
+    "test": "test_species_summon",
+    "passed": true,
+    "output": "Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org\r\n\r\nPASS species summons: five pools, cost once, invalid input, repeat prevention, leave/resume UI\r\n"
+  },
+  {
+    "test": "test_equipment_parts",
+    "passed": true,
+    "output": "Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org\r\n\r\nPASS equipment: five parts stack, shield parts stack, zero floor, wounds, morale, corpse healing, death blast\r\n"
+  },
+  {
+    "test": "test_wooden_shield",
+    "passed": true,
+    "output": "Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org\r\n\r\nPASS wooden shield: ranged minus 1, zero floor, melee and wounds unchanged\r\n"
+  },
+  {
+    "test": "test_mage_summon_config",
+    "passed": true,
+    "output": "Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org\r\n\r\nPASS mage: blessing cost, speed, independent summon configurations, specified temporary summon, species/unit UI\r\n"
+  },
+  {
+    "test": "test_skeleton_variants",
+    "passed": true,
+    "output": "Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org\r\n\r\nPASS skeletons: sword, hammer follow/block, chain pull/range/block, entanglement expiration/death/displacement, summon pools\r\n"
+  },
+  {
+    "test": "test_whipper_replacement",
+    "passed": true,
+    "output": "Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org\r\n\r\nPASS whipper replaces ambusher: definitions removed, melee AI, wounds, enemy pool, revival\r\n"
+  },
+  {
+    "test": "test_bandit_revision",
+    "passed": true,
+    "output": "Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org\r\n\r\nPASS bandit revision: wound synergies, no dog wounds, ranged distance, multi-hit, simulation\r\n"
+  },
+  {
+    "test": "test_route_three",
+    "passed": true,
+    "output": "Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org\r\n\r\nPASS route three: 30 generated maps, all layer counts, events, corpse-only rewards, charging, boss\r\n"
+  },
+  {
+    "test": "test_remains_economy",
+    "passed": true,
+    "output": "Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org\r\n\r\nCORPSE ECONOMY, PARTS, FORMATION AND PERSISTENT SUMMONS OK\r\n"
+  },
+  {
+    "test": "test_member_popup",
+    "passed": true,
+    "output": "Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org\r\n\r\nPASS member popup: overlay preserves roster, equipment refresh, nested confirmation, close\r\n"
+  },
+  {
+    "test": "test_route_two_compact",
+    "passed": true,
+    "output": "Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org\r\n\r\nPASS compact route two and unchanged route three: 220 battle layouts, full party, manual edge slots, obstacles, boss, retries\r\n"
+  }
+]

@@ -43,7 +43,18 @@ func run():
 	assert(elite.max_hp == hp+15 and elite.damage_bonus == 3)
 	for i in 2: assert(c.upgrade_with_remains(elite.id,"ap"))
 	assert(not c.upgrade_with_remains(elite.id,"ap") and not c.upgrade_with_remains("pale_lady","ap"))
-	assert(c.upgrade_with_remains("pale_lady","hp") and c.upgrade_with_remains("pale_lady","damage"))
+	var hero_before: Dictionary = c.trait_member("pale_lady").duplicate(true)
+	var remains_before: int = c.corpse_remains
+	for kind in ["hp","damage","ap"]:
+		assert(c.upgrade_cost("pale_lady",kind) == 0)
+		assert(not c.upgrade_with_remains("pale_lady",kind))
+	assert(c.trait_member("pale_lady") == hero_before and c.corpse_remains == remains_before)
+	scene.show_team_member("pale_lady")
+	for kind in ["hp","damage","ap"]:
+		assert(not scene.flow.buttons.has("upgrade_"+kind))
+	assert(scene.flow.buttons.has("buy_summon_charge"))
+	scene.flow.buttons.buy_summon_charge.pressed.emit()
+	assert(c.skeleton_summons == 1 and c.corpse_remains == remains_before-3)
 	c.unequipped_parts.append("zombie")
 	assert(not c.change_part("pale_lady",0,0))
 	assert(c.change_part(elite.id,2,0) and elite.max_hp == hp+16)
@@ -53,11 +64,11 @@ func run():
 		var front: Array = c.formation_slots()[0]
 		var swap_id: String = front.filter(func(id): return id != "" and id != "pale_lady")[0]
 		assert(c.move_formation_member(elite.id,0,front.find(swap_id)))
-	assert(c.buy_skeleton_summon() and c.buy_skeleton_summon())
+	assert(c.buy_skeleton_summon())
 	assert(c.choose_location(1))
 	var e = c.battle
 	var hero: Dictionary = e.unit("pale_lady")
-	assert(hero.hp == 15 and e.unit_definition(hero).damage == 3 and hero.skeleton_summons_left == 2)
+	assert(hero.hp == 10 and e.unit_definition(hero).damage == 2 and hero.skeleton_summons_left == 2)
 	assert(e.unit(elite.id).max_ap == 8)
 	assert(e.units.filter(func(u): return u.team == "undead").all(func(u): return not u.autonomous))
 	assert(not e.validate({"kind":"RESURRECT","target":"missing"}) and not e.can_command(hero,"ORDER_ATTACK"))

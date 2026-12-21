@@ -1,6 +1,6 @@
 {
   "height": 15.0,
-  "name": "戈尔围猎 · 原通关阵容一 · 六伏击者",
+  "name": "戈尔围猎 · 原通关阵容一 · 六鞭打者",
   "obstacles": [],
   "relics": [],
   "resurrection_limit": 1.0,
@@ -165,7 +165,7 @@
       "hp": 9.0,
       "id": "reward_15",
       "max_hp": 9.0,
-      "name": "复生伏击者",
+      "name": "复生鞭打者",
       "position": [
         5.0,
         5.0
@@ -174,7 +174,7 @@
         "skeleton"
       ],
       "team": "undead",
-      "type": "hollow_ambusher"
+      "type": "hollow_whipper"
     },
     {
       "faction": "bandit",
@@ -231,80 +231,80 @@
     {
       "faction": "bandit",
       "hp": 16,
-      "id": "ambusher_0",
+      "id": "whipper_0",
       "max_hp": 16,
-      "name": "伏击者",
+      "name": "鞭打者",
       "position": [
         15,
         4
       ],
       "team": "human",
-      "type": "ambusher"
+      "type": "whipper"
     },
     {
       "faction": "bandit",
       "hp": 16,
-      "id": "ambusher_1",
+      "id": "whipper_1",
       "max_hp": 16,
-      "name": "伏击者",
+      "name": "鞭打者",
       "position": [
         15,
         5
       ],
       "team": "human",
-      "type": "ambusher"
+      "type": "whipper"
     },
     {
       "faction": "bandit",
       "hp": 16,
-      "id": "ambusher_2",
+      "id": "whipper_2",
       "max_hp": 16,
-      "name": "伏击者",
+      "name": "鞭打者",
       "position": [
         15,
         6
       ],
       "team": "human",
-      "type": "ambusher"
+      "type": "whipper"
     },
     {
       "faction": "bandit",
       "hp": 16,
-      "id": "ambusher_3",
+      "id": "whipper_3",
       "max_hp": 16,
-      "name": "伏击者",
+      "name": "鞭打者",
       "position": [
         15,
         8
       ],
       "team": "human",
-      "type": "ambusher"
+      "type": "whipper"
     },
     {
       "faction": "bandit",
       "hp": 16,
-      "id": "ambusher_4",
+      "id": "whipper_4",
       "max_hp": 16,
-      "name": "伏击者",
+      "name": "鞭打者",
       "position": [
         15,
         9
       ],
       "team": "human",
-      "type": "ambusher"
+      "type": "whipper"
     },
     {
       "faction": "bandit",
       "hp": 16,
-      "id": "ambusher_5",
+      "id": "whipper_5",
       "max_hp": 16,
-      "name": "伏击者",
+      "name": "鞭打者",
       "position": [
         15,
         10
       ],
       "team": "human",
-      "type": "ambusher"
+      "type": "whipper"
     }
   ],
   "width": 20.0

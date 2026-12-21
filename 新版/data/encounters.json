@@ -46,13 +46,13 @@
         "id": "3_5_3",
         "enemies": {
           "raider": 3,
-          "ambusher": 1
+          "whipper": 1
         }
       },
       {
         "id": "3_5_4",
         "enemies": {
-          "ambusher": 1,
+          "whipper": 1,
           "vagrant": 3
         }
       },
@@ -80,7 +80,7 @@
         "id": "6_8_2",
         "enemies": {
           "raider": 4,
-          "ambusher": 4
+          "whipper": 4
         }
       },
       {
@@ -101,7 +101,7 @@
         "id": "6_8_5",
         "enemies": {
           "dog": 2,
-          "ambusher": 2,
+          "whipper": 2,
           "vagrant": 2
         }
       },
@@ -138,7 +138,7 @@
         "id": "9_10_3",
         "enemies": {
           "headhunter": 1,
-          "ambusher": 3,
+          "whipper": 3,
           "vagrant": 3
         }
       }

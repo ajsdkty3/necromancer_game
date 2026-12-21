@@ -8,7 +8,7 @@
 
 ## 试玩
 
-正式游戏在主菜单选路线。路线二、三独立记录进度，共用分支生成器。看最新美术请进测试关卡的 **荒野古道 · 2D 彩绘棋子 25×15（第 26 关）**。也可直接运行 `preview/gallows/Painted.tscn`。
+正式游戏在主菜单选路线。路线二为12节点单线（前三节点招募，之后3–4战，无Boss），路线三保留分支地图，两者独立进度。路线二使用14×10战场，队伍左侧、部件格子背包右侧。看最新美术请进测试关卡的 **荒野古道 · 2D 彩绘棋子 25×15（第 26 关）**。也可直接运行 `preview/gallows/Painted.tscn`。
 
 点击掷骰决定先手。左键选单位或确认技能目标，移动模式用右键走到空格。技能选目标时右键取消。数字键对应技能栏。等待保留 AP 并移到队尾，每轮限一次。按 Esc 打开菜单。
 
@@ -20,6 +20,8 @@
 godot --headless --import
 godot --headless --quit-after 5
 godot --headless --script res://tests/test_remains_economy.gd
-godot --headless --script res://tests/test_route_three.gd
+godot --headless --script res://tests/test_route_two_linear.gd
+godot --headless --script res://tests/test_skeleton_variants.gd
+godot --headless --script res://tests/test_mage_summon_config.gd
 godot res://preview/gallows/Painted.tscn
 ```

@@ -136,9 +136,9 @@
       "faction": "bandit"
     },
     {
-      "id": "ambusher_0",
-      "name": "伏击者",
-      "type": "ambusher",
+      "id": "whipper_0",
+      "name": "鞭打者",
+      "type": "whipper",
       "team": "human",
       "position": [
         17,
@@ -147,9 +147,9 @@
       "faction": "bandit"
     },
     {
-      "id": "ambusher_1",
-      "name": "伏击者",
-      "type": "ambusher",
+      "id": "whipper_1",
+      "name": "鞭打者",
+      "type": "whipper",
       "team": "human",
       "position": [
         17,

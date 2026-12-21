@@ -50,9 +50,9 @@
       "autonomous": false
     },
     {
-      "id": "hollow_ambusher_0",
-      "name": "伏击者",
-      "type": "hollow_ambusher",
+      "id": "hollow_whipper_0",
+      "name": "鞭打者",
+      "type": "hollow_whipper",
       "team": "undead",
       "position": [
         5,
@@ -61,9 +61,9 @@
       "autonomous": false
     },
     {
-      "id": "hollow_ambusher_1",
-      "name": "伏击者",
-      "type": "hollow_ambusher",
+      "id": "hollow_whipper_1",
+      "name": "鞭打者",
+      "type": "hollow_whipper",
       "team": "undead",
       "position": [
         5,

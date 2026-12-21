@@ -3,7 +3,7 @@ extends RefCounted
 const Elite = preload("res://scripts/EliteActions.gd")
 const Traits = preload("res://scripts/SacrificeTraits.gd")
 const BANDIT_MAX_MORALE := 10
-const SKELETON_TYPES := ["skeleton","skeleton_bow","skeleton_spear","skeleton_sword"]
+const SKELETON_TYPES := ["skeleton","skeleton_bow","skeleton_spear","skeleton_sword","skeleton_hammer","skeleton_chain"]
 const DIRS = [Vector2i(1,0), Vector2i(0,1), Vector2i(-1,0), Vector2i(0,-1)]
 var definitions: Dictionary
 var setup: Dictionary
@@ -172,7 +172,8 @@ static func effective_definition(defs: Dictionary, u: Dictionary) -> Dictionary:
 	if u.has("skeleton_summons_left"):
 		d.erase("command_costs")
 		d["extra_actions"] = d.get("extra_actions",{})
-		d.extra_actions.SUMMON_SKELETON = {"name":"召唤骷髅","cost":2,"remaining":int(u.skeleton_summons_left)}
+		d.extra_actions.SUMMON_SKELETON = {"name":"召唤骷髅","cost":2,"remaining":int(u.skeleton_summons_left),"summon_name":defs[str(u.get("battle_summon_type","hollow_skeleton_sword"))].name}
+		d.extra_actions.REVIVE_CORPSE = {"name":"复生尸体","cost":4,"summon_name":defs[str(u.get("corpse_summon_type","hollow_skeleton_sword"))].name}
 	d.ap = int(d.ap)+int(u.get("ap_bonus",0))+Traits.ap_bonus(u.get("sacrifice_traits",[]))
 	d.damage = int(d.damage)+int(u.get("damage_bonus",0))+int(u.get("blessing",0))+int(u.get("battle_damage_bonus",0))
 	return d
@@ -188,7 +189,7 @@ func can_act(u: Dictionary) -> bool:
 
 func paths(id: String) -> Dictionary:
 	var u := unit(id)
-	if not can_act(u) or u.get("rooted",false): return {}
+	if not can_act(u) or u.get("rooted",false) or u.get("entangled",false): return {}
 	var start := cell(u.position)
 	var bandit: bool = u.team == "human" and u.get("faction","") == "bandit"
 	var found := {start: []}
@@ -242,6 +243,9 @@ func attack_range(u: Dictionary, p: Vector2i, special: bool = false, kind: Strin
 	if kind == "BLESSING":
 		var delta := (p-origin).abs()
 		return maxi(delta.x,delta.y) <= 4
+	if int(definitions[u.type].get("cross_range",0)) > 0:
+		var delta := p-origin
+		return delta != Vector2i.ZERO and (delta.x == 0 or delta.y == 0) and absi(delta.x)+absi(delta.y) <= int(definitions[u.type].cross_range)
 	if int(definitions[u.type].get("ranged_range",0)) > 0:
 		var delta := p - origin
 		return delta != Vector2i.ZERO and maxi(absi(delta.x),absi(delta.y)) <= int(definitions[u.type].ranged_range) and (delta.x == 0 or delta.y == 0 or absi(delta.x) == absi(delta.y))
@@ -320,7 +324,7 @@ func actions(id: String, include_moves: bool = true) -> Array:
 			for target in units:
 				if target.alive and not target.corpse and target.team == u.team and attack_range(u,cell(target.position)):
 					result.append({"actor":id,"kind":d.normal,"target":target.id})
-		elif d.normal in ["CRUSH_ADVANCE","LACERATE","BITE","CHOP","SHOOT","SLASH","SCRATCH","CARVE","STONE","HAMSTRING","REND","CLEAVE","BLOOD_HOOK"] and not u.disarmed:
+		elif d.normal in ["EXECUTION","CRUSH_ADVANCE","LACERATE","BITE","CHOP","SHOOT","SLASH","SCRATCH","CARVE","STONE","HAMSTRING","REND","CLEAVE","BLOOD_HOOK"] and not u.disarmed:
 			for target in units:
 				if target.alive and target.id != id and attack_range(u,cell(target.position)):
 					if (d.normal == "REND" or d.get("enemy_only",false)) and (target.team == u.team or (target.corpse and not d.get("can_attack_corpses",false))): continue
@@ -332,6 +336,12 @@ func actions(id: String, include_moves: bool = true) -> Array:
 				for position in attack_area_cells(u,3):
 					if not blocked(cell(position)):
 						result.append({"actor":id,"kind":"SUMMON_SKELETON","cell":position})
+			continue
+		if kind == "REVIVE_CORPSE":
+			if resource(u) >= int(d.extra_actions[kind].cost):
+				for target in units:
+					if target.alive and target.corpse and target.position in attack_area_cells(u,4):
+						result.append({"actor":id,"kind":"REVIVE_CORPSE","target":target.id})
 			continue
 		if kind == "SWEEP":
 			if not u.disarmed and resource(u) >= int(d.extra_actions[kind].cost): result.append({"actor":id,"kind":kind})
@@ -428,6 +438,8 @@ func execute(a: Dictionary) -> Array:
 					var origin: Array = u.position.duplicate()
 					var destination: Array = target.position.duplicate()
 					spend(u,int(d.extra_actions.SWAP.cost))
+					clear_entanglement(u)
+					clear_entanglement(target)
 					u.position = destination
 					target.position = origin
 					for moved in [u,target]:
@@ -456,11 +468,22 @@ func execute(a: Dictionary) -> Array:
 					u.skeleton_summons_left -= 1
 					var id := "%s_skeleton_%d" % [u.id,int(u.skeleton_summons_left)]
 					var acted_and_current := undead_order.slice(0,undead_order.find(u.id)+1)
-					var kind: String = "hollow_"+SKELETON_TYPES[rng.randi_range(0,SKELETON_TYPES.size()-1)]
+					var kind: String = str(u.get("battle_summon_type","hollow_skeleton_sword"))
 					summon_battle_unit(kind,id,a.cell,true,acted_and_current)
 					var summoned := unit(id)
 					summoned.hunt_nearest = true
 					emit("summon","%s 召唤了%s，剩余%d次" % [log_unit(u),definitions[kind].name,u.skeleton_summons_left],{"target":id})
+				"REVIVE_CORPSE":
+					var corpse := unit(a.target)
+					var position: Array = corpse.position.duplicate()
+					spend(u,int(d.extra_actions.REVIVE_CORPSE.cost))
+					var id := "%s_revived_%d" % [u.id,units.size()]
+					var acted_and_current := undead_order.slice(0,undead_order.find(u.id)+1)
+					var kind: String = str(u.get("corpse_summon_type","hollow_skeleton_sword"))
+					die(corpse)
+					summon_battle_unit(kind,id,position,true,acted_and_current)
+					unit(id).hunt_nearest = true
+					emit("summon","%s 消耗尸体，复生了%s" % [log_unit(u),definitions[kind].name],{"target":id})
 				"BLESSING":
 					var target := unit(a.target)
 					spend(u,int(d.normal_cost))
@@ -560,9 +583,9 @@ func resolve_attack(u: Dictionary, a: Dictionary, d: Dictionary):
 		if intercepted.id != target.id:
 			emit("intercept","%s 瞄准%s，改为命中遮挡单位%s" % [log_unit(u),log_unit(target),log_unit(intercepted)])
 		target = intercepted
+	var target_origin: Array = target.position.duplicate()
 	var encircled := surrounded(u,target)
 	var multiplier := 1
-	if a.kind == "EXECUTION" and Traits.low_hp(target): multiplier = 2
 	var trait_push: bool = surrounded(u,target,true) and "brute" in u.get("sacrifice_traits",[])
 	var strikes := (2 if a.kind == "CHOP" else 1)
 	var wounds := int({"CARVE":1,"HAMSTRING":4,"BITE":1}.get(a.kind,0))
@@ -573,10 +596,13 @@ func resolve_attack(u: Dictionary, a: Dictionary, d: Dictionary):
 		var attack_event := {"actor":u.id,"targets":[target.id]}
 		if not projectile.is_empty(): attack_event.projectile = projectile
 		emit("attack","%s 使用%s（第%d击）" % [log_unit(u),title,strike+1],attack_event)
-		var extra_damage := 3 if a.kind == "EXECUTION" else 0
-		if a.kind == "LACERATE": extra_damage = int(target.wounds)
+		var extra_damage := int(target.wounds) if a.kind == "EXECUTION" else 0
+		if a.kind == "LACERATE": extra_damage = 4 if int(target.wounds) > 0 else 0
 		var scaled := attack_base(u,target)
 		hit(u,target,int(d.damage)*multiplier,title,false,extra_damage,multiplier,true,true,false,not projectile.is_empty())
+		if a.kind == "EXECUTION" and not target.corpse:
+			target.wounds = maxi(0,int(target.wounds)-extra_damage)
+			if extra_damage > 0: emit("status","%s 行刑消耗%d层创伤" % [log_unit(target),extra_damage],{"target":target.id})
 		apply_wounds(target,scaled if d.get("wound_scale",false) else wounds)
 		if d.get("heal_scale",false): heal_unit(u,scaled)
 	if a.kind == "BLOOD_HOOK" and target.alive and winner == "":
@@ -590,6 +616,18 @@ func resolve_attack(u: Dictionary, a: Dictionary, d: Dictionary):
 		emit("status","%s 定身：下个所属回合不能主动移动" % log_unit(target),{"target":target.id})
 	if not target.alive or target.corpse or winner != "": return
 	if (a.kind == "CRUSH_ADVANCE" or d.get("push_on_hit",false)) and not trait_push: knockback(u,target)
+	if d.get("follow_push",false) and target.position != target_origin and not blocked(cell(target_origin)):
+		force_move(u,cell(target_origin),"击退后跟进")
+	if d.get("pull_on_hit",false):
+		var direction := cell(u.position)-cell(target.position)
+		var destination := cell(target.position)+Vector2i(signi(direction.x),signi(direction.y))
+		if not blocked(destination): force_move(target,destination,"被勾拽")
+	if d.get("entangle_on_hit",false):
+		var links: Array = u.get("entangled_targets",[])
+		if target.id not in links: links.append(target.id)
+		u.entangled_targets = links
+		refresh_entanglements()
+		emit("status","%s 与%s陷入纠缠，双方无法主动移动" % [log_unit(u),log_unit(target)],{"actor":u.id,"target":target.id,"effect":"entangled"})
 	if a.kind == "STONE" or d.get("bruise_on_hit",false):
 		target.bruises = 1
 		target.bruise_active = 0
@@ -610,6 +648,7 @@ func slaughter_cells(actor: Dictionary, destination: Vector2i) -> Array:
 	return result
 
 func force_move(u: Dictionary, destination: Vector2i, reason: String):
+	if cell(u.position) != destination: clear_entanglement(u)
 	var origin: Array = u.position.duplicate()
 	u.position = packed(destination)
 	u.braced = false
@@ -732,9 +771,12 @@ func hit(source: Dictionary, target: Dictionary, base_damage: int, reason: Strin
 			push = push or (encircled and effect.get("push",false))
 	var shield: Dictionary = {} if independent else protector(target)
 	var receiver := target if shield.is_empty() else shield
-	if ranged_damage and not receiver.corpse and definitions[receiver.type].get("ranged_shield",false):
-		amount = floori(amount/2.0)
-		formula = "（%s）÷2（盾牌，向下取整）" % formula
+	if ranged_damage and not receiver.corpse:
+		var reduction := int(definitions[receiver.type].get("ranged_shield",false))
+		for part in receiver.get("sacrifice_traits",[]): reduction += int(Traits.EFFECTS.get(part,{}).get("ranged_reduction",0))
+		if reduction > 0:
+			amount = maxi(0,amount-reduction)
+			formula = "（%s）－%d（木盾，最低0）" % [formula,reduction]
 	formula += "＝%d点伤害" % amount
 	if not shield.is_empty():
 		emit("protected", "%s 受到护卫，%s 承担%d伤害" % [log_unit(target),log_unit(receiver),amount],{"target":target.id})
@@ -787,6 +829,7 @@ func allied_death_morale(team: String):
 
 func die(u: Dictionary):
 	if not u.alive: return
+	clear_entanglement(u)
 	effect_depth += 1
 	clear_blessing(u)
 	u.alive = false
@@ -868,6 +911,9 @@ func clear_blessing(u: Dictionary):
 	emit("status","%s 的冥祝已消退" % log_unit(u),{"target":u.id})
 
 func begin_phase(team: String):
+	for actor in units:
+		if actor.team == team: actor.entangled_targets = []
+	refresh_entanglements()
 	if team == "undead":
 		for u in units:
 			clear_blessing(u)
@@ -1103,3 +1149,20 @@ func spawn_extra_corpse(actor: Dictionary, index: int):
 	clear_morale(remains)
 	units.append(remains)
 	emit("corpse","%s 产生额外尸体" % log_unit(actor))
+
+func refresh_entanglements():
+	for member in units: member.entangled = false
+	for source in units:
+		if not source.alive or source.corpse: continue
+		for id in source.get("entangled_targets",[]):
+			var target := unit(id)
+			if target.is_empty() or not target.alive or target.corpse: continue
+			source.entangled = true
+			target.entangled = true
+
+func clear_entanglement(member: Dictionary):
+	member.entangled_targets = []
+	for source in units:
+		var links: Array = source.get("entangled_targets",[])
+		links.erase(member.id)
+	refresh_entanglements()

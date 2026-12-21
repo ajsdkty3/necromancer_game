@@ -49,9 +49,9 @@
       ]
     },
     {
-      "id": "ambusher_0",
-      "name": "伏击者",
-      "type": "ambusher",
+      "id": "whipper_0",
+      "name": "鞭打者",
+      "type": "whipper",
       "team": "human",
       "faction": "bandit",
       "position": [
