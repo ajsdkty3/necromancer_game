@@ -527,19 +527,28 @@ func install_battle(next_engine):
 		if campaign_mode and campaign != null: show_route_state()
 		return
 	engine = next_engine
-	hide_host_labels = not campaign_mode and level in [BREACH_TEST,MARCH_TEST]
+	hide_host_labels = not campaign_mode and level in [BREACH_TEST,MARCH_TEST,LIGHT_TEST,ASH_TEST,CARVED_TEST,PAINTED_TEST]
 	if heath != null:
 		heath.free()
 		heath = null
 	if is_gallows():
 		heath = HeathBoard.new(engine.width,engine.height)
-		heath.classic = level in [HOST_TEST,CLASSIC_TEST,MARCH_TEST]
-		heath.dusk = level == MARCH_TEST
-		heath.moor_figures = level in [HOST_TEST,MARCH_TEST]
+		heath.classic = level in [HOST_TEST,CLASSIC_TEST,MARCH_TEST,LIGHT_TEST,ASH_TEST,CARVED_TEST,PAINTED_TEST]
+		heath.dusk = level in [MARCH_TEST,LIGHT_TEST]
+		heath.light_test = level == LIGHT_TEST
+		heath.painted_busts = level == PAINTED_TEST
+		heath.carved = level in [CARVED_TEST,PAINTED_TEST]
+		heath.ash_figures = level == ASH_TEST or heath.carved
+		if heath.carved:
+			# Art preview only. Keep the front rank's original combat rules.
+			var knight:Dictionary = engine.unit("scavenger_3")
+			knight.name = "圣光女骑士"
+			knight.figure = "sun_knight"
+		heath.moor_figures = level in [HOST_TEST,MARCH_TEST,LIGHT_TEST]
 		if level == BREACH_TEST: heath.wall_cells = engine.obstacles
 		add_child(heath)
 	set_battle_panels(not is_gallows())
-	set_wasteland_audio(not campaign_mode and level in [16,GALLOWS_TEST,HOST_TEST,BREACH_TEST,CLASSIC_TEST,MARCH_TEST] and engine.setup.get("terrain","") == "wasteland")
+	set_wasteland_audio((is_gallows() or (not campaign_mode and level == 16)) and engine.setup.get("terrain","") == "wasteland")
 	projectiles.clear()
 	floating_text.clear()
 	blessing_flashes.clear()
@@ -1174,12 +1183,12 @@ func _unhandled_input(event):
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_V and heath != null and heath.large:
 		heath.switch_light()
 		return
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_H and heath != null and heath.large:
+		hide_host_labels = not hide_host_labels
+		queue_redraw()
+		return
 	if initiative_pending(): return
 	if event is InputEventKey and event.pressed and not event.echo:
-		if level in [HOST_TEST,BREACH_TEST,CLASSIC_TEST,MARCH_TEST] and not campaign_mode and event.keycode == KEY_H:
-			hide_host_labels = not hide_host_labels
-			queue_redraw()
-			return
 		if is_gallows() and event.keycode == KEY_TAB:
 			set_battle_panels(not stat_panel.visible)
 			get_viewport().set_input_as_handled()
@@ -1502,7 +1511,7 @@ func _draw():
 	var acted := completed_turn_units()
 	for u in drawing_units:
 		if u.id == fleeing_unit.get("id",""): continue
-		if hide_host_labels and (level != MARCH_TEST or Rules.cell(u.position) != hover): continue
+		if hide_host_labels and (level not in [MARCH_TEST,LIGHT_TEST,ASH_TEST,CARVED_TEST,PAINTED_TEST] or Rules.cell(u.position) != hover): continue
 		draw_unit_bars(u,unit_card_rect(Rect2(unit_screen_position(u),cell_size())),font,turn_labels.get(u.id,""),acted.has(u.id),u.id == acting_id)
 	if not flee_line.is_empty() or (not initiative_pending() and elapsed < opening_until) or Time.get_ticks_msec() < maxi(last_death_until,last_morale_until):
 		draw_battle_dialogue(font)
@@ -2047,8 +2056,12 @@ const HOST_TEST := 19
 const BREACH_TEST := 20
 const CLASSIC_TEST := 21
 const MARCH_TEST := 22
+const LIGHT_TEST := 23
+const ASH_TEST := 24
+const CARVED_TEST := 25
+const PAINTED_TEST := 26
 func is_gallows() -> bool:
-	return not campaign_mode and level in [GALLOWS_TEST,HOST_TEST,BREACH_TEST,CLASSIC_TEST,MARCH_TEST]
+	return not campaign_mode and level in [GALLOWS_TEST,HOST_TEST,BREACH_TEST,CLASSIC_TEST,MARCH_TEST,LIGHT_TEST,ASH_TEST,CARVED_TEST,PAINTED_TEST]
 
 func set_battle_panels(open: bool):
 	log_box.get_parent().visible = open
@@ -2107,6 +2120,10 @@ func skeleton_test_setup() -> Dictionary:
 func show_tests():
 	set_wasteland_audio(false)
 	flow.reset("测试关卡", "战斗测试", "")
+	flow.button("test26","荒野古道 · 2D 彩绘棋子 25×15   |   12 对 12 · H 名牌",start_test.bind(PAINTED_TEST))
+	flow.button("test25","荒野大会战 · 雕刻棋子 25×15   |   12 对 12 · H 名牌",start_test.bind(CARVED_TEST))
+	flow.button("test24","荒野大会战 · 黑袍亡灵 25×15   |   12 对 12 · H 名牌",start_test.bind(ASH_TEST))
+	flow.button("test23","暮光荒野 25×15   |   V 对比棋子受光",start_test.bind(LIGHT_TEST))
 	flow.button("test22","荒野大会战 25×15   |   10 对 10 · H 名牌",start_test.bind(MARCH_TEST))
 	flow.button("test21","荒野大会战 · 旧版   |   10 对 10 · H 名牌",start_test.bind(CLASSIC_TEST))
 	flow.button("test20","断墙遭遇战   |   10 对 10 · H 名牌 · C 视角 · V 光照 · Tab 详情",start_test.bind(BREACH_TEST))
@@ -2167,6 +2184,14 @@ func open_test_formation(destination: int):
 	show_formation()
 
 func read_test_setup(destination: int) -> Dictionary:
+	if destination in [CARVED_TEST,PAINTED_TEST]:
+		var setup := read_test_setup(ASH_TEST)
+		setup.name = "荒野古道 · 2D 彩绘棋子 25×15" if destination==PAINTED_TEST else "荒野大会战 · 雕刻棋子 25×15"
+		return setup
+	if destination == LIGHT_TEST:
+		var setup := read_test_setup(MARCH_TEST)
+		setup.name = "暮光荒野 · V 对比棋子受光"
+		return setup
 	if destination == SKELETON_TEST: return skeleton_test_setup()
 	if destination >= MAGGOT_TEST_FIRST:
 		var pairs := maggot_test_pairs()

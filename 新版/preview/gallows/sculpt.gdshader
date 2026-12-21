@@ -4,6 +4,8 @@ uniform sampler2D figures : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec4 region;
 uniform float waist;
 uniform float root_blend = 0.0;
+uniform bool twilight = false;
+uniform bool flat_paint = false;
 uniform bool mounted = false;
 uniform bool ruin = false;
 uniform bool black_cloth = false;
@@ -76,5 +78,16 @@ void fragment(){
 	ALBEDO=(paint.rgb*mix(0.90,1.0,raised)+max(crest,0.0)*vec3(0.08,0.069,0.055))*tint*mix(0.42,0.90,seat);
 	ROUGHNESS=mix(0.70,0.41,raised);
 	SPECULAR=mix(0.12,0.45,raised)*seat;
+	if(twilight){
+		if(flat_paint){
+			EMISSION=ALBEDO;
+			ALBEDO=vec3(0.0);
+			SPECULAR=0.0;
+		}else{
+			// Sample the same diagonal as the clearing, independent of faction.
+			float exposure=smoothstep(-11.0,11.0,dot(MODEL_MATRIX[3].xz,vec2(0.85,-0.53)));
+			ALBEDO*=mix(vec3(0.84,0.83,0.91),vec3(1.08,1.06,0.98),exposure);
+		}
+	}
 	}
 }

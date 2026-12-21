@@ -122,6 +122,10 @@ func torso():
 
 func head():
 	frame = Transform3D(Basis(Vector3.UP,0.83)*Basis(Vector3.RIGHT,-0.20),Vector3(3,62,3))
+	skull()
+	helmet()
+
+func skull():
 	solid(ball,Vector3(0,2,0),Vector3(12,13,12),BONE)
 	solid(ball,Vector3(0,-5,6),Vector3(9,6,8),BONE)
 	solid(ball,Vector3(0,-10,10),Vector3(8,4,5),DARK)
@@ -136,6 +140,7 @@ func head():
 	for i in range(-3,4):
 		for y in [-8,-12]:
 			solid(box,Vector3(i*1.8,y,14.2-i*i*0.22),Vector3(1.58,2.7,2.3),BONE)
+func helmet():
 	# Riveted iron helmet with a projecting brim and reinforced crown.
 	solid(ball,Vector3(0,7,-1),Vector3(14,12,15),STEEL,0.76)
 	solid(rod,Vector3(0,6,-1),Vector3(15,3.4,16),IRON,0.65)

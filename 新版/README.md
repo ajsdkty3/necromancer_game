@@ -8,7 +8,7 @@
 
 ## 试玩
 
-正式游戏在主菜单选路线。路线二、三独立记录进度，共用分支生成器。看最新美术请进测试关卡的 **荒野大会战 25×15**。也可直接运行 `preview/gallows/March.tscn`。
+正式游戏在主菜单选路线。路线二、三独立记录进度，共用分支生成器。看最新美术请进测试关卡的 **荒野古道 · 2D 彩绘棋子 25×15（第 26 关）**。也可直接运行 `preview/gallows/Painted.tscn`。
 
 点击掷骰决定先手。左键选单位或确认技能目标，移动模式用右键走到空格。技能选目标时右键取消。数字键对应技能栏。等待保留 AP 并移到队尾，每轮限一次。按 Esc 打开菜单。
 
@@ -21,5 +21,5 @@ godot --headless --import
 godot --headless --quit-after 5
 godot --headless --script res://tests/test_remains_economy.gd
 godot --headless --script res://tests/test_route_three.gd
-godot res://preview/gallows/March.tscn
+godot res://preview/gallows/Painted.tscn
 ```

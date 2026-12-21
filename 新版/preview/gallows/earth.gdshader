@@ -1,26 +1,44 @@
 shader_type spatial;
 uniform sampler2D dirt : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D grassland : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform bool twilight = false;
 uniform bool dusk = false;
 uniform bool classic = false;
+uniform bool wilderness = false;
+uniform bool carved_field = false;
 uniform bool felt = false;
 uniform vec2 extent;
 uniform float half_size = 3.0;
-uniform vec2 centers[24];
+uniform vec2 centers[27];
 uniform vec3 contacts[8];
 uniform int count;
 uniform vec4 fills[375];
 uniform vec4 edges[375];
 uniform vec4 ink[375];
 varying vec2 pos;
+#include "res://preview/gallows/carved_soil.gdshaderinc"
 void vertex(){
 	pos=VERTEX.xz;
 	float edge=max(abs(pos.x)-extent.x,abs(pos.y)-extent.y)+half_size;
 	VERTEX.y += smoothstep(half_size+0.04,half_size+1.6,edge)*(0.12+0.08*sin(pos.x*4.0+pos.y)*cos(pos.y*3.0));
 }
+// Overlap adjacent samples so only the bare middle of the soil map is used.
+vec3 soil_patch(vec2 id,vec2 uv,vec2 dx,vec2 dy){
+	vec2 offset=fract(sin(vec2(dot(id,vec2(32.7,79.1)),dot(id,vec2(57.2,19.4))))*4271.7);
+	return textureGrad(dirt,uv+(offset-0.5)*0.17,dx,dy).rgb;
+}
+vec3 soil_tile(vec2 p){
+	vec2 id=floor(p/4.0);
+	vec2 u=fract(p/4.0);
+	vec2 w=smoothstep(vec2(0.25),vec2(0.75),u);
+	vec2 a=0.5+u*0.33;
+	vec2 dx=dFdx(p)*0.0825,dy=dFdy(p)*0.0825;
+	return mix(mix(soil_patch(id,a,dx,dy),soil_patch(id+vec2(1,0),a-vec2(0.33,0),dx,dy),w.x),
+	           mix(soil_patch(id+vec2(0,1),a-vec2(0,0.33),dx,dy),soil_patch(id+1.0,a-0.33,dx,dy),w.x),w.y);
+}
 void fragment(){
 	vec2 uv=pos/(half_size*2.0+4.0)+0.5;
-	vec3 c=texture(dirt,uv).rgb;
+	vec3 c=wilderness?soil_tile(pos):texture(dirt,uv).rgb;
 	float h=dot(c,vec3(0.3,0.6,0.1));
 	vec2 f=fract(pos+extent+0.5)-0.5;
 	float edge=max(abs(pos.x)-extent.x,abs(pos.y)-extent.y)+half_size;
@@ -71,7 +89,27 @@ void fragment(){
 				vec2 d=vec2(delta.x+delta.y,(delta.x-delta.y)*2.5);
 				c*=mix(0.38,1.0,smoothstep(0.22,0.8,length(d)/max(contacts[j].z,0.01)));
 			}
-	}else if(classic){
+	}else if(wilderness){
+		vec2 rotated=mat2(vec2(0.8,0.6),vec2(-0.6,0.8))*pos;
+		vec3 straw=texture(grassland,rotated/8.5).rgb;
+		vec3 litter=texture(grassland,pos/6.4+0.31).rgb;
+		float patches=sin(pos.x*1.2+sin(pos.y*1.7))+cos(rotated.y*1.8);
+		float margin=edge-half_size+0.31*patches+0.85*(straw.g-0.1)+0.11*sin(rotated.x*5.3);
+		float bank=smoothstep(-1.35,1.45,margin);
+		vec3 verge=mix(straw,litter,smoothstep(-1.3,1.6,patches))*vec3(1.06,1.28,1.14);
+		vec3 track=mix(c,soil_tile(rotated*1.32),0.41)*vec3(1.26,1.19,1.14)*(0.82+0.92*litter.g+0.062*patches);
+		c=mix(track,verge,bank)*(1.0-0.34*smoothstep(1.0,5.0,margin));
+		c*=1.0+board*(lip*0.16-seam*0.53);
+		h=dot(c,vec3(0.3,0.6,0.1));
+	}else if(twilight){
+		// Project the painted clearing onto the ground, anchored in world space.
+		vec2 frame=vec2(dot(pos,vec2(0.902,0.433)),dot(pos,vec2(-0.433,0.902)));
+		vec2 field=frame/vec2(31.0,24.5)+0.5;
+		vec2 mirrored=1.0-abs(mod(field,2.0)-1.0);
+		c=texture(grassland,mirrored*0.998+0.001).rgb;
+		c*=vec3(0.81,0.86,0.91)*(1.0+board*(lip*0.17-seam*0.48));
+		h=dot(c,vec3(0.3,0.6,0.1));
+	}else if(classic && !carved_field){
 		vec2 field=pos/(extent*2.0+vec2(8.6))+0.5;
 		vec3 moor=texture(grassland,field).rgb;
 		// Both strips sample only the grassy outer banks of the clearing.
@@ -110,7 +148,7 @@ void fragment(){
 	}
 	float outer=1.0-smoothstep(half_size,half_size+2.4,edge);
 	float cloud=0.88+0.12*sin(pos.x*1.6+pos.y+sin(pos.y*3.0));
-	for(int i=0;i<24;i++){
+	for(int i=0;i<27;i++){
 		if (i<count) {
 			float d=distance(pos,centers[i]);
 			if (!classic && half_size>4.0) {
@@ -122,7 +160,7 @@ void fragment(){
 	float grey=!classic && half_size>4.0?dot(c,vec3(0.3,0.6,0.1)):h;
 	ALBEDO=mix(c,vec3(grey),0.24)*vec3(0.81,0.84,0.94)*cloud*(0.37+0.63*outer);
 	if(!classic && half_size>4.0) ALBEDO=mix(c,vec3(grey),0.17)*vec3(0.84,0.85,0.91)*(0.7+0.3*cloud);
-	if(classic){
+	if(classic && !carved_field){
 		ALBEDO=mix(c,vec3(h),0.18)*vec3(0.93,0.97,1.03);
 		for(int i=0;i<8;i++){
 			if(i>=3 && !dusk) break;
@@ -130,6 +168,10 @@ void fragment(){
 			vec2 d=vec2(delta.x+delta.y,(delta.x-delta.y)*2.0);
 			ALBEDO*=mix(0.43,1.0,smoothstep(0.14,0.8,length(d)/max(contacts[i].z,0.01)));
 		}
+	}
+	if(carved_field){
+		ALBEDO=carved_soil(pos,edge-half_size,board);
+		h=0.15;
 	}
 	if(edge<half_size){
 		ivec2 cell=ivec2(floor(pos+extent));

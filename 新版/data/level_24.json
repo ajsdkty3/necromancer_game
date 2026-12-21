@@ -1,0 +1,31 @@
+{
+  "name": "荒野大会战 · 黑袍亡灵 25×15",
+  "width": 25, "height": 15, "seed": null, "terrain": "wasteland",
+  "obstacles": [],
+  "units": [
+    {"id":"pale_lady","type":"pale_lady","team":"undead","position":[6,7],"skeleton_summons_left":3},
+    {"id":"guard","type":"hollow_skeleton_sword","team":"undead","position":[7,5],"autonomous":false},
+    {"id":"guard_2","type":"hollow_skeleton_sword","team":"undead","position":[7,6],"autonomous":false},
+    {"id":"guard_3","type":"hollow_skeleton_sword","team":"undead","position":[7,7],"autonomous":false},
+    {"id":"guard_4","type":"hollow_skeleton_sword","team":"undead","position":[7,8],"autonomous":false},
+    {"id":"guard_5","type":"hollow_skeleton_sword","team":"undead","position":[7,9],"autonomous":false},
+    {"id":"guard_6","type":"hollow_skeleton_sword","team":"undead","position":[8,4],"autonomous":false},
+    {"id":"guard_7","type":"hollow_skeleton_sword","team":"undead","position":[8,5],"autonomous":false},
+    {"id":"guard_8","type":"hollow_skeleton_sword","team":"undead","position":[8,6],"autonomous":false},
+    {"id":"guard_9","type":"hollow_skeleton_sword","team":"undead","position":[8,7],"autonomous":false},
+    {"id":"guard_10","type":"hollow_skeleton_sword","team":"undead","position":[8,8],"autonomous":false},
+    {"id":"guard_11","type":"hollow_skeleton_sword","team":"undead","position":[8,9],"autonomous":false},
+    {"id":"scavenger","type":"scavenger","team":"human","faction":"bandit","position":[16,2]},
+    {"id":"scavenger_2","type":"scavenger","team":"human","faction":"bandit","position":[16,4]},
+    {"id":"scavenger_3","type":"scavenger","team":"human","faction":"bandit","position":[16,6]},
+    {"id":"scavenger_4","type":"scavenger","team":"human","faction":"bandit","position":[16,8]},
+    {"id":"scavenger_5","type":"scavenger","team":"human","faction":"bandit","position":[16,10]},
+    {"id":"scavenger_6","type":"scavenger","team":"human","faction":"bandit","position":[16,12]},
+    {"id":"vagrant","type":"vagrant","team":"human","faction":"bandit","position":[19,2]},
+    {"id":"vagrant_2","type":"vagrant","team":"human","faction":"bandit","position":[19,4]},
+    {"id":"vagrant_3","type":"vagrant","team":"human","faction":"bandit","position":[19,6]},
+    {"id":"vagrant_4","type":"vagrant","team":"human","faction":"bandit","position":[19,8]},
+    {"id":"vagrant_5","type":"vagrant","team":"human","faction":"bandit","position":[19,10]},
+    {"id":"vagrant_6","type":"vagrant","team":"human","faction":"bandit","position":[19,12]}
+  ]
+}

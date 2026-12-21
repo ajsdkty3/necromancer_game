@@ -23,8 +23,16 @@ const FOOT := {
 }
 var sun := DirectionalLight3D.new()
 var moonlight := false
+var light_test := false
+var flat_paint := false
 
 func switch_light():
+	if ash_figures: return
+	if light_test:
+		flat_paint = not flat_paint
+		for model in pieces.values():
+			model.get_node("Bust").material_override.set_shader_parameter("flat_paint",flat_paint)
+		return
 	moonlight = not moonlight
 	sun.light_color = Color("b3c9f0") if moonlight else (Color("fff0d7") if dusk else Color("eee8dc"))
 	sun.light_energy = 0.57 if moonlight else (0.84 if dusk else 0.79)
@@ -46,6 +54,16 @@ var large := false
 var classic := false
 var dusk := false
 var moor_figures := false
+var ash_figures := false
+var carved := false
+var painted_busts := false
+# Left edge, right edge, plinth centre x and diameter in ash.png.
+const ASH_REGIONS := {
+	"pale_lady": Vector4(45,420,232,345),
+	"hollow_skeleton_sword": Vector4(435,845,629,352),
+	"scavenger": Vector4(920,1310,1111,354),
+	"vagrant": Vector4(1360,1740,1550,346)
+}
 # The cut line and centre of the torso, independent of weapons and raised arms.
 const MARCH_WAIST := {
 	"pale_lady":Vector2(350,530), "scavenger":Vector2(978,530),
@@ -77,8 +95,11 @@ func _init(width:=6,height:=0):
 	center = Vector2(half,rows*0.5)
 	large = width>6
 
+func has_plinth(kind:String) -> bool:
+	return ASH_REGIONS.has(kind) if ash_figures else large and not classic and FOOT.has(kind)
+
 func supports(kind:String) -> bool:
-	return ANCHORS.has(kind) or (large and FOOT.has(kind))
+	return ANCHORS.has(kind) or has_plinth(kind)
 
 var camera := Camera3D.new()
 var pieces := {}
@@ -122,7 +143,17 @@ func _ready():
 		env.ambient_light_color = Color("b9bfdf")
 		sun.light_color = Color("fff0d7")
 		sun.light_energy = 0.84
-	sun.shadow_enabled = true
+	if light_test:
+		sun.look_at(Vector3(-0.98,-1.65,0.58))
+		sun.light_color = Color("fff1c4")
+		sun.light_energy = 1.15
+		env.ambient_light_color = Color("c5bed4")
+		env.ambient_light_energy = 0.78
+	sun.shadow_enabled = not ash_figures
+	if ash_figures:
+		sun.visible = false
+		env.ambient_light_color = Color.WHITE
+		env.ambient_light_energy = 1.0
 	sun.directional_shadow_max_distance = 68 if dusk else 55
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	sun.shadow_bias = 0.035
@@ -137,7 +168,17 @@ func _ready():
 	soil.set_shader_parameter("extent",center)
 	soil.set_shader_parameter("dusk",dusk)
 	put(self,ground,soil,Vector3.ZERO)
-	if classic:
+	if carved:
+		soil.set_shader_parameter("carved_field",true)
+		preload("res://preview/gallows/CarvedField.gd").new().build(self)
+	elif ash_figures:
+		soil.set_shader_parameter("wilderness",true)
+		soil.set_shader_parameter("grassland",preload("res://preview/gallows/grassland.png"))
+		preload("res://preview/gallows/Wilderness.gd").new().build(self)
+	elif light_test:
+		soil.set_shader_parameter("grassland",preload("res://preview/gallows/twilight.png"))
+		soil.set_shader_parameter("twilight",true)
+	elif classic:
 		soil.set_shader_parameter("grassland",preload("res://preview/gallows/heather.png"))
 		meadow()
 	elif wall_cells.is_empty():
@@ -219,10 +260,13 @@ func meadow():
 	mat.vertex_color_use_as_albedo = true
 	put(self,grass.commit(),mat,Vector3.ZERO)
 
-func decorate():
+func weathered_wood() -> StandardMaterial3D:
 	var bark := finish(Color("947859"))
 	bark.albedo_texture = HEATH
 	bark.uv1_scale = Vector3(0.55,0.085,1.0)
+	return bark
+
+func decorate():
 	var stone := finish(Color("85858a"))
 	stone.albedo_texture = HEATH
 	var rock := SphereMesh.new()
@@ -233,7 +277,7 @@ func decorate():
 	var limit := half+(4.3 if large else 2.5)
 	for i in (740 if large else 235):
 		var p := Vector3(rng.randf_range(-limit,limit),0,rng.randf_range(-limit,limit))
-		var edge := maxf(absf(p.x),absf(p.z))
+		var edge := maxf(absf(p.x),absf(p.z)+half-center.y)
 		if edge < half+0.12: continue
 		p.y = smoothstep(half+0.04,half+1.6,edge)*(0.12+0.08*sin(p.x*4+p.z)*cos(p.z*3))
 		if i%4 == 0:
@@ -258,13 +302,19 @@ func decorate():
 	put(self,grit.commit(),straw,Vector3.ZERO)
 	if large: return
 	# Broken split rail fence and the roadside gibbet are outside the playable area.
+	split_fence(Vector3(half+0.45,0,center.y-2.35))
+	gibbet(Vector3(0.9-half,0,-center.y-0.46))
+
+func split_fence(start:Vector3):
+	var bark := weathered_wood()
 	for i in 4:
-		var a := Vector3(half+0.45,0,half-2.35+i*0.88)
+		var a := start+Vector3.BACK*i*0.88
 		rod(self,a,a+Vector3(0.06,0.69,0.04),0.055,0.043,bark)
 		if i<3:
 			for h in [0.27,0.49]:
 				rod(self,a+Vector3.UP*h,a+Vector3(0,h-0.03 if i!=1 else 0.09,0.9),0.043,0.031,bark)
-	var post := Vector3(0.9-half,0,-half-0.46)
+func gibbet(post:Vector3):
+	var bark := weathered_wood()
 	rod(self,post,post+Vector3.UP*1.6,0.09,0.073,bark)
 	rod(self,post+Vector3(-0.18,1.49,0),post+Vector3(1.04,1.49,0),0.075,0.065,bark)
 	rod(self,post+Vector3.UP,post+Vector3(0.52,1.48,0),0.043,0.04,bark)
@@ -343,7 +393,7 @@ func meadow_min() -> float:
 
 func reset_view():
 	zoom = 1.01 if not wall_cells.is_empty() else (meadow_min() if classic else (0.55 if large else 1.05))
-	if rows!=side: zoom = meadow_min()*1.38
+	if rows!=side: zoom = meadow_min()*(1.08 if painted_busts else 1.38)
 	focus = Vector3.ZERO
 	update_view()
 
@@ -408,10 +458,154 @@ func magnify(factor:float, cursor:Vector2):
 	focus += world(before)-world(pick(cursor))
 	update_view()
 
-func make_piece(u:Dictionary) -> Node3D:
+func mount_piece(base:Node3D, sheet:Texture2D, rect:Rect2, foot:Vector2, unit:float, black_cloth:bool) -> Node3D:
+	var card := QuadMesh.new()
+	card.size = rect.size*unit
+	var offset := (rect.get_center()-foot)*unit
+	card.center_offset = Vector3(offset.x,-offset.y,0)
+	var paint := ShaderMaterial.new()
+	paint.shader = preload("res://preview/gallows/ash.gdshader") if ash_figures else preload("res://preview/gallows/sculpt.gdshader")
+	paint.set_shader_parameter("figures",sheet)
+	paint.set_shader_parameter("region",Vector4(rect.position.x,rect.position.y,rect.size.x,rect.size.y))
+	var figure := put(base,card,paint,Vector3.ZERO)
+	figure.name = "Bust"
+	figure.rotation = camera.rotation
+	figure.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if ash_figures: return base
+	paint.set_shader_parameter("mounted",true)
+	paint.set_shader_parameter("black_cloth",black_cloth)
+	paint.set_shader_parameter("low_view",low_view)
+	# The visible card is offset toward the lens. Cast from the actual
+	# footprint instead, with a vertical silhouette facing the key light.
+	var caster := put(base,card,paint,Vector3.ZERO)
+	caster.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	caster.rotation.y = sun.rotation.y
+	caster.scale.y = 1.20 if not low_view else 1.08
+	return base
+
+var guard_disk: CylinderMesh
+const GUARD_HEIGHT := 0.179
+
+func painted_piece(base:Node3D,u:Dictionary,tier:int) -> Node3D:
+	var undead:bool = u.type=="pale_lady" or u.type.begins_with("hollow_skeleton")
+	var fitted:bool = u.type=="hollow_skeleton_sword" and tier==1
+	var bandit:bool = u.type in ["scavenger","vagrant"] and u.get("figure","")!="sun_knight"
+	var enamel := ShaderMaterial.new()
+	var plinth:MeshInstance3D
+	if fitted or bandit:
+		if guard_disk == null:
+			guard_disk = CylinderMesh.new()
+			guard_disk.top_radius = 0.38
+			guard_disk.bottom_radius = 0.38
+			guard_disk.height = GUARD_HEIGHT
+			guard_disk.radial_segments = 128
+			guard_disk.rings = 16
+		enamel.shader = preload("res://preview/gallows/guard_plinth.gdshader")
+		if bandit:
+			enamel.set_shader_parameter("atlas",preload("res://preview/gallows/rat_plinths.png"))
+			enamel.set_shader_parameter("rat_tier",clampi(tier,1,3))
+		else:
+			enamel.set_shader_parameter("atlas",preload("res://preview/gallows/undead_plinths.png"))
+		plinth = put(base,guard_disk,enamel,Vector3.UP*GUARD_HEIGHT*0.5)
+	elif undead:
+		var disk := CylinderMesh.new()
+		disk.top_radius = 0.38
+		disk.bottom_radius = 0.38
+		disk.height = 0.15
+		enamel.shader = preload("res://preview/gallows/ossuary.gdshader")
+		enamel.set_shader_parameter("atlas",preload("res://preview/gallows/undead_plinths.png"))
+		enamel.set_shader_parameter("center_x",[359.0,1036.0,1717.0][clampi(tier,1,3)-1])
+		plinth = put(base,disk,enamel,Vector3.UP*disk.height*0.5)
+	else:
+		var human := preload("res://preview/gallows/Carved.gd").new().sculpt("human_base")
+		enamel.shader = preload("res://preview/gallows/carved.gdshader")
+		enamel.set_shader_parameter("grain",HEATH)
+		plinth = put(base,human,enamel,Vector3.ZERO)
+	plinth.name = "Plinth"
+	plinth.rotation.y = camera.rotation.y
+	plinth.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+	# Pixel coordinates of the lowest belt point, relative to the full sheet.
+	var sheet:Texture2D = preload("res://preview/gallows/ash.png")
+	var bounds:Rect2
+	var waist:Vector2
+	var unit:float
+	var clip := false
+	if u.get("figure","")=="sun_knight":
+		sheet = preload("res://preview/gallows/sun_bust.png")
+		bounds = Rect2(276,0,850,1060)
+		waist = Vector2(687,1046)
+		unit = 0.000965
+	elif u.type=="scavenger":
+		sheet = preload("res://preview/gallows/scavenger.png")
+		bounds = Rect2(150,60,860,980)
+		waist = Vector2(583,993)
+		unit = 0.76/768.0
+	elif ASH_REGIONS.has(u.type):
+		var region:Vector4 = ASH_REGIONS[u.type]
+		bounds = Rect2(region.x,190,region.y-region.x,455)
+		waist = Vector2(region.z,626)
+		unit = 0.76/region.w
+		clip = true
+	else:
+		sheet = HOST
+		waist = HOST_ANCHORS[u.type]
+		bounds = Rect2((waist/418).floor()*418,Vector2(418,418))
+		unit = 0.0023
+	var card := QuadMesh.new()
+	card.size = bounds.size*unit
+	var offset := (bounds.get_center()-waist)*unit
+	card.center_offset = Vector3(offset.x,-offset.y-0.114,0)
+	var paint := ShaderMaterial.new()
+	paint.shader = preload("res://preview/gallows/painted_bust.gdshader")
+	paint.set_shader_parameter("sheet",sheet)
+	paint.set_shader_parameter("grain",HEATH)
+	paint.set_shader_parameter("region",Vector4(bounds.position.x,bounds.position.y,bounds.size.x,bounds.size.y))
+	paint.set_shader_parameter("trim_base",clip)
+	paint.set_shader_parameter("round_shield",u.type=="hollow_skeleton_sword")
+	paint.set_shader_parameter("summoned",sheet==HOST)
+	paint.set_shader_parameter("looter",bandit and u.type=="scavenger")
+	if fitted:
+		paint.set_shader_parameter("fitted",true)
+	var figure := put(base,card,paint,Vector3.UP*(0.17 if undead else 0.11))
+	if fitted or bandit:
+		# Project the waist onto the inset, following the pitch of the board camera.
+		if bandit:
+			# Keep local sprite coordinates fixed for the belt mask.
+			var pitch := absf(camera.rotation.x)
+			var depth := 0.235 if tier>1 else 0.258
+			figure.position.y = GUARD_HEIGHT + (0.114-depth*sin(pitch))/cos(pitch)
+		else:
+			card.center_offset.y += 0.114 - 0.266*abs(sin(camera.rotation.x))
+			figure.position.y = GUARD_HEIGHT
+	figure.name = "Bust"
+	figure.rotation = camera.rotation
+	figure.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return base
+
+func make_piece(u:Dictionary,tier:int=1) -> Node3D:
 	var base := Node3D.new()
 	add_child(base)
-	if large and not classic and FOOT.has(u.type):
+	if carved and (ASH_REGIONS.has(u.type) or u.type in ["hollow_skeleton","hollow_skeleton_bow","hollow_skeleton_spear"]):
+		if painted_busts: return painted_piece(base,u,tier)
+		var paint := ShaderMaterial.new()
+		paint.shader = preload("res://preview/gallows/carved.gdshader")
+		paint.set_shader_parameter("grain",HEATH)
+		var mesh:ArrayMesh
+		if u.get("figure","")=="sun_knight":
+			mesh = preload("res://preview/gallows/SunKnight.gd").new().build()
+		else:
+			mesh = preload("res://preview/gallows/Carved.gd").new().sculpt(u.type)
+		var figure := put(base,mesh,paint,Vector3.ZERO)
+		figure.name = "Bust"
+		figure.rotation.y = camera.rotation.y
+		figure.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		return base
+	if ash_figures and ASH_REGIONS.has(u.type):
+		var bounds:Vector4 = ASH_REGIONS[u.type]
+		var rect := Rect2(bounds.x,190,bounds.y-bounds.x,530)
+		return mount_piece(base,preload("res://preview/gallows/ash.png"),rect,Vector2(bounds.z,624),0.76/bounds.w,false)
+	if has_plinth(u.type):
 		var foot:Vector2 = LOW_FOOT[u.type] if low_view else FOOT[u.type]
 		var split := 664.0 if low_view else 633.0
 		var origin := Vector2(627 if foot.x>627 else 0,split if foot.y>split else 0.0)
@@ -431,28 +625,7 @@ func make_piece(u:Dictionary) -> Node3D:
 			size = Vector2(627,624 if origin.y==0 else 630)
 			diameter = 415.0 if u.type=="pale_lady" else 437.0
 		var unit := (0.79 if u.type=="pale_lady" else 0.75)/diameter
-		var card := QuadMesh.new()
-		card.size = size*unit
-		var offset := (origin+size*0.5-foot)*unit
-		card.center_offset = Vector3(offset.x,-offset.y,0)
-		var paint := ShaderMaterial.new()
-		paint.shader = preload("res://preview/gallows/sculpt.gdshader")
-		paint.set_shader_parameter("figures",sheet)
-		paint.set_shader_parameter("region",Vector4(origin.x,origin.y,size.x,size.y))
-		paint.set_shader_parameter("mounted",true)
-		paint.set_shader_parameter("black_cloth",u.team=="undead" and wall_cells.is_empty())
-		paint.set_shader_parameter("low_view",low_view)
-		var figure := put(base,card,paint,Vector3.ZERO)
-		figure.name = "Bust"
-		figure.rotation = camera.rotation
-		figure.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		# The visible card is offset toward the lens. Cast from the actual
-		# footprint instead, with a vertical silhouette facing the key light.
-		var caster := put(base,card,paint,Vector3.ZERO)
-		caster.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-		caster.rotation.y = sun.rotation.y
-		caster.scale.y = 1.20 if not low_view else 1.08
-		return base
+		return mount_piece(base,sheet,Rect2(origin,size),foot,unit,u.team=="undead" and wall_cells.is_empty())
 	var plastic := finish(Color("19191b"))
 	if classic:
 		plastic = finish(Color("24283b") if u.team=="undead" else Color("712827"))
@@ -478,8 +651,9 @@ func make_piece(u:Dictionary) -> Node3D:
 		disk.height = layer[1]-layer[0]
 		put(base,disk,plastic,Vector3.UP*(layer[1]+layer[0])*0.5)
 	var material := ShaderMaterial.new()
-	material.shader = preload("res://preview/gallows/sculpt.gdshader")
-	material.set_shader_parameter("black_cloth",large and not classic and u.team=="undead")
+	material.shader = preload("res://preview/gallows/ash.gdshader") if ash_figures else preload("res://preview/gallows/sculpt.gdshader")
+	if not ash_figures:
+		material.set_shader_parameter("black_cloth",large and not classic and u.team=="undead")
 	var painted := moor_figures and MOOR_WAIST.has(u.type)
 	var anchor:Vector2 = MOOR_WAIST[u.type] if painted else HOST_ANCHORS[u.type] if classic else ANCHORS[u.type]
 	var col := floori(anchor.x/418.0)
@@ -501,9 +675,12 @@ func make_piece(u:Dictionary) -> Node3D:
 		anchor = MARCH_WAIST[u.type]
 		rect = Rect2(627 if anchor.x>627 else 0,580 if anchor.y>580 else 0,627,674 if anchor.y>580 else 580)
 		unit = 0.00154
+	if light_test:
+		material.set_shader_parameter("twilight",true)
+		material.set_shader_parameter("flat_paint",flat_paint)
 	material.set_shader_parameter("figures",sheet)
 	material.set_shader_parameter("region",Vector4(rect.position.x,rect.position.y,rect.size.x,rect.size.y))
-	material.set_shader_parameter("waist",anchor.x-rect.position.x)
+	if not ash_figures: material.set_shader_parameter("waist",anchor.x-rect.position.x)
 	var shape := QuadMesh.new()
 	shape.subdivide_width = 48
 	shape.subdivide_depth = 12
@@ -541,7 +718,12 @@ func sync(game):
 	for u in game.ordered_visible_units():
 		if u.corpse or not supports(u.type): continue
 		seen[u.id] = true
-		if not pieces.has(u.id): pieces[u.id] = make_piece(u)
+		if not pieces.has(u.id):
+			# The untiered commander uses the three-skull ornament only in this preview.
+			var tier := 1
+			if painted_busts:
+				tier = int(game.shown.definitions[u.type].get("tier",3 if u.type=="pale_lady" else 1))
+			pieces[u.id] = make_piece(u,tier)
 		var model:Node3D = pieces[u.id]
 		var pos := Vector2(game.Rules.cell(u.position))
 		if u.id==game.motion_id: pos=game.motion_from.lerp(game.motion_to,game.progress)
@@ -549,25 +731,30 @@ func sync(game):
 		if u.id==game.actor_effect:
 			model.position += Vector3(1,0,1)*sin(game.progress*PI)*0.08*(1 if u.team=="undead" else -1)
 		var fleeing:bool = u.id==game.fleeing_unit.get("id","")
-		if not fleeing or game.progress < 0.92:
+		if not ash_figures and (not fleeing or game.progress < 0.92):
 			centers.append(Vector2(model.position.x,model.position.z))
 		var bust := model.get_node("Bust") as MeshInstance3D
-		if large and not classic and FOOT.has(u.type):
+		if has_plinth(u.type) and not carved:
 			# Offset along the viewing ray so the near edge clears the ground.
 			bust.position = (camera.position-model.position).normalized()*0.48
 		var tint := Color("ff7564") if u.id==game.hit_effect else Color.WHITE
 		if u.get("morale_collapsed",false): tint = Color("adb3bc")
 		bust.material_override.set_shader_parameter("tint",tint)
+		if painted_busts and model.has_node("Plinth"):
+			model.get_node("Plinth").material_override.set_shader_parameter("tint",tint)
 		if fleeing:
 			var fade := smoothstep(0.58,1.0,game.progress)
 			bust.material_override.set_shader_parameter("fade",fade)
 			for child in model.get_children():
 				if child.material_override == bust.material_override: continue
+				if child.material_override is ShaderMaterial:
+					child.material_override.set_shader_parameter("fade",fade)
+					continue
 				var mat := child.material_override as StandardMaterial3D
 				mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 				mat.albedo_color.a = 1.0-fade
 	soil.set_shader_parameter("count",centers.size())
-	centers.resize(24)
+	centers.resize(27)
 	soil.set_shader_parameter("centers",centers)
 	for id in pieces.keys():
 		if not seen.has(id):
