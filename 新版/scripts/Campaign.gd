@@ -32,8 +32,6 @@ var relics: Array = []
 var skeleton_summons := 0
 var battle_summon_type := "hollow_skeleton_sword"
 var corpse_summon_type := "hollow_skeleton_sword"
-var unequipped_parts: Array = []
-var part_placement: Dictionary = {}
 var starting_summon_pool: Array = []
 var pending_relic := ""
 var shop_bought: Array = []
@@ -87,8 +85,6 @@ func start_new(seed_value: int = -1):
 	skeleton_summons = 0
 	battle_summon_type = "hollow_skeleton_sword"
 	corpse_summon_type = "hollow_skeleton_sword"
-	unequipped_parts.clear()
-	part_placement.clear()
 	starting_summon_pool.clear()
 	pending_relic = ""
 	shop_bought.clear()
@@ -379,7 +375,7 @@ func launch():
 	var entries: Array = []
 	for member in roster:
 		if not positions_by_id.has(member.id): continue
-		var entry := {"id":member.id,"name":definitions[member.type].name,"type":member.type,"team":"undead","position":positions_by_id[member.id],"autonomous":false,"growth_hits":int(member.get("growth_hits",0)),"damage_bonus":int(member.get("damage_bonus",0)),"ap_bonus":int(member.get("ap_bonus",0)),"sacrifice_traits":equipped_parts(member).filter(func(part): return part != null)}
+		var entry := {"id":member.id,"name":definitions[member.type].name,"type":member.type,"team":"undead","position":positions_by_id[member.id],"autonomous":false,"growth_hits":int(member.get("growth_hits",0)),"damage_bonus":int(member.get("damage_bonus",0)),"ap_bonus":int(member.get("ap_bonus",0)),"sacrifice_traits":member.get("sacrifice_traits",[]).duplicate()}
 		if member.type == "pale_lady":
 			entry.skeleton_summons_left = skeleton_summons
 			entry.battle_summon_type = battle_summon_type
@@ -438,7 +434,7 @@ func resolve(result) -> bool:
 			last_evolutions.append("%s → %s" % [d.name,definitions[d.evolve_to].name])
 			member.type = d.evolve_to
 			member.growth_hits = 0
-			member.max_hp = int(definitions[member.type].hp)+Traits.hp_bonus(equipped_parts(member))
+			member.max_hp = int(definitions[member.type].hp)+Traits.hp_bonus(member.get("sacrifice_traits",[]))
 			member.hp = member.max_hp
 	completed = stage
 	state = "reward"
@@ -455,7 +451,6 @@ func member_definition(member: Dictionary) -> Dictionary:
 		effective.skeleton_summons_left = skeleton_summons
 		effective.battle_summon_type = battle_summon_type
 		effective.corpse_summon_type = corpse_summon_type
-	effective.sacrifice_traits = equipped_parts(member).filter(func(part): return part != null)
 	return Rules.effective_definition(definitions,effective)
 
 func advance():
@@ -483,30 +478,6 @@ func trait_member(id: String) -> Dictionary:
 
 func can_attribute() -> bool:
 	return state in ["camp","choice","relic","shop","map","event"] and pending_relic == ""
-
-func equipped_parts(member: Dictionary) -> Array:
-	return member.get("parts",member.get("sacrifice_traits",[]))
-
-func part_capacity(member: Dictionary) -> int:
-	if member.is_empty() or member.type == "pale_lady": return 0
-	return Traits.capacity(member)
-
-func change_part(id: String, slot: int, inventory_index := -1) -> bool:
-	var member := trait_member(id)
-	if not can_attribute() or slot < 0 or slot >= part_capacity(member): return false
-	var parts := equipped_parts(member).duplicate()
-	parts.resize(part_capacity(member))
-	var previous = parts[slot]
-	if inventory_index == -1 and previous == null: return false
-	if inventory_index < -1 or inventory_index >= unequipped_parts.size(): return false
-	var hp_before := Traits.hp_bonus(parts)
-	parts[slot] = null if inventory_index < 0 else take_inventory_part(inventory_index)
-	if previous != null: unequipped_parts.append(previous)
-	member.parts = parts
-	member.erase("sacrifice_traits")
-	member.max_hp += Traits.hp_bonus(parts)-hp_before
-	member.hp = member.max_hp
-	return true
 
 func upgrade_cost(id: String, kind: String) -> int:
 	var member := trait_member(id)
@@ -629,9 +600,6 @@ func return_servant_to_remains(id: String) -> bool:
 	return true
 
 func consume_payment(ids: Array):
-	for id in ids:
-		var member := trait_member(id)
-		unequipped_parts.append_array(member.get("parts",[]).filter(func(part): return part != null))
 	roster = roster.filter(func(m): return m.id not in ids)
 	for id in ids:
 		formation.erase(id)
@@ -710,70 +678,6 @@ func compact_bandit_deployment(enemies: Dictionary, rows: int, seed_value: int) 
 			member.position = [bandit_front_column()+column,int(slot.y)]
 			result.append(member)
 	return result
-
-func free_part_slot(id: String) -> int:
-	var member := trait_member(id)
-	if member.is_empty(): return -1
-	var parts := equipped_parts(member)
-	for slot in part_capacity(member):
-		if slot >= parts.size() or parts[slot] == null: return slot
-	return -1
-
-func equip_inventory_part(id: String, index: int) -> bool:
-	var slot := free_part_slot(id)
-	return slot >= 0 and change_part(id,slot,index)
-
-func return_part(index: int) -> bool:
-	if not can_attribute() or index < 0 or index >= unequipped_parts.size(): return false
-	take_inventory_part(index)
-	corpse_remains += 1
-	return true
-
-func inventory_slots() -> Array:
-	var count := maxi(24,unequipped_parts.size()+4)
-	for index in part_placement:
-		if int(index) < unequipped_parts.size(): count = maxi(count,int(part_placement[index])+1)
-	count = ceili(count/4.0)*4
-	var slots: Array = []
-	slots.resize(count)
-	slots.fill(-1)
-	for index in unequipped_parts.size():
-		var place := int(part_placement.get(index,-1))
-		if place >= 0 and place < slots.size() and slots[place] == -1: slots[place] = index
-	for index in unequipped_parts.size():
-		if index in slots: continue
-		var place := slots.find(-1)
-		slots[place] = index
-		part_placement[index] = place
-	return slots
-
-func move_inventory_part(index: int, destination: int) -> bool:
-	if not can_attribute() or index < 0 or index >= unequipped_parts.size(): return false
-	var slots := inventory_slots()
-	if destination < 0 or destination >= slots.size(): return false
-	var source := slots.find(index)
-	if source == destination: return false
-	var other: int = slots[destination]
-	part_placement[index] = destination
-	if other >= 0: part_placement[other] = source
-	return true
-
-func take_inventory_part(index: int):
-	inventory_slots()
-	var value = unequipped_parts.pop_at(index)
-	var updated := {}
-	for old_index in part_placement:
-		if int(old_index) == index: continue
-		updated[int(old_index)-int(int(old_index)>index)] = part_placement[old_index]
-	part_placement = updated
-	return value
-
-func unload_part_to_inventory(id: String, equipment_slot: int, destination: int) -> bool:
-	var slots := inventory_slots()
-	if destination < 0 or destination >= slots.size() or slots[destination] != -1: return false
-	if not change_part(id,equipment_slot): return false
-	part_placement[unequipped_parts.size()-1] = destination
-	return true
 
 func configure_mage_summon(kind: String, from_corpse: bool = false) -> bool:
 	if not can_attribute() or not kind.begins_with("hollow_") or kind.trim_prefix("hollow_") not in TIER_ONE: return false

@@ -773,7 +773,6 @@ func hit(source: Dictionary, target: Dictionary, base_damage: int, reason: Strin
 	var receiver := target if shield.is_empty() else shield
 	if ranged_damage and not receiver.corpse:
 		var reduction := int(definitions[receiver.type].get("ranged_shield",false))
-		for part in receiver.get("sacrifice_traits",[]): reduction += int(Traits.EFFECTS.get(part,{}).get("ranged_reduction",0))
 		if reduction > 0:
 			amount = maxi(0,amount-reduction)
 			formula = "（%s）－%d（木盾，最低0）" % [formula,reduction]

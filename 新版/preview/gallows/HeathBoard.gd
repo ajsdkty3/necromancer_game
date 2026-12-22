@@ -11,7 +11,9 @@ const LOW_FOOT := {
 var low_view := false
 
 func switch_angle():
+	var at_limit := relief_test and is_equal_approx(zoom,road_min_zoom())
 	low_view = not low_view
+	if at_limit: zoom = road_min_zoom()
 	for model in pieces.values():
 		model.free()
 	pieces.clear()
@@ -25,8 +27,13 @@ var sun := DirectionalLight3D.new()
 var moonlight := false
 var light_test := false
 var flat_paint := false
+var relief_test := false
+var material_test := false
+var framed_field := false
+var reserved_ground := {} # Vector2i cells where scenery must yield to gameplay.
 
 func switch_light():
+	if relief_test: return
 	if ash_figures: return
 	if light_test:
 		flat_paint = not flat_paint
@@ -56,6 +63,7 @@ var dusk := false
 var moor_figures := false
 var ash_figures := false
 var carved := false
+var outlaw_road := false
 var painted_busts := false
 # Left edge, right edge, plinth centre x and diameter in ash.png.
 const ASH_REGIONS := {
@@ -170,7 +178,16 @@ func _ready():
 	put(self,ground,soil,Vector3.ZERO)
 	if carved:
 		soil.set_shader_parameter("carved_field",true)
-		preload("res://preview/gallows/CarvedField.gd").new().build(self)
+		soil.set_shader_parameter("material_test",material_test)
+		if relief_test: soil.set_shader_parameter("road_half_width",half)
+		if framed_field:
+			preload("res://preview/gallows/FramedField.gd").new().build(self)
+		elif material_test:
+			preload("res://preview/gallows/WaylayField.gd").new().build(self)
+		elif outlaw_road:
+			preload("res://preview/gallows/OutlawField.gd").new().build(self)
+		else:
+			preload("res://preview/gallows/CarvedField.gd").new().build(self)
 	elif ash_figures:
 		soil.set_shader_parameter("wilderness",true)
 		soil.set_shader_parameter("grassland",preload("res://preview/gallows/grassland.png"))
@@ -190,6 +207,9 @@ func _ready():
 	if large and not classic:
 		soil.set_shader_parameter("grassland",preload("res://preview/gallows/grassland.png"))
 		build_scenery()
+	if relief_test:
+		soil.set_shader_parameter("key_side",1.0)
+		get_viewport().size_changed.connect(update_view)
 	reset_view()
 
 func put(parent:Node3D, mesh:Mesh, mat:Material, at:Vector3) -> MeshInstance3D:
@@ -391,17 +411,55 @@ func meadow_min() -> float:
 	var viewport_size := get_viewport().get_visible_rect().size
 	return minf(0.399,0.226*viewport_size.x/viewport_size.y)
 
+func road_back() -> Vector3:
+	return Vector3(-0.48,0.515 if low_view else 0.85,1).normalized()
+
+func road_aim() -> Vector3:
+	# Centre the projected corners, compensating for the nearer edge.
+	var down := Vector3(-0.48,0,1).normalized()
+	return down+Vector3.UP.cross(down)*0.24
+
+const ROAD_OVERVIEW_SCALE := 0.91
+
+func road_min_zoom() -> float:
+	return road_overview_zoom() / (1.10 if framed_field else 1.0)
+
+func road_overview_zoom() -> float:
+	var aspect := get_viewport().get_visible_rect().size.aspect()
+	var basis := Basis.looking_at(-road_back())
+	var span := 0.0
+	for x in [-center.x,center.x]:
+		for z in [-center.y,center.y]:
+			var p := basis.inverse()*(Vector3(x,0,z)-road_aim())
+			span = maxf(span,maxf(absf(p.x)/aspect,absf(p.y))*45.0/(45.0-p.z))
+	# Widen the full-board shot to reserve room above play for the HUD.
+	return ROAD_OVERVIEW_SCALE*0.92*3.63/span
+
+func road_headroom() -> float:
+	# Anchor the bottom corner at its previous screen height in both views.
+	var basis := Basis.looking_at(-road_back())
+	var near_corner := basis.inverse()*(Vector3(-center.x,0,center.y)-road_aim())
+	var overview := road_overview_zoom()
+	var span := 3.63*ROAD_OVERVIEW_SCALE/overview
+	var offset := clampf(near_corner.y+0.96*span*(45.0-near_corner.z)/45.0,0.0,0.09*span)
+	var extra := (offset-near_corner.y)*(1.0/ROAD_OVERVIEW_SCALE-1.0)
+	return offset+extra*(1.0-smoothstep(1.0,1.5,zoom/overview))
+
 func reset_view():
 	zoom = 1.01 if not wall_cells.is_empty() else (meadow_min() if classic else (0.55 if large else 1.05))
 	if rows!=side: zoom = meadow_min()*(1.08 if painted_busts else 1.38)
+	if painted_busts and side==14 and rows==10: zoom = road_min_zoom() if relief_test else meadow_min()*1.55
 	focus = Vector3.ZERO
 	update_view()
 
 func update_view():
+	if relief_test: zoom = maxf(zoom,road_min_zoom())
 	var aim := focus+Vector3.UP*0.35
 	if classic: aim += Vector3(-0.6,0,0.6)
-	if rows!=side: aim += Vector3(-0.69,0,1.44)*(1.0-smoothstep(meadow_min(),0.55,zoom))
-	camera.position = aim+Vector3(-0.48 if rows!=side else -1,0.515 if low_view else (0.85 if rows!=side else 1.05),1).normalized()*45.0
+	if relief_test: aim = focus+road_aim()+Basis.looking_at(-road_back()).y*road_headroom()
+	elif rows!=side: aim += Vector3(-0.69,0,1.44)*(1.0-smoothstep(meadow_min(),0.55,zoom))
+	var back := road_back() if rows!=side else Vector3(-1,0.515 if low_view else 1.05,1).normalized()
+	camera.position = aim+back*45.0
 	camera.look_at(aim)
 	var previous := focus
 	limit_focus()
@@ -425,6 +483,9 @@ func pick(pixel:Vector2) -> Vector2:
 	return Vector2(point.x,point.z)+center
 
 func limit_focus():
+	if relief_test:
+		limit_road_view()
+		return
 	if rows!=side:
 		var travel := Vector3(center.x,0,center.y)*clampf((zoom-meadow_min())/0.53,0.0,1.0)
 		focus = focus.clamp(-travel,travel)
@@ -447,13 +508,41 @@ func limit_focus():
 	var inset := 0.6+1.0/zoom
 	focus = focus.clamp(Vector3(-half+inset,0,-half+inset),Vector3(half-inset,0,half-inset))
 
+func limit_road_view():
+	# Keep the visible ground trapezoid within the widest shot. Its near
+	# corners leave the least horizontal clearance when panning sideways.
+	var right := camera.basis.x
+	var back := camera.basis.z
+	var down := Vector3(back.x,0,back.z).normalized()
+	var wide := 3.63/(45.0*road_min_zoom())
+	var current := 3.63/(45.0*zoom)
+	var slope := down.dot(back)
+	var height := camera.position.y
+	var near_depth := height/(back.y+current*slope)
+	var far_depth := height/(back.y-current*slope)
+	var toward := near_depth*(wide-current)/(back.y+wide*slope)
+	var away := far_depth*(wide-current)/(back.y-wide*slope)
+	focus = focus.clamp(Vector3(-center.x,0,-center.y),Vector3(center.x,0,center.y))
+	# At board scale allow only small framing adjustments. Return the
+	# cropped distance to the pan budget as the player zooms in.
+	var aspect := get_viewport().get_visible_rect().size.aspect()
+	var span := 3.63/zoom
+	var board_span := 3.63/0.74
+	var trim := smoothstep(road_min_zoom(),maxf(0.74,road_min_zoom()+0.01),zoom)
+	var vertical := (0.38*trim+maxf(0.0,board_span-span))/back.y
+	var horizontal := 0.52*trim+maxf(0.0,board_span*16.0/9.0-span*aspect)
+	var y := clampf(focus.dot(down),-minf(away,vertical),minf(toward,vertical))
+	var width := minf(horizontal,(near_depth*(wide-current)-y*slope*wide)*aspect)
+	focus = down*y+right*clampf(focus.dot(right),-width,width)
+
 func pan(delta:Vector2):
 	focus += world(pick(Vector2.ZERO))-world(pick(delta))
 	update_view()
 
 func magnify(factor:float, cursor:Vector2):
 	var before := pick(cursor)
-	zoom = clampf(zoom*factor,meadow_min() if classic else (0.46 if large else 0.85),2.6)
+	var minimum := meadow_min() if classic else (0.46 if large else 0.85)
+	zoom = clampf(zoom*factor,road_min_zoom() if relief_test else minimum,2.6)
 	update_view()
 	focus += world(before)-world(pick(cursor))
 	update_view()
@@ -485,11 +574,12 @@ func mount_piece(base:Node3D, sheet:Texture2D, rect:Rect2, foot:Vector2, unit:fl
 
 var guard_disk: CylinderMesh
 const GUARD_HEIGHT := 0.179
+const RELIEF_GUARD_SCALE := 1.095
 
 func painted_piece(base:Node3D,u:Dictionary,tier:int) -> Node3D:
 	var undead:bool = u.type=="pale_lady" or u.type.begins_with("hollow_skeleton")
 	var fitted:bool = u.type=="hollow_skeleton_sword" and tier==1
-	var bandit:bool = u.type in ["scavenger","vagrant"] and u.get("figure","")!="sun_knight"
+	var bandit:bool = u.type in ["scavenger","vagrant","raider","butcher"] and u.get("figure","")!="sun_knight"
 	var enamel := ShaderMaterial.new()
 	var plinth:MeshInstance3D
 	if fitted or bandit:
@@ -501,6 +591,8 @@ func painted_piece(base:Node3D,u:Dictionary,tier:int) -> Node3D:
 			guard_disk.radial_segments = 128
 			guard_disk.rings = 16
 		enamel.shader = preload("res://preview/gallows/guard_plinth.gdshader")
+		enamel.set_shader_parameter("dusty_paint",material_test)
+		if outlaw_road: enamel.set_shader_parameter("road_half_width",half)
 		if bandit:
 			enamel.set_shader_parameter("atlas",preload("res://preview/gallows/rat_plinths.png"))
 			enamel.set_shader_parameter("rat_tier",clampi(tier,1,3))
@@ -531,16 +623,19 @@ func painted_piece(base:Node3D,u:Dictionary,tier:int) -> Node3D:
 	var waist:Vector2
 	var unit:float
 	var clip := false
+	var draped:bool = bandit and u.type in ["scavenger","vagrant"]
 	if u.get("figure","")=="sun_knight":
 		sheet = preload("res://preview/gallows/sun_bust.png")
 		bounds = Rect2(276,0,850,1060)
 		waist = Vector2(687,1046)
 		unit = 0.000965
-	elif u.type=="scavenger":
-		sheet = preload("res://preview/gallows/scavenger.png")
-		bounds = Rect2(150,60,860,980)
-		waist = Vector2(583,993)
-		unit = 0.76/768.0
+	elif draped:
+		sheet = preload("res://preview/gallows/road_cloaks.png")
+		var scavenger:bool = u.type=="scavenger"
+		var half_sheet := sheet.get_size()*Vector2(0.5,1)
+		bounds = Rect2(Vector2.ZERO if scavenger else Vector2(half_sheet.x,0),half_sheet)
+		waist = Vector2(410,825) if scavenger else Vector2(1164,825)
+		unit = 0.00118 if scavenger else 0.00120
 	elif ASH_REGIONS.has(u.type):
 		var region:Vector4 = ASH_REGIONS[u.type]
 		bounds = Rect2(region.x,190,region.y-region.x,455)
@@ -552,28 +647,36 @@ func painted_piece(base:Node3D,u:Dictionary,tier:int) -> Node3D:
 		waist = HOST_ANCHORS[u.type]
 		bounds = Rect2((waist/418).floor()*418,Vector2(418,418))
 		unit = 0.0023
+	# Match the human bust height around the waist, leaving the plinth unchanged.
+	var bust_scale := RELIEF_GUARD_SCALE if relief_test and fitted else 1.0
+	unit *= bust_scale
 	var card := QuadMesh.new()
 	card.size = bounds.size*unit
 	var offset := (bounds.get_center()-waist)*unit
 	card.center_offset = Vector3(offset.x,-offset.y-0.114,0)
 	var paint := ShaderMaterial.new()
 	paint.shader = preload("res://preview/gallows/painted_bust.gdshader")
+	paint.set_shader_parameter("dusty_paint",material_test)
+	if relief_test:
+		paint.set_shader_parameter("flat_paint",true)
+	if outlaw_road: paint.set_shader_parameter("road_half_width",half)
 	paint.set_shader_parameter("sheet",sheet)
 	paint.set_shader_parameter("grain",HEATH)
 	paint.set_shader_parameter("region",Vector4(bounds.position.x,bounds.position.y,bounds.size.x,bounds.size.y))
 	paint.set_shader_parameter("trim_base",clip)
 	paint.set_shader_parameter("round_shield",u.type=="hollow_skeleton_sword")
 	paint.set_shader_parameter("summoned",sheet==HOST)
-	paint.set_shader_parameter("looter",bandit and u.type=="scavenger")
 	if fitted:
 		paint.set_shader_parameter("fitted",true)
 	var figure := put(base,card,paint,Vector3.UP*(0.17 if undead else 0.11))
 	if fitted or bandit:
 		# Project the waist onto the inset, following the pitch of the board camera.
 		if bandit:
-			# Keep local sprite coordinates fixed for the belt mask.
 			var pitch := absf(camera.rotation.x)
 			var depth := 0.235 if tier>1 else 0.258
+			if draped:
+				depth = 0.298
+				paint.set_shader_parameter("seat_depth",depth*sin(pitch))
 			figure.position.y = GUARD_HEIGHT + (0.114-depth*sin(pitch))/cos(pitch)
 		else:
 			card.center_offset.y += 0.114 - 0.266*abs(sin(camera.rotation.x))
@@ -586,6 +689,8 @@ func painted_piece(base:Node3D,u:Dictionary,tier:int) -> Node3D:
 func make_piece(u:Dictionary,tier:int=1) -> Node3D:
 	var base := Node3D.new()
 	add_child(base)
+	if painted_busts and u.type in ["raider","butcher"]:
+		return painted_piece(base,u,tier)
 	if carved and (ASH_REGIONS.has(u.type) or u.type in ["hollow_skeleton","hollow_skeleton_bow","hollow_skeleton_spear"]):
 		if painted_busts: return painted_piece(base,u,tier)
 		var paint := ShaderMaterial.new()
@@ -731,7 +836,7 @@ func sync(game):
 		if u.id==game.actor_effect:
 			model.position += Vector3(1,0,1)*sin(game.progress*PI)*0.08*(1 if u.team=="undead" else -1)
 		var fleeing:bool = u.id==game.fleeing_unit.get("id","")
-		if not ash_figures and (not fleeing or game.progress < 0.92):
+		if (not ash_figures or outlaw_road or relief_test) and (not fleeing or game.progress < 0.92):
 			centers.append(Vector2(model.position.x,model.position.z))
 		var bust := model.get_node("Bust") as MeshInstance3D
 		if has_plinth(u.type) and not carved:

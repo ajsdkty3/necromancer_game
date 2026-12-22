@@ -104,6 +104,9 @@ func stone(p:Vector2,size:float):
 		var side := dir*size*rng.randf_range(0.74,1.14)
 		base.append(foot+side-Vector3.UP*size*0.24)
 		rim.append(peak+side*0.72-Vector3.UP*height*rng.randf_range(0.1,0.56))
+	stone_faces(peak,base,rim,size)
+
+func stone_faces(peak:Vector3,base:PackedVector3Array,rim:PackedVector3Array,_size:float):
 	for i in 7:
 		face(peak,rim[i],rim[i-1])
 		face(rim[i],base[i],base[i-1])

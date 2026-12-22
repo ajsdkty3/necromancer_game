@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded;
+#include "res://preview/gallows/road_light.gdshaderinc"
 
 uniform sampler2D atlas : source_color, filter_linear_mipmap, repeat_disable;
 // Zero selects the skeleton guard. The three rat reliefs use a separate atlas.
@@ -57,6 +58,19 @@ void fragment(){
 		float y = bottom-height*mix(126.0,132.0,front);
 		color = texture(atlas,vec2(359.0+320.0*disk.x,y)/size,-0.18).rgb;
 		color *= mix(vec3(0.91,0.83,0.78),vec3(1.03,0.98,0.92),front);
+	}
+	if(road_half_width>0.0){
+		if(key_side!=0.0){
+			float facing=lid>0.5 ? 0.56 : key_side*disk.x;
+			color*=mix(vec3(0.60,0.69,0.85),vec3(1.34,1.16,0.94),0.5+0.5*facing);
+		}
+		color=road_paint(color,road_light(MODEL_MATRIX[3].x));
+		color*=mix(0.66,1.0,smoothstep(0.0,0.65,height));
+	}
+	if(dusty_paint){
+		float foot=1.0-smoothstep(0.0,0.45,height);
+		color=worn_paint(color);
+		color*=mix(vec3(1.0),vec3(1.06,0.99,0.91),foot);
 	}
 	ALBEDO = color*tint;
 }

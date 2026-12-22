@@ -13,7 +13,6 @@ func run():
 	scene.flow.buttons.choose_3.pressed.emit()
 	var c = scene.campaign
 	assert(c.skeleton_summons == 0 and c.corpse_remains == 0)
-	assert(c.part_capacity(c.trait_member("pale_lady")) == 0)
 	c.corpse_remains = 200
 	assert(c.recruit_with_remains() and c.corpse_remains == 195)
 	assert(c.roster.back().type.trim_prefix("hollow_") in Route.SYSTEM_POOLS[3])
@@ -24,9 +23,7 @@ func run():
 	assert(c.sacrifice_batch_for_elite([donors[9]]))
 	var elite: Dictionary = c.roster.back()
 	assert(elite.type == "revenant" and c.elite_sacrifice_progress == 0)
-	assert(c.part_capacity(elite) == 3)
 	var servant: Dictionary = c.roster[1]
-	assert(c.part_capacity(servant) == 2)
 	var total: int = c.formation_positions().size()
 	assert(total == 7 and c.formation_slots().all(func(row): return row.size() == 8))
 	assert(c.move_formation_member(servant.id,1,0))
@@ -55,11 +52,6 @@ func run():
 	assert(scene.flow.buttons.has("buy_summon_charge"))
 	scene.flow.buttons.buy_summon_charge.pressed.emit()
 	assert(c.skeleton_summons == 1 and c.corpse_remains == remains_before-3)
-	c.unequipped_parts.append("zombie")
-	assert(not c.change_part("pale_lady",0,0))
-	assert(c.change_part(elite.id,2,0) and elite.max_hp == hp+16)
-	assert(c.change_part(elite.id,2) and elite.max_hp == hp+15 and c.unequipped_parts == ["zombie"])
-	assert(c.change_part(elite.id,2,0))
 	if not c.formation_positions().has(elite.id):
 		var front: Array = c.formation_slots()[0]
 		var swap_id: String = front.filter(func(id): return id != "" and id != "pale_lady")[0]
@@ -91,5 +83,5 @@ func run():
 	for kind in ["dog","butcher","brute"]:
 		assert(c.buy(kind) and not c.buy(kind))
 	assert(c.corpse_remains == 0)
-	print("CORPSE ECONOMY, PARTS, FORMATION AND PERSISTENT SUMMONS OK")
+	print("CORPSE ECONOMY, FORMATION AND PERSISTENT SUMMONS OK")
 	quit()

@@ -1,11 +1,13 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled;
+#include "res://preview/gallows/road_light.gdshaderinc"
 
 uniform sampler2D grain : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec3 tint : source_color = vec3(1.0);
 uniform float fade = 0.0;
 uniform bool scenery = false;
 uniform bool muted_verge = false;
+uniform vec2 field_extent = vec2(12.5,7.5);
 uniform vec3 pigment : source_color = vec3(1.0);
 varying vec3 local;
 varying vec3 face;
@@ -14,7 +16,7 @@ varying float verge;
 void vertex(){
 	local=VERTEX;
 	face=NORMAL;
-	vec2 edge=abs((MODEL_MATRIX*vec4(VERTEX,1.0)).xz)-vec2(12.5,7.5);
+	vec2 edge=abs((MODEL_MATRIX*vec4(VERTEX,1.0)).xz)-field_extent;
 	verge=muted_verge?smoothstep(-0.15,0.42,max(edge.x,edge.y)):0.0;
 }
 
@@ -42,6 +44,9 @@ void fragment(){
 		paint=mix(paint,matte,verge);
 	}
 	if(!scenery && UV.y>0.5) paint=mix(paint,COLOR.rgb*(0.33+0.68*value),0.86);
+	if(road_half_width>0.0){
+		paint=road_paint(paint,road_light(local.x))*(1.0+0.19*smoothstep(0.04,0.24,paint.g));
+	}
 	// Values above the metallic range mark the knight's luminous inlays.
 	ALBEDO=mix(paint,COLOR.rgb,scenery?0.0:clamp(UV.x-1.0,0.0,1.0))*tint;
 }

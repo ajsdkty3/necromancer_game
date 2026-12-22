@@ -13,8 +13,7 @@ func run():
 	while c.state != "battle":
 		if c.state == "choice": c.choose_followers(0)
 		elif c.state == "event":
-			if c.node().event == "parts": c.choose_part(0)
-			else: c.roll_remains()
+			c.roll_remains()
 		else: c.advance()
 	var e = c.battle
 	e.phase = "undead"

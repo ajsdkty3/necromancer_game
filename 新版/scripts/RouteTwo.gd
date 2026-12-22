@@ -1,6 +1,5 @@
 extends "res://scripts/RouteThree.gd"
 ## Linear twelve-node run; generated once so revisiting UI never rerolls rewards.
-const PART_POOL = ["ghost_head","soul_particle","blood_fang","ghoul_stomach","wooden_shield"]
 var confidants_purchased := 0
 var pending_servant_summon := false
 
@@ -25,21 +24,14 @@ func start_new(seed_value: int = -1):
 			n.kind = "battle"
 			n.title = "强盗遭遇"
 			n.encounters = [{"enemies":generate_enemies(depth)}]
-		elif depth <= 3 or route_rng.randf() < 0.6:
+		elif depth <= 3 or route_rng.randf() < 0.8:
 			n.offers = follower_offers(2 if depth <= 3 else 1)
 			n.title = "双生召集" if depth <= 3 else "仆从召集"
 		else:
 			n.kind = "event"
-			if route_rng.randf() < 0.5:
-				n.event = "parts"
-				n.title = "亡灵部件"
-				var pool: Array = PART_POOL.duplicate()
-				shuffle_pool(pool)
-				n.part_offers = pool.slice(0,3)
-			else:
-				n.event = "remains"
-				n.title = "尸体骰子"
-				n.dice = route_rng.randi_range(1,6)
+			n.event = "remains"
+			n.title = "尸体骰子"
+			n.dice = route_rng.randi_range(1,6)
 		nodes[str(depth)] = n
 	starting_summon_pool = TIER_ONE.duplicate()
 	state = "camp"
@@ -89,14 +81,6 @@ func finish_node():
 	completed = stage
 	state = "complete" if stage == last_stage else "camp"
 
-func choose_part(index: int) -> bool:
-	if state != "event" or node().event != "parts" or index < 0 or index >= node().part_offers.size(): return false
-	var part: String = node().part_offers[index]
-	unequipped_parts.append(part)
-	event_result = "获得"+str(Traits.EFFECTS[part].name)
-	finish_node()
-	return true
-
 func roll_remains() -> int:
 	if state != "event" or node().event != "remains": return 0
 	var value: int = node().dice
@@ -137,7 +121,7 @@ func buy_confidant(kind: String) -> bool:
 	confidants_purchased += 1
 	elite_summon_serial += 1
 	var hp: int = definitions[kind].hp
-	roster.append({"id":"summoned_%s_%d" % [kind,elite_summon_serial],"type":kind,"hp":hp,"max_hp":hp,"parts":[]})
+	roster.append({"id":"summoned_%s_%d" % [kind,elite_summon_serial],"type":kind,"hp":hp,"max_hp":hp})
 	return true
 
 func corpse_return_value(id: String) -> int:

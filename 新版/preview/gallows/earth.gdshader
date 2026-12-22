@@ -5,6 +5,7 @@ uniform bool twilight = false;
 uniform bool dusk = false;
 uniform bool classic = false;
 uniform bool wilderness = false;
+uniform bool raised_banks = false;
 uniform bool carved_field = false;
 uniform bool felt = false;
 uniform vec2 extent;
@@ -16,11 +17,21 @@ uniform vec4 fills[375];
 uniform vec4 edges[375];
 uniform vec4 ink[375];
 varying vec2 pos;
+varying float bank_occlusion;
 #include "res://preview/gallows/carved_soil.gdshaderinc"
 void vertex(){
 	pos=VERTEX.xz;
 	float edge=max(abs(pos.x)-extent.x,abs(pos.y)-extent.y)+half_size;
 	VERTEX.y += smoothstep(half_size+0.04,half_size+1.6,edge)*(0.12+0.08*sin(pos.x*4.0+pos.y)*cos(pos.y*3.0));
+	bank_occlusion=0.0;
+	if(raised_banks){
+		float shoulder=smoothstep(.22,1.52,edge-half_size);
+		float opening=smoothstep(.72,2.35,abs(pos.y+.32*pos.x));
+		float hollow=smoothstep(1.8,3.9,distance(pos,vec2(1.56,6.83)));
+		float camp=smoothstep(2.8,4.1,distance(pos,vec2(10.26,-2.19)));
+		bank_occlusion=opening*(1.0-smoothstep(.15,1.08,abs(edge-half_size-.74+.16*sin(pos.x*2.2+pos.y*2.6))));
+		VERTEX.y+=shoulder*opening*hollow*camp*(.245+.055*sin(pos.x*1.7+pos.y));
+	}
 }
 // Overlap adjacent samples so only the bare middle of the soil map is used.
 vec3 soil_patch(vec2 id,vec2 uv,vec2 dx,vec2 dy){
@@ -148,8 +159,24 @@ void fragment(){
 	}
 	float outer=1.0-smoothstep(half_size,half_size+2.4,edge);
 	float cloud=0.88+0.12*sin(pos.x*1.6+pos.y+sin(pos.y*3.0));
+	float contact=0.0;
 	for(int i=0;i<27;i++){
 		if (i<count) {
+			if(road_half_width>0.0){
+				vec2 delta=pos-centers[i];
+				if(material_test){
+					// Tight contact at the 0.38 radius, soft falloff beyond the rim.
+					float rim=1.0-smoothstep(0.35,0.46,length(delta));
+					float falloff=1.0-smoothstep(0.20,0.69,length(delta+key_axis()*0.145));
+					contact=max(contact,0.40*rim+0.15*falloff);
+					continue;
+				}
+				float seat=1.0-smoothstep(0.32,0.52,length(delta));
+				vec2 offset=key_side==0.0 ? vec2(0.21,0.055) : -key_axis()*0.34;
+				float cast=1.0-smoothstep(0.18,0.62,length(delta-offset));
+				contact=max(contact,0.48*seat+0.28*cast);
+				continue;
+			}
 			float d=distance(pos,centers[i]);
 			if (!classic && half_size>4.0) {
 				c*=mix(0.27,1.0,smoothstep(0.335, felt?0.52:0.435,d));
@@ -170,7 +197,11 @@ void fragment(){
 		}
 	}
 	if(carved_field){
-		ALBEDO=carved_soil(pos,edge-half_size,board);
+		ALBEDO=carved_soil(pos,edge-half_size,board)*(1.0-contact)*(1.0-.21*bank_occlusion);
+		if(raised_banks){
+			float far_soil=smoothstep(8.5,14.0,-pos.y)*(1.0-smoothstep(0.0,8.0,pos.x));
+			ALBEDO=mix(ALBEDO,vec3(.203,.173,.147),far_soil*.27);
+		}
 		h=0.15;
 	}
 	if(edge<half_size){

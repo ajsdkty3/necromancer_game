@@ -7,16 +7,16 @@ func run():
 	e.definitions.headhunter.wound_stacks = 0
 	e.human_order = ["archer","brute"]
 	attack(e,"archer","HAMSTRING","sword")
-	assert(e.unit("sword").hp == 7) # 4 ranged damage minus 1.
+	assert(e.unit("sword").hp == 6) # Obsolete equipment cannot reduce damage.
 	e.unit("sword").hp = 10
 	e.hit(e.unit("archer"),e.unit("sword"),1,"test",false,0,1,false,false,true,true)
-	assert(e.unit("sword").hp == 10)
+	assert(e.unit("sword").hp == 9)
 	e.hit(e.unit("brute"),e.unit("sword"),3,"test",false,0,1,false,false,true,false)
-	assert(e.unit("sword").hp == 7) # Melee is not reduced.
+	assert(e.unit("sword").hp == 6) # Melee is not reduced.
 	e.unit("sword").wounds = 1
 	e.finish_unit(e.unit("sword"))
-	assert(e.unit("sword").hp == 6) # Wounds are not ranged damage.
+	assert(e.unit("sword").hp == 5) # Wounds are not ranged damage.
 	var d: Dictionary = e.definitions.hollow_skeleton_sword
 	assert(d.hp == 10 and d.damage == 4 and d.ap == 6 and d.speed == 4 and d.normal_cost == 4)
-	print("PASS wooden shield: ranged minus 1, zero floor, melee and wounds unchanged")
+	print("PASS wooden shield: no equipment reduction, melee and wounds unchanged")
 	quit()

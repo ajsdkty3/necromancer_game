@@ -89,6 +89,7 @@ var campaign
 var campaign_runs: Dictionary = {}
 var campaign_mode := false
 var flow
+var ui_toggle: Button
 var flow_layer: CanvasLayer
 var level := 7
 const LinearRoute = preload("res://scripts/RouteTwo.gd")
@@ -244,6 +245,7 @@ func _ready():
 	add_child(flow_layer)
 	flow = JourneyScreen.new()
 	flow_layer.add_child(flow)
+	create_ui_toggle()
 	flow.hide()
 	restart()
 	wasteland_wind = AudioStreamPlayer.new()
@@ -260,6 +262,36 @@ func _ready():
 	add_child(wasteland_effects)
 	wasteland_audio_rng.randomize()
 	show_main_menu()
+
+func create_ui_toggle():
+	ui_toggle = Button.new()
+	ui_toggle.name = "BattleUiToggle"
+	flow_layer.add_child(ui_toggle)
+	ui_toggle.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	ui_toggle.offset_left = 12
+	ui_toggle.offset_right = 96
+	ui_toggle.offset_top = -44
+	ui_toggle.offset_bottom = -12
+	ui_toggle.flat = true
+	ui_toggle.focus_mode = Control.FOCUS_NONE
+	ui_toggle.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	ui_toggle.add_theme_font_size_override("font_size",15)
+	ui_toggle.modulate = Color("e0d6c5",.38)
+	ui_toggle.mouse_entered.connect(func(): ui_toggle.modulate.a = .88)
+	ui_toggle.mouse_exited.connect(func(): ui_toggle.modulate.a = .38)
+	ui_toggle.pressed.connect(func(): set_battle_ui_visible(not hud.visible))
+	ui_toggle.hide()
+
+func set_battle_ui_visible(enabled:bool):
+	hud.visible = enabled
+	ui_toggle.text = "显示 UI" if not enabled else "隐藏 UI"
+	queue_redraw()
+
+func update_ui_toggle():
+	var blocked:bool = flow.visible or pause_overlay.visible or victory_overlay.visible or warning.visible or route_window.visible
+	ui_toggle.visible = level == CLEAN_VIEW_TEST and not campaign_mode and not blocked
+	if not ui_toggle.visible and not hud.visible:
+		set_battle_ui_visible(true)
 
 func set_wasteland_audio(active: bool):
 	if wasteland_wind == null: return
@@ -493,6 +525,7 @@ func create_pause_menu():
 func open_pause_menu():
 	dragging = false
 	pause_overlay.show()
+	update_ui_toggle()
 	get_tree().paused = true
 	pause_return_button.grab_focus()
 
@@ -520,6 +553,7 @@ func restart():
 	install_battle(engine)
 
 func install_battle(next_engine):
+	set_battle_ui_visible(true)
 	ai_generation += 1
 	ai_steps.clear()
 	last_active_actor = ""
@@ -530,19 +564,26 @@ func install_battle(next_engine):
 		if campaign_mode and campaign != null: show_route_state()
 		return
 	engine = next_engine
-	hide_host_labels = not campaign_mode and level in [BREACH_TEST,MARCH_TEST,LIGHT_TEST,ASH_TEST,CARVED_TEST,PAINTED_TEST]
+	hide_host_labels = not campaign_mode and level in [BREACH_TEST,MARCH_TEST,LIGHT_TEST,ASH_TEST,CARVED_TEST,PAINTED_TEST,MIXED_TEST,SKIRMISH_TEST,OUTLAW_TEST,RELIEF_TEST,MATERIAL_TEST,CLEAN_VIEW_TEST]
 	if heath != null:
 		heath.free()
 		heath = null
 	if is_gallows():
 		heath = HeathBoard.new(engine.width,engine.height)
-		heath.classic = level in [HOST_TEST,CLASSIC_TEST,MARCH_TEST,LIGHT_TEST,ASH_TEST,CARVED_TEST,PAINTED_TEST]
+		heath.classic = level in [HOST_TEST,CLASSIC_TEST,MARCH_TEST,LIGHT_TEST,ASH_TEST,CARVED_TEST,PAINTED_TEST,MIXED_TEST,SKIRMISH_TEST,OUTLAW_TEST,RELIEF_TEST,MATERIAL_TEST,CLEAN_VIEW_TEST]
 		heath.dusk = level in [MARCH_TEST,LIGHT_TEST]
 		heath.light_test = level == LIGHT_TEST
-		heath.painted_busts = level == PAINTED_TEST
-		heath.carved = level in [CARVED_TEST,PAINTED_TEST]
+		heath.painted_busts = level in [PAINTED_TEST,MIXED_TEST,SKIRMISH_TEST,OUTLAW_TEST,RELIEF_TEST,MATERIAL_TEST,CLEAN_VIEW_TEST]
+		heath.carved = level in [CARVED_TEST,PAINTED_TEST,MIXED_TEST,SKIRMISH_TEST,OUTLAW_TEST,RELIEF_TEST,MATERIAL_TEST,CLEAN_VIEW_TEST]
 		heath.ash_figures = level == ASH_TEST or heath.carved
-		if heath.carved:
+		heath.outlaw_road = level == OUTLAW_TEST
+		heath.relief_test = level in [RELIEF_TEST,MATERIAL_TEST,CLEAN_VIEW_TEST]
+		heath.material_test = level in [MATERIAL_TEST,CLEAN_VIEW_TEST]
+		if heath.material_test:
+			heath.framed_field = level == CLEAN_VIEW_TEST
+			for cell in engine.obstacles + engine.setup.get("terrain_cells",[]):
+				heath.reserved_ground[Rules.cell(cell)] = true
+		if heath.carved and level not in [SKIRMISH_TEST,OUTLAW_TEST,RELIEF_TEST,MATERIAL_TEST,CLEAN_VIEW_TEST]:
 			# Art preview only. Keep the front rank's original combat rules.
 			var knight:Dictionary = engine.unit("scavenger_3")
 			knight.name = "圣光女骑士"
@@ -759,7 +800,7 @@ func refresh():
 				if u.get("morale_collapsed",false): detail.text += " · 崩溃：跳过一回合，下次己方回合开始恢复一半士气"
 			if int(u.get("blessing",0)) > 0: detail.text += "\n冥祝：最大生命与基础伤害各+%d" % u.blessing
 			for key in u.get("sacrifice_traits",[]):
-				detail.text += "\n亡灵部件："+Campaign.Traits.EFFECTS[key].text
+				if Campaign.Traits.EFFECTS.has(key): detail.text += "\n献祭词条："+Campaign.Traits.EFFECTS[key].text
 			if u.get("temporary",false): detail.text += "\n临时召唤：%s，战后消失" % ("自动行动" if u.get("autonomous",false) else "可直接操控")
 			if u.type == "pale_lady": detail.text += "\n主角必须上场，阵亡即战败"
 			if d.has("evolve_to"): detail.text += "\n蝇王之赐：%d/%d次%s；达标后战后进化，继承献祭" % [int(u.get("growth_hits",0)),int(d.evolve_hits),"进攻" if d.get("growth_on_attack",false) else "伤害"]
@@ -1057,6 +1098,7 @@ func run_action(a: Dictionary):
 		show_defeat()
 
 func _process(delta: float):
+	update_ui_toggle()
 	collect_ai()
 	if engine == null or flow.visible: return
 	elapsed += delta
@@ -1422,6 +1464,45 @@ func _draw():
 		draw_tabletop_rim()
 	else:
 		draw_texture_rect(WASTELAND_GROUND,terrain_rect,false)
+	var drawing_units := ordered_visible_units()
+	if hud.visible: draw_battle_tiles(tabletop,drawing_units)
+	if heath != null: heath.flush_tiles()
+	var acting_id := visible_active_unit(drawing_units)
+	var props := battle_scenery()
+	props.sort_custom(func(a,b): return scenery_foot(a).y < scenery_foot(b).y)
+	var next_prop := 0
+	for u in drawing_units:
+		var tile := Rect2(unit_screen_position(u),cell_size())
+		var foot_y := tile.position.y+tile.size.y*0.85
+		while next_prop < props.size() and scenery_foot(props[next_prop]).y <= foot_y:
+			draw_wasteland_prop(props[next_prop])
+			next_prop += 1
+		if u.id == fleeing_unit.get("id",""):
+			draw_fleeing_unit(u,tile,font)
+		else:
+			draw_unit_card(u,tile,font,u.team == "undead" and u.id == acting_id)
+	while next_prop < props.size():
+		draw_wasteland_prop(props[next_prop])
+		next_prop += 1
+	draw_projectiles()
+	if not hud.visible: return
+	# Bars stay readable even where a foreground portrait overlaps a rear unit.
+	var turn_labels := unit_turn_labels()
+	var acted := completed_turn_units()
+	for u in drawing_units:
+		if u.id == fleeing_unit.get("id",""): continue
+		if hide_host_labels and (level not in [MARCH_TEST,LIGHT_TEST,ASH_TEST,CARVED_TEST,PAINTED_TEST,MIXED_TEST,SKIRMISH_TEST,OUTLAW_TEST,RELIEF_TEST,MATERIAL_TEST,CLEAN_VIEW_TEST] or Rules.cell(u.position) != hover): continue
+		draw_unit_bars(u,unit_card_rect(Rect2(unit_screen_position(u),cell_size())),font,turn_labels.get(u.id,""),acted.has(u.id),u.id == acting_id)
+	if not flee_line.is_empty() or (not initiative_pending() and elapsed < opening_until) or Time.get_ticks_msec() < maxi(last_death_until,last_morale_until):
+		draw_battle_dialogue(font)
+	draw_floating_text(font)
+	if not busy and mode in ["", "MOVE"] and reachable.has(hover):
+		var text := "%d%s" % [reachable[hover].size(), "AP"]
+		var cursor := get_local_mouse_position()+Vector2(16,-20)
+		draw_rect(Rect2(cursor-Vector2(5,19),Vector2(110,28)),Color(0.02,0.04,0.06,0.95))
+		draw_string(font,cursor,text,HORIZONTAL_ALIGNMENT_LEFT,-1,17,Color.WHITE)
+
+func draw_battle_tiles(tabletop:bool,drawing_units:Array):
 	var move_ink := Color("76b5c5") if tabletop else BLUE
 	if is_gallows(): move_ink = Color("98b2c2",0.72)
 	for cell in engine.obstacles:
@@ -1491,45 +1572,10 @@ func _draw():
 		for p in attack_cells: fill_tile(p,Color(1,0.11,0.16,0.55))
 		outline(attack_cells,Color("3a0a10"),8.0)
 		outline(attack_cells,Color("ff544d"),4.5)
-	var drawing_units := ordered_visible_units()
 	for u in drawing_units:
 		if u.id == selected:
 			draw_selected_tile(u)
 			break
-	if heath != null: heath.flush_tiles()
-	var acting_id := visible_active_unit(drawing_units)
-	var props := battle_scenery()
-	props.sort_custom(func(a,b): return scenery_foot(a).y < scenery_foot(b).y)
-	var next_prop := 0
-	for u in drawing_units:
-		var tile := Rect2(unit_screen_position(u),cell_size())
-		var foot_y := tile.position.y+tile.size.y*0.85
-		while next_prop < props.size() and scenery_foot(props[next_prop]).y <= foot_y:
-			draw_wasteland_prop(props[next_prop])
-			next_prop += 1
-		if u.id == fleeing_unit.get("id",""):
-			draw_fleeing_unit(u,tile,font)
-		else:
-			draw_unit_card(u,tile,font,u.team == "undead" and u.id == acting_id)
-	while next_prop < props.size():
-		draw_wasteland_prop(props[next_prop])
-		next_prop += 1
-	draw_projectiles()
-	# Bars stay readable even where a foreground portrait overlaps a rear unit.
-	var turn_labels := unit_turn_labels()
-	var acted := completed_turn_units()
-	for u in drawing_units:
-		if u.id == fleeing_unit.get("id",""): continue
-		if hide_host_labels and (level not in [MARCH_TEST,LIGHT_TEST,ASH_TEST,CARVED_TEST,PAINTED_TEST] or Rules.cell(u.position) != hover): continue
-		draw_unit_bars(u,unit_card_rect(Rect2(unit_screen_position(u),cell_size())),font,turn_labels.get(u.id,""),acted.has(u.id),u.id == acting_id)
-	if not flee_line.is_empty() or (not initiative_pending() and elapsed < opening_until) or Time.get_ticks_msec() < maxi(last_death_until,last_morale_until):
-		draw_battle_dialogue(font)
-	draw_floating_text(font)
-	if not busy and mode in ["", "MOVE"] and reachable.has(hover):
-		var text := "%d%s" % [reachable[hover].size(), "AP"]
-		var cursor := get_local_mouse_position()+Vector2(16,-20)
-		draw_rect(Rect2(cursor-Vector2(5,19),Vector2(110,28)),Color(0.02,0.04,0.06,0.95))
-		draw_string(font,cursor,text,HORIZONTAL_ALIGNMENT_LEFT,-1,17,Color.WHITE)
 
 func attack_preview_cells(actor: Dictionary, kind: String) -> Array:
 	var cells := []
@@ -2024,7 +2070,7 @@ func show_main_menu():
 	flow.button("start","开始游戏",show_opening_story,route)
 	if campaign_runs.has(1):
 		flow.button("continue","继续路线一",resume_campaign.bind(1),route)
-	var route_two = flow.card("路线二 · 荒野旅途", "12个单线程节点 · 3–4场随机战斗\n前三节点召集仆从；收集亡灵部件与尸体。",columns)
+	var route_two = flow.card("路线二 · 荒野旅途", "12个单线程节点 · 3–4场随机战斗\n前三节点双生召集，随后招募随从或掷骰获得尸体。",columns)
 	flow.button("start_route_two","开始路线二",start_campaign.bind(2),route_two)
 	if campaign_runs.has(2):
 		flow.button("continue_route_two","继续路线二",resume_campaign.bind(2),route_two)
@@ -2069,8 +2115,14 @@ const LIGHT_TEST := 23
 const ASH_TEST := 24
 const CARVED_TEST := 25
 const PAINTED_TEST := 26
+const MIXED_TEST := 27
+const SKIRMISH_TEST := 28
+const OUTLAW_TEST := 29
+const RELIEF_TEST := 30
+const MATERIAL_TEST := 31
+const CLEAN_VIEW_TEST := 32
 func is_gallows() -> bool:
-	return not campaign_mode and level in [GALLOWS_TEST,HOST_TEST,BREACH_TEST,CLASSIC_TEST,MARCH_TEST,LIGHT_TEST,ASH_TEST,CARVED_TEST,PAINTED_TEST]
+	return not campaign_mode and level in [GALLOWS_TEST,HOST_TEST,BREACH_TEST,CLASSIC_TEST,MARCH_TEST,LIGHT_TEST,ASH_TEST,CARVED_TEST,PAINTED_TEST,MIXED_TEST,SKIRMISH_TEST,OUTLAW_TEST,RELIEF_TEST,MATERIAL_TEST,CLEAN_VIEW_TEST]
 
 func set_battle_panels(open: bool):
 	log_box.get_parent().visible = open
@@ -2129,6 +2181,12 @@ func skeleton_test_setup() -> Dictionary:
 func show_tests():
 	set_wasteland_audio(false)
 	flow.reset("测试关卡", "战斗测试", "")
+	flow.button("test32","荒野古道 · 隐藏 UI 14×10   |   C 视角",start_test.bind(CLEAN_VIEW_TEST))
+	flow.button("test31","荒野古道 · 手涂沙盘材质 14×10   |   C 视角",start_test.bind(MATERIAL_TEST))
+	flow.button("test30","荒野古道 · 2D 棋子 14×10   |   C 视角",start_test.bind(RELIEF_TEST))
+	flow.button("test29","失序之地 · 荒野古道 14×10   |   10 对 10 · H 名牌 · C 视角",start_test.bind(OUTLAW_TEST))
+	flow.button("test28","荒野古道 · 骷髅遭遇战 14×10   |   10 对 10 · H 名牌 · C 视角",start_test.bind(SKIRMISH_TEST))
+	flow.button("test27","荒野古道 · 新旧棋子混编 25×15   |   12 对 12 · H 名牌 · C 视角",start_test.bind(MIXED_TEST))
 	flow.button("test26","荒野古道 · 2D 彩绘棋子 25×15   |   12 对 12 · H 名牌",start_test.bind(PAINTED_TEST))
 	flow.button("test25","荒野大会战 · 雕刻棋子 25×15   |   12 对 12 · H 名牌",start_test.bind(CARVED_TEST))
 	flow.button("test24","荒野大会战 · 黑袍亡灵 25×15   |   12 对 12 · H 名牌",start_test.bind(ASH_TEST))
@@ -2193,6 +2251,18 @@ func open_test_formation(destination: int):
 	show_formation()
 
 func read_test_setup(destination: int) -> Dictionary:
+	if destination in [MATERIAL_TEST,CLEAN_VIEW_TEST]:
+		var setup := read_test_setup(RELIEF_TEST)
+		setup.name = "手涂沙盘 · C 视角"
+		return setup
+	if destination == RELIEF_TEST:
+		var setup := read_test_setup(SKIRMISH_TEST)
+		setup.name = "荒野古道 · C 视角"
+		return setup
+	if destination == OUTLAW_TEST:
+		var setup := read_test_setup(SKIRMISH_TEST)
+		setup.name = "失序之地 · 荒野古道 14×10"
+		return setup
 	if destination in [CARVED_TEST,PAINTED_TEST]:
 		var setup := read_test_setup(ASH_TEST)
 		setup.name = "荒野古道 · 2D 彩绘棋子 25×15" if destination==PAINTED_TEST else "荒野大会战 · 雕刻棋子 25×15"
@@ -2432,7 +2502,7 @@ func show_camp():
 		advance_campaign()
 		return
 	set_wasteland_audio(false)
-	flow.reset(campaign.route_name+" / 节点完成", "整顿队伍", "调整出战阵型、装配部件，或花费尸体召唤单位。" if campaign is LinearRoute else "阵亡和献祭都会永久移除成员。可调整出战阵型，也可向献祭石献祭。")
+	flow.reset(campaign.route_name+" / 节点完成", "整顿队伍", "调整出战阵型，或花费尸体召唤单位。" if campaign is LinearRoute else "阵亡和献祭都会永久移除成员。可调整出战阵型，也可向献祭石献祭。")
 	flow.route_progress(campaign.completed,campaign.stage,campaign.nodes)
 	var columns = flow.row()
 	var team = flow.card("队伍 · %d名随从" % campaign.roster.size(),"最多出战6名随从，另加法师。\n其余单位留在候补。",columns)
@@ -2536,13 +2606,6 @@ func show_formation_member(id: String):
 	var d := Rules.effective_definition(definitions,entry)
 	var columns = open_member_popup("测试关卡 / 初始布阵",str(d.name),show_formation)
 	add_member_skills(columns,d,int(entry.get("hp",d.hp)),int(entry.get("max_hp",d.hp)),int(entry.get("growth_hits",0)),definitions)
-	var equipment = flow.card("装备槽","测试关卡部件仅供查看。",columns)
-	var capacity: int = formation_campaign.part_capacity(entry)
-	var parts: Array = formation_campaign.equipped_parts(entry)
-	if capacity == 0: flow.label("此单位没有装备槽。",17,Color("bbc8c7"),equipment)
-	for slot in capacity:
-		var part = parts[slot] if slot < parts.size() else null
-		flow.label("%d · %s" % [slot+1,"空槽" if part == null else str(Campaign.Traits.EFFECTS[part].text)],17,Color("bbc8c7"),equipment)
 
 func move_formation_slot(id: String, row: int, column: int):
 	if not formation_campaign.move_formation_member(id,row,column): return
@@ -2727,7 +2790,6 @@ func show_team_member(id: String):
 		flow.label("用掉的召唤次数需要重新补充。",16,Color("bbc8c7"),management)
 		add_mage_summon_controls(management,func(): show_team_member(id))
 	show_member_upgrades(management,member)
-	show_member_parts(management,member)
 	var remains: int = campaign.corpse_return_value(id)
 	if remains > 0:
 		flow.button("return_servant","返还尸体 · +%d 残骸" % remains,func():
@@ -2810,36 +2872,6 @@ func show_member_upgrades(info: VBoxContainer, member: Dictionary):
 		flow.button("upgrade_"+upgrade,"%s · %d 残骸 · %d/%d" % [title,cost,used,Campaign.CORPSE_UPGRADES[upgrade].size()],func():
 			if campaign.upgrade_with_remains(id,upgrade): show_team_member(id)
 		,info,not campaign.can_attribute() or campaign.corpse_remains < cost)
-
-func show_member_parts(info: VBoxContainer, member: Dictionary):
-	var capacity: int = campaign.part_capacity(member)
-	if capacity <= 0:
-		flow.label("装备槽：此单位没有装备槽。",17,Color("bbc8c7"),info)
-		return
-	flow.label("装备槽 · 亡灵部件",18,Color("d6c18b"),info)
-	var equipped: Array = campaign.equipped_parts(member)
-	for slot in capacity:
-		var part = equipped[slot] if slot < equipped.size() else null
-		var id: String = member.id
-		var row = HBoxContainer.new()
-		info.add_child(row)
-		var text: String = "空槽" if part == null else str(Campaign.Traits.EFFECTS[part].text)
-		flow.label("%d · %s" % [slot+1,text],16,Color("bbc8c7"),row)
-		if part != null:
-			var remove_button := Button.new()
-			remove_button.text = "卸下"
-			remove_button.disabled = not campaign.can_attribute()
-			remove_button.pressed.connect(func():
-				if campaign.change_part(id,slot): show_team_member(id))
-			row.add_child(remove_button)
-		if not campaign.unequipped_parts.is_empty() and campaign.can_attribute():
-			var choices := OptionButton.new()
-			choices.add_item("装入部件")
-			for available in campaign.unequipped_parts:
-				choices.add_item(str(Campaign.Traits.EFFECTS[available].text))
-			choices.item_selected.connect(func(index):
-				if index > 0 and campaign.change_part(id,slot,index-1): show_team_member(id))
-			row.add_child(choices)
 
 func show_sacrifice_menu():
 	if campaign is LinearRoute:
@@ -3038,7 +3070,7 @@ func show_binding_grave_payment(donor_id: String = ""):
 
 func show_inventory_team(id := ""):
 	if is_instance_valid(member_dialog): member_dialog.hide()
-	flow.reset(campaign.route_name+" / 队伍管理","队伍与部件背包","")
+	flow.reset(campaign.route_name+" / 队伍管理","出战阵型与候补","")
 	var toolbar = flow.row()
 	flow.button("back","返回战斗" if campaign.state == "battle" else "返回旅程",func():
 		if campaign.state == "battle": flow.hide()
@@ -3074,29 +3106,19 @@ func show_linear_recruitment():
 
 func show_linear_event():
 	flow.reset(campaign.route_name+" / 第%d节点" % campaign.stage,campaign.node().title,"奖励每个节点只能领取一次。")
-	if campaign.node().event == "parts":
-		var columns = flow.row()
-		for i in campaign.node().part_offers.size():
-			var key: String = campaign.node().part_offers[i]
-			var effect: Dictionary = Campaign.Traits.EFFECTS[key]
-			var card = flow.card(effect.name,effect.text,columns)
-			flow.button("part_choice_%d" % i,"获得此部件",func():
-				if campaign.choose_part(i): show_route_state()
-			,card)
-	else:
-		flow.label("掷一枚六面骰，点数即获得的尸体数。",22)
-		flow.button("roll_remains","掷骰子",func():
-			var amount: int = campaign.roll_remains()
-			if amount > 0:
-				show_route_state()
-				var result := AcceptDialog.new()
-				result.title = "尸体骰子"
-				result.dialog_text = "⚄  掷出%d点，获得%d尸体。" % [amount,amount]
-				result.ok_button_text = "收下"
-				add_child(result)
-				result.confirmed.connect(result.queue_free)
-				result.canceled.connect(result.queue_free)
-				result.popup_centered(Vector2i(420,180)))
+	flow.label("掷一枚六面骰，点数即获得的尸体数。",22)
+	flow.button("roll_remains","掷骰子",func():
+		var amount: int = campaign.roll_remains()
+		if amount > 0:
+			show_route_state()
+			var result := AcceptDialog.new()
+			result.title = "尸体骰子"
+			result.dialog_text = "⚄  掷出%d点，获得%d尸体。" % [amount,amount]
+			result.ok_button_text = "收下"
+			add_child(result)
+			result.confirmed.connect(result.queue_free)
+			result.canceled.connect(result.queue_free)
+			result.popup_centered(Vector2i(420,180)))
 	flow.button("manage","管理队伍",show_team)
 
 func show_servant_species():

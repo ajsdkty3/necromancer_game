@@ -21,11 +21,6 @@ func run():
 	await process_frame
 	assert(scene.member_dialog.visible and scene.flow.body.get_child(0) == original)
 	assert(scene.member_dialog.title.contains("剑盾"))
-	scene.campaign.unequipped_parts.append("zombie")
-	assert(scene.campaign.change_part(member.id,0,0))
-	scene.show_team_member(member.id)
-	await process_frame
-	assert(scene.campaign.equipped_parts(member)[0] == "zombie")
 	assert(scene.flow.body.get_child(0) == original)
 	var confirm = scene.attribute_dialog("test","test","确认",func(): pass)
 	assert(confirm.get_parent() == scene.member_dialog)
@@ -35,7 +30,7 @@ func run():
 	await process_frame
 	assert(not scene.member_dialog.visible and scene.flow.visible)
 	for id in formation: assert(scene.campaign.formation_positions()[id] == formation[id])
-	print("PASS member popup: overlay preserves roster, equipment refresh, nested confirmation, close")
+	print("PASS member popup: overlay preserves roster, nested confirmation, close")
 	scene.queue_free()
 	await process_frame
 	quit()

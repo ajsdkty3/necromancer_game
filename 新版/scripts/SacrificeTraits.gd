@@ -1,11 +1,6 @@
 extends RefCounted
-## Permanent, individually replaceable passive slots. Stored as source archetype ids.
+## Sacrifice passives keyed by source archetype.
 const EFFECTS = {
-	"ghost_head":{"name":"幽灵头","death_blast":2,"text":"死亡时对自身八邻格所有非亡灵单位造成2点伤害"},
-	"soul_particle":{"name":"游魂粒子","morale":1,"text":"造成伤害时额外造成1点士气伤害"},
-	"blood_fang":{"name":"血裔牙","wounds":1,"text":"造成攻击伤害时额外施加1层创伤"},
-	"ghoul_stomach":{"name":"食尸鬼之胃","corpse_heal":1,"text":"对尸体造成伤害时回复1生命"},
-	"wooden_shield":{"name":"骷髅木盾","ranged_reduction":1,"text":"受到的远程伤害减1（最低为0）"},
 	"gor":{"ap":2,"text":"最大AP+2"},
 	"bloodkin":{"hp":1,"text":"最大生命值+1"},
 	"skeleton":{"hp":1,"text":"最大生命值+1"},
@@ -31,9 +26,6 @@ const EFFECTS = {
 static func source(kind: String) -> String:
 	var archetype := kind.trim_prefix("hollow_").trim_prefix("bound_")
 	return "skeleton" if archetype in ["skeleton_bow","skeleton_spear","skeleton_sword","skeleton_hammer","skeleton_chain"] else archetype
-
-static func capacity(member: Dictionary) -> int:
-	return 2 if str(member.type).begins_with("hollow_") else 3
 
 static func hp_bonus(slots: Array) -> int:
 	var total := 0
