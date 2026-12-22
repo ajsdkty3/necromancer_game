@@ -348,8 +348,11 @@ func tuft(p:Vector2,height:float,color:Color,trampled:=false):
 		var joint := root+stem*0.62+bend*0.31
 		var tip := root+stem+bend
 		var hue := color.darkened(rng.randf_range(0.01,0.18))
+		# Keep the random sequence and patch placement; simplify subpixel grass blades.
+		if lightweight and i%2 != 0: continue
 		grass.set_normal(Vector3(v.x,0.81,0.59).normalized())
-		for point in [root-w,root+w,joint,root+w,joint+w,joint,joint,joint+w,tip]:
+		var blade := [root-w,root+w,tip] if lightweight else [root-w,root+w,joint,root+w,joint+w,joint,joint,joint+w,tip]
+		for point in blade:
 			if material_test:
 				# All vertices of a blade share the same wind sample at the root.
 				var t := clampf((point.y-root.y)/stem.y,0.0,1.0)

@@ -38,6 +38,7 @@ var shop_bought: Array = []
 var reward_serial := 0
 var corpse_remains := 0
 var last_corpse_remains := 0
+var pending_acquisitions: Dictionary = {}
 var last_evolutions: Array = []
 var elite_sacrifice_progress := 0
 var elite_summon_serial := 0
@@ -91,6 +92,7 @@ func start_new(seed_value: int = -1):
 	reward_serial = 0
 	corpse_remains = 0
 	last_corpse_remains = 0
+	pending_acquisitions.clear()
 	last_evolutions.clear()
 	elite_sacrifice_progress = 0
 	elite_summon_serial = 0
@@ -561,6 +563,7 @@ func bundle_label(bundle: Dictionary) -> String:
 func grant_followers(bundle: Dictionary):
 	for kind in bundle:
 		var type: String = "hollow_"+str(kind)
+		pending_acquisitions[type] = int(pending_acquisitions.get(type,0))+int(bundle[kind])
 		var d: Dictionary = definitions[type]
 		for i in int(bundle[kind]):
 			reward_serial += 1
@@ -589,7 +592,7 @@ func corpse_return_value(id: String) -> int:
 	var member := trait_member(id)
 	if member.is_empty() or not str(member.type).begins_with("hollow_"): return 0
 	var tier := int(definitions[member.type].get("tier",0))
-	return int({1:3,2:6,3:8}.get(tier,0))
+	return int({1:1,2:2,3:3}.get(tier,0))
 
 func return_servant_to_remains(id: String) -> bool:
 	if not can_attribute(): return false

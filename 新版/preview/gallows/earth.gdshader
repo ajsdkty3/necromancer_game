@@ -8,6 +8,8 @@ uniform bool wilderness = false;
 uniform bool raised_banks = false;
 uniform bool carved_field = false;
 uniform bool felt = false;
+uniform bool baked_field = false;
+uniform sampler2D baked_ground : filter_linear_mipmap, repeat_disable;
 uniform vec2 extent;
 uniform float half_size = 3.0;
 uniform vec2 centers[27];
@@ -59,6 +61,21 @@ void fragment(){
 	float aa=clamp(fwidth(dist),0.002,0.014);
 	float seam=1.0-smoothstep(0.007,0.015+aa,dist);
 	float lip=1.0-smoothstep(0.003,0.011+aa,min(abs(f.x-0.021),abs(f.y+0.021))+grain);
+	if(baked_field){
+		float contact=0.0;
+		for(int i=0;i<count;i++){
+			vec2 delta=pos-centers[i];
+			float rim=1.0-smoothstep(0.35,0.46,length(delta));
+			float falloff=1.0-smoothstep(0.20,0.69,length(delta+key_axis()*0.145));
+			contact=max(contact,0.40*rim+0.15*falloff);
+		}
+		ALBEDO=texture(baked_ground,pos/64.0+0.5).rgb*(1.0-contact)*(1.0-.21*bank_occlusion);
+		if(raised_banks){
+			float far_soil=smoothstep(8.5,14.0,-pos.y)*(1.0-smoothstep(0.0,8.0,pos.x));
+			ALBEDO=mix(ALBEDO,vec3(.203,.173,.147),far_soil*.27);
+		}
+		h=0.15;
+	}else{
 	if(felt){
 		float nap=texture(dirt,pos/4.3).g;
 		float flecks=texture(grassland,pos/6.0).g;
@@ -203,6 +220,7 @@ void fragment(){
 			ALBEDO=mix(ALBEDO,vec3(.203,.173,.147),far_soil*.27);
 		}
 		h=0.15;
+	}
 	}
 	if(edge<half_size){
 		ivec2 cell=ivec2(floor(pos+extent));

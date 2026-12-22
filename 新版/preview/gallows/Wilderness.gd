@@ -4,8 +4,10 @@ var rng := RandomNumberGenerator.new()
 var grass := SurfaceTool.new()
 var rocks := SurfaceTool.new()
 var extent:Vector2
+var lightweight := false
 
 func build(board):
+	lightweight = board.campaign_figures
 	extent = board.center
 	rng.seed = 2418
 	landmarks(board)

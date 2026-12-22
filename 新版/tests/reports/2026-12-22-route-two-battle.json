@@ -1,0 +1,97 @@
+{
+  "engine": "4.6.2",
+  "date": "2026-12-22",
+  "baseline": "f70af75",
+  "results": [
+    {
+      "test": "test_route_two_linear",
+      "passed": true,
+      "exit_code": 0,
+      "output": "Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org\r\n\r\nPASS route two: 150 seeds, fixed 5 battles, 11 nodes, exact power, 60/40 and 50/50 recruitment, 8 complete flows, corpse-only rewards, refunds; events { \"choice\": 357, \"remains\": 243, \"choose_unit\": 181, \"choose_system\": 176 }\r\n"
+    },
+    {
+      "test": "test_route_two_recruit_ui",
+      "passed": true,
+      "exit_code": 0,
+      "output": "Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org\r\n\r\nPASS recruitment UI: skeleton-only opening, disabled other races, fixed random results, unit/race choices\r\n"
+    },
+    {
+      "test": "test_mage_summon_config",
+      "passed": true,
+      "exit_code": 0,
+      "output": "Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org\r\n\r\nPASS mage: blessing cost, speed, independent summon configurations, specified temporary summon, species/unit UI\r\n"
+    },
+    {
+      "test": "test_casualty_rewards",
+      "passed": true,
+      "exit_code": 0,
+      "output": "Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org\r\n\r\nPASS rewards: servant tier refunds, allied/enemy deaths, no corpse double count, once-only payment, acquisition portraits, casualty totals\r\n"
+    },
+    {
+      "test": "test_enemy_dog_mage",
+      "passed": true,
+      "exit_code": 0,
+      "output": "Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org\r\n\r\nPASS enemy dogs: mage priority over surround, shortest detour, repeated bites, insufficient AP, blocked route\r\n"
+    },
+    {
+      "test": "test_no_encirclement",
+      "passed": true,
+      "exit_code": 0,
+      "output": "Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org\r\n\r\nPASS no encirclement: both factions, damage multipliers, corpses, obsolete traits; tactical clustering retained\r\n"
+    },
+    {
+      "test": "test_bandit_morale",
+      "passed": true,
+      "exit_code": 0,
+      "output": "Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org\r\n\r\nBandit morale: damage rounding, ally death, last survivor, and deterministic collapse passed\r\n"
+    },
+    {
+      "test": "test_morale_casualties",
+      "passed": true,
+      "exit_code": 0,
+      "output": "Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org\r\n\r\nPASS casualties: morale preserved, no fleeing at any casualty threshold, victory only after last death, all defeated enemies reward eligible\r\n"
+    },
+    {
+      "test": "test_summoned_area_ai",
+      "passed": true,
+      "exit_code": 0,
+      "output": "Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org\r\n\r\nPASS summoned area AI: adjacent/diagonal enemies, no friendly damage, AP and disarm, no empty casts\r\n"
+    },
+    {
+      "test": "test_active_tile",
+      "passed": true,
+      "exit_code": 0,
+      "output": "Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org\r\n\r\nPASS current actor marker: deselection, other selection, targeting, animation, enemy turn, battle end; baked terrain loaded\r\nWARNING: ObjectDB instances leaked at exit (run with --verbose for details).\r\n   at: cleanup (core/object/object.cpp:2641)\r\n"
+    },
+    {
+      "test": "test_entanglement_chain",
+      "passed": true,
+      "exit_code": 0,
+      "output": "Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org\r\n\r\nPASS entanglement chain: waist links, reuse, deduplication, motion, release and death\r\n"
+    },
+    {
+      "test": "test_bone_piles",
+      "passed": true,
+      "exit_code": 0,
+      "output": "Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org\r\n\r\nPASS bone piles: death only, ground texture, no occupancy/corpse, cached and deduplicated, cleared\r\n"
+    },
+    {
+      "test": "test_corpse_displacement",
+      "passed": true,
+      "exit_code": 0,
+      "output": "Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org\r\n\r\nPASS corpse displacement: push, follow, pull, collision, destruction, status immunity\r\n"
+    },
+    {
+      "test": "test_hit_knockback_visual",
+      "passed": true,
+      "exit_code": 0,
+      "output": "Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org\r\n\r\nPASS hit and knockback visuals: recoil, forced slide, obstacle/unit collision bounce, unchanged positions and single collision damage\r\n"
+    },
+    {
+      "test": "test_route_two_visual",
+      "passed": true,
+      "exit_code": 0,
+      "output": "Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org\r\n\r\nPASS route two visual: 14x10, obstacles, all figures, cached models, picking both views, deaths and summons\r\n"
+    }
+  ]
+}

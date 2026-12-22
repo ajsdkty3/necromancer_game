@@ -14,11 +14,8 @@ const EFFECTS = {
 	"zombie":{"hp":1,"text":"最大生命值+1"},
 	"scavenger":{"hp":1,"text":"最大生命值+1"},
 	"vagrant":{"bruise":true,"text":"造成攻击伤害时施加挫伤"},
-	"raider":{"surround":1,"text":"触发围杀时额外伤害+1"},
-	"whipper":{"surround":1,"text":"触发围杀时额外伤害+1"},
 	"butcher":{"wounds":2,"text":"造成攻击伤害时施加2层创伤"},
 	"dog":{"wounds":1,"text":"造成攻击伤害时施加1层创伤"},
-	"brute":{"push":true,"text":"触发围杀时击退"},
 	"executioner":{"low_hp":1,"text":"攻击生命低于50%（向下取整）的目标，伤害+1"},
 	"headhunter":{"wounded":1,"text":"攻击已有创伤的目标，伤害+1"}
 }

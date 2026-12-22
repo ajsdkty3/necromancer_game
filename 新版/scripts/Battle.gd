@@ -117,6 +117,8 @@ var hit_effect := ""
 var protected_effect := ""
 var attack_cells: Array = []
 var motion_id := ""
+var motion_kind := ""
+var hit_direction := Vector2.RIGHT
 var motion_from := Vector2.ZERO
 var motion_to := Vector2.ZERO
 const ATTACK_ANIMATION_SPEED := 0.8
@@ -132,8 +134,6 @@ var detail: Label
 var automatic_skill_scroll: ScrollContainer
 var automatic_skill_detail: Label
 var status: Label
-var initiative_panel: PanelContainer
-var initiative_until := 0.0
 var victory_overlay: ColorRect
 var fleeing_unit: Dictionary = {}
 var flee_line := ""
@@ -289,7 +289,7 @@ func set_battle_ui_visible(enabled:bool):
 
 func update_ui_toggle():
 	var blocked:bool = flow.visible or pause_overlay.visible or victory_overlay.visible or warning.visible or route_window.visible
-	ui_toggle.visible = level == CLEAN_VIEW_TEST and not campaign_mode and not blocked
+	ui_toggle.visible = (route_two_art() or (level == CLEAN_VIEW_TEST and not campaign_mode)) and not blocked
 	if not ui_toggle.visible and not hud.visible:
 		set_battle_ui_visible(true)
 
@@ -342,8 +342,6 @@ func create_ui():
 	army_ratio_bar.position = Vector2(430,66)
 	army_ratio_bar.size = Vector2(640,26)
 	hud.add_child(army_ratio_bar)
-	initiative_panel = panel(Rect2(0,102,0,0))
-	initiative_panel.hide()
 	create_victory_overlay()
 	var log_panel := panel(Rect2(12,64,310,303))
 	log_box = RichTextLabel.new()
@@ -570,26 +568,28 @@ func install_battle(next_engine):
 		heath = null
 	if is_gallows():
 		heath = HeathBoard.new(engine.width,engine.height)
-		heath.classic = level in [HOST_TEST,CLASSIC_TEST,MARCH_TEST,LIGHT_TEST,ASH_TEST,CARVED_TEST,PAINTED_TEST,MIXED_TEST,SKIRMISH_TEST,OUTLAW_TEST,RELIEF_TEST,MATERIAL_TEST,CLEAN_VIEW_TEST]
-		heath.dusk = level in [MARCH_TEST,LIGHT_TEST]
-		heath.light_test = level == LIGHT_TEST
-		heath.painted_busts = level in [PAINTED_TEST,MIXED_TEST,SKIRMISH_TEST,OUTLAW_TEST,RELIEF_TEST,MATERIAL_TEST,CLEAN_VIEW_TEST]
-		heath.carved = level in [CARVED_TEST,PAINTED_TEST,MIXED_TEST,SKIRMISH_TEST,OUTLAW_TEST,RELIEF_TEST,MATERIAL_TEST,CLEAN_VIEW_TEST]
+		heath.classic = route_two_art() or level in [HOST_TEST,CLASSIC_TEST,MARCH_TEST,LIGHT_TEST,ASH_TEST,CARVED_TEST,PAINTED_TEST,MIXED_TEST,SKIRMISH_TEST,OUTLAW_TEST,RELIEF_TEST,MATERIAL_TEST,CLEAN_VIEW_TEST]
+		heath.dusk = not campaign_mode and level in [MARCH_TEST,LIGHT_TEST]
+		heath.light_test = not campaign_mode and level == LIGHT_TEST
+		heath.painted_busts = route_two_art() or level in [PAINTED_TEST,MIXED_TEST,SKIRMISH_TEST,OUTLAW_TEST,RELIEF_TEST,MATERIAL_TEST,CLEAN_VIEW_TEST]
+		heath.carved = route_two_art() or level in [CARVED_TEST,PAINTED_TEST,MIXED_TEST,SKIRMISH_TEST,OUTLAW_TEST,RELIEF_TEST,MATERIAL_TEST,CLEAN_VIEW_TEST]
 		heath.ash_figures = level == ASH_TEST or heath.carved
-		heath.outlaw_road = level == OUTLAW_TEST
-		heath.relief_test = level in [RELIEF_TEST,MATERIAL_TEST,CLEAN_VIEW_TEST]
-		heath.material_test = level in [MATERIAL_TEST,CLEAN_VIEW_TEST]
+		heath.outlaw_road = not campaign_mode and level == OUTLAW_TEST
+		heath.relief_test = route_two_art() or level in [RELIEF_TEST,MATERIAL_TEST,CLEAN_VIEW_TEST]
+		heath.material_test = route_two_art() or level in [MATERIAL_TEST,CLEAN_VIEW_TEST]
 		if heath.material_test:
-			heath.framed_field = level == CLEAN_VIEW_TEST
+			heath.framed_field = route_two_art() or level == CLEAN_VIEW_TEST
+			heath.campaign_figures = route_two_art()
+			if route_two_art(): heath.play_obstacles = engine.obstacles.duplicate(true)
 			for cell in engine.obstacles + engine.setup.get("terrain_cells",[]):
 				heath.reserved_ground[Rules.cell(cell)] = true
-		if heath.carved and level not in [SKIRMISH_TEST,OUTLAW_TEST,RELIEF_TEST,MATERIAL_TEST,CLEAN_VIEW_TEST]:
+		if not campaign_mode and heath.carved and level not in [SKIRMISH_TEST,OUTLAW_TEST,RELIEF_TEST,MATERIAL_TEST,CLEAN_VIEW_TEST]:
 			# Art preview only. Keep the front rank's original combat rules.
 			var knight:Dictionary = engine.unit("scavenger_3")
 			knight.name = "圣光女骑士"
 			knight.figure = "sun_knight"
-		heath.moor_figures = level in [HOST_TEST,MARCH_TEST,LIGHT_TEST]
-		if level == BREACH_TEST: heath.wall_cells = engine.obstacles
+		heath.moor_figures = not campaign_mode and level in [HOST_TEST,MARCH_TEST,LIGHT_TEST]
+		if not campaign_mode and level == BREACH_TEST: heath.wall_cells = engine.obstacles
 		add_child(heath)
 	set_battle_panels(not is_gallows())
 	set_wasteland_audio((is_gallows() or (not campaign_mode and level == 16)) and engine.setup.get("terrain","") == "wasteland")
@@ -609,11 +609,10 @@ func install_battle(next_engine):
 	opening_until = elapsed
 	selected = ""
 	mode = ""
-	if not campaign_mode and engine.setup.get("terrain","") == "wasteland": fit_battle_camera()
+	if heath != null or (not campaign_mode and engine.setup.get("terrain","") == "wasteland"): fit_battle_camera(true)
 	else: focus_opening_camera()
-	if engine.winner == "": show_initiative_dice()
-	else: initiative_panel.hide()
-	logs = [engine.setup.name, initiative_text() if not engine.initiative_dice.is_empty() else "等待掷骰决定先手", "敌方顺序：" + " → ".join(engine.human_order.map(func(id): return Rules.log_unit(engine.unit(id)))), "架镰响应进入／区内移动／离开，移动先扣本步费用。"]
+	opening_until = elapsed+OPENING_SECONDS
+	logs = [engine.setup.name, "亡灵先手", "敌方顺序：" + " → ".join(engine.human_order.map(func(id): return Rules.log_unit(engine.unit(id)))), "架镰响应进入／区内移动／离开，移动先扣本步费用。"]
 	refresh()
 	if engine.winner == "undead":
 		show_victory_overlay()
@@ -647,104 +646,15 @@ func enemy_faction_name() -> String:
 
 func update_trait_glows():
 	trait_glows.clear()
-	var snapshot = Rules.new(0,false)
-	snapshot.units = shown.units
-	snapshot.definitions = shown.definitions
-	snapshot.obstacles = shown.obstacles
 	for u in shown.units:
 		if not u.alive or u.corpse: continue
 		if Rules.unity_bonus(u,shown.units) > 0:
 			trait_glows[u.id] = Color(0.2,1.0,0.35)
-		elif u.get("faction", "") == "bandit":
-			for target in shown.units:
-				if not target.alive or target.corpse or target.team == u.team: continue
-				if not snapshot.surrounded(u,target) or not snapshot.attack_range(u,Rules.cell(target.position)): continue
-				if int(shown.definitions[u.type].get("ranged_range",0)) > 0 and not snapshot.clear_shot(u,target): continue
-				trait_glows[u.id] = Color(1.0,0.12,0.18)
-				break
-
-func initiative_text() -> String:
-	var dice: Dictionary = engine.initiative_dice
-	if dice.is_empty(): return ""
-	return "先手骰：亡灵 %d · 人类 %d · %s先手 · %s" % [dice.undead,dice.human,"亡灵" if engine.first_team == "undead" else "人类",initiative_flavor()]
-
-func initiative_flavor() -> String:
-	return "死神对你微笑" if engine.first_team == "undead" else "死神看向了别处"
-
-func initiative_pending() -> bool:
-	return engine != null and (engine.initiative_dice.is_empty() or elapsed < initiative_until)
-
-func roll_opening_dice():
-	if engine == null or not engine.initiative_dice.is_empty(): return
-	engine.roll_initiative(int(engine.setup.get("seed",-1)) if campaign_mode else -1)
-	shown = engine.observation()
-	logs.append(initiative_text())
-	show_initiative_dice()
-	opening_until = initiative_until+OPENING_SECONDS
-	refresh()
-
-func show_initiative_dice():
-	for child in initiative_panel.get_children():
-		initiative_panel.remove_child(child)
-		child.queue_free()
-	var dice: Dictionary = engine.initiative_dice
-	initiative_panel.show()
-	initiative_until = elapsed+2.2 if not dice.is_empty() else elapsed
-	var content := HBoxContainer.new()
-	content.add_theme_constant_override("separation",12)
-	initiative_panel.add_child(content)
-	for side in ["undead","human"]:
-		var label := Label.new()
-		label.text = "亡灵" if side == "undead" else "人类"
-		label.add_theme_font_size_override("font_size",20)
-		content.add_child(label)
-		var face := Control.new()
-		face.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		face.custom_minimum_size = Vector2(42,42)
-		var value: int = dice.get(side,0)
-		var tint := Color("8de2d5") if side == "undead" else Color("eeb282")
-		face.draw.connect(func(): draw_initiative_die(face,value,tint))
-		content.add_child(face)
-	if dice.is_empty():
-		var roll := Button.new()
-		roll.text = "掷骰"
-		roll.custom_minimum_size = Vector2(92,42)
-		roll.pressed.connect(roll_opening_dice)
-		content.add_child(roll)
-		roll.grab_focus()
-	else:
-		var winner_label := Label.new()
-		winner_label.text = "%s先手\n%s" % ["亡灵" if engine.first_team == "undead" else "人类",initiative_flavor()]
-		winner_label.add_theme_font_size_override("font_size",20)
-		content.add_child(winner_label)
-	initiative_panel.reset_size()
-	position_initiative_panel()
-
-func draw_initiative_die(face: Control, value: int, tint: Color):
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color("121d22")
-	style.border_color = tint
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(6)
-	face.draw_style_box(style,Rect2(Vector2.ZERO,face.size))
-	if value == 0:
-		face.draw_string(ThemeDB.fallback_font,Vector2(0,29), "?",HORIZONTAL_ALIGNMENT_CENTER,face.size.x,22,tint)
-		return
-	var pips := [Vector2(10,10),Vector2(32,32)]
-	if value == 1: pips.clear()
-	if value >= 4: pips.append_array([Vector2(32,10),Vector2(10,32)])
-	if value == 6: pips.append_array([Vector2(10,21),Vector2(32,21)])
-	if value%2 == 1: pips.append(Vector2(21,21))
-	for pip in pips: face.draw_circle(pip,3,tint,true,-1.0,true)
-
-func position_initiative_panel():
-	var width := initiative_panel.get_combined_minimum_size().x
-	initiative_panel.position.x = (get_viewport_rect().size.x-width)/2
 
 func refresh():
 	army_ratio_bar.update_units(shown.get("units",[]))
 	if not busy:
-		var current: String = "" if initiative_pending() else engine.active_undead()
+		var current: String = engine.active_undead()
 		if current != last_active_actor:
 			last_active_actor = current
 			selected = current
@@ -760,15 +670,14 @@ func refresh():
 	if not command.is_empty():
 		var title: String = {"SCATTER":"分散","ORDER_ATTACK":"进攻命令","ORDER_DEFEND":"防御命令","AUTO_ATTACK":"自动攻击"}[command.kind]
 		status.text += "\n仆从指令 · " + title
-	var active_id: String = "" if initiative_pending() else engine.active_undead()
-	if initiative_pending(): status.text = "争夺先手"
+	var active_id: String = engine.active_undead()
 	if active_id != "":
 		var current: Dictionary = engine.unit(active_id)
 		status.text += "\n当前：%s · 速度%d · AP %d/%d" % [current.name,current.speed,current.ap,current.max_ap]
 
-	end_button.disabled = busy or initiative_pending() or engine.winner != "" or not engine.player_turn()
+	end_button.disabled = busy or engine.winner != "" or not engine.player_turn()
 	end_all_button.disabled = end_button.disabled
-	wait_button.disabled = busy or initiative_pending() or not engine.can_wait(engine.active_undead())
+	wait_button.disabled = busy or not engine.can_wait(engine.active_undead())
 	restart_button.disabled = busy
 	result_label.text = "" if busy or engine.winner == "" else ("胜利！敌方已被击败" if engine.winner == "undead" else "战败")
 	log_box.text = "战斗记录\n" + "\n".join(logs.slice(maxi(0,logs.size()-160)))
@@ -781,7 +690,7 @@ func refresh():
 	automatic_skill_scroll.hide()
 	var u := selected_unit()
 	if u.is_empty():
-		detail.text = "选择一个单位查看属性与动作\n\n包围：目标十字相邻至少三名友军。"
+		detail.text = "选择一个单位查看属性与动作"
 	else:
 		detail.text = "%s\nHP %d / %d\n" % [u.name,u.hp,u.max_hp]
 		if u.corpse:
@@ -789,11 +698,11 @@ func refresh():
 		else:
 			var d: Dictionary = engine.unit_definition(u)
 			detail.text += "%s · 基础伤害%d\n" % [d.role,d.damage]
-			detail.text += ("独立AP %d/%d（每回合恢复）\n尸阵：尸体计入包围敌人的友方占位" % [u.ap,u.max_ap]) if u.team == "undead" else ("AP %d/%d · 速度%d\n众志成城：每名正交邻格王国军友军使伤害+1（当前+%d）" % [u.ap,u.max_ap,u.speed,engine.bonus(u)])
+			detail.text += ("独立AP %d/%d（每回合恢复）" % [u.ap,u.max_ap]) if u.team == "undead" else ("AP %d/%d · 速度%d\n众志成城：每名正交邻格王国军友军使伤害+1（当前+%d）" % [u.ap,u.max_ap,u.speed,engine.bonus(u)])
 			if u.get("autonomous",false):
-				detail.text = "%s\nHP %d/%d · 基础伤害%d\n%s · 自动行动\n独立AP %d/%d（每回合恢复）\n尸阵：尸体计入包围敌人的友方占位" % [u.name,u.hp,u.max_hp,d.damage,Rules.follower_prefix(u),u.ap,u.max_ap]
+				detail.text = "%s\nHP %d/%d · 基础伤害%d\n%s · 自动行动\n独立AP %d/%d（每回合恢复）" % [u.name,u.hp,u.max_hp,d.damage,Rules.follower_prefix(u),u.ap,u.max_ap]
 			if u.get("faction", "") == "bandit":
-				detail.text = "%s\nHP %d/%d · AP %d/%d\n强盗 · 速度%d · 基础伤害%d\n恃众凌弱：攻击被包围目标，基础伤害+1，再计算倍率与次数。" % [u.name,u.hp,u.max_hp,u.ap,u.max_ap,u.speed,d.damage]
+				detail.text = "%s\nHP %d/%d · AP %d/%d\n强盗 · 速度%d · 基础伤害%d" % [u.name,u.hp,u.max_hp,u.ap,u.max_ap,u.speed,d.damage]
 			if d.has("trait_description") and (u.team != "undead" or u.type == "hollow_ghoul" or d.get("ranged_shield",false)): detail.text += "\n"+str(d.trait_description)
 			if u.has("morale"):
 				detail.text += "\n士气 %d/%d" % [u.morale,u.max_morale]
@@ -822,7 +731,7 @@ func refresh():
 				var extra: Dictionary = d.extra_actions[kind]
 				add_action("%s · %dAP\n%s" % [extra.name,extra.cost,extra_action_description(d,kind)],kind,has_kind(kind),"资源不足／无合法目标／当前状态不可用")
 			if d.special != "":
-				add_action("优势动作：%s · %dAP\n%s\n仅可对被包围目标使用" % [d.special_name,d.special_cost,special_action_description(d.special)],d.special,has_kind(d.special),"未满足包围／无目标／资源不足")
+				add_action("额外动作：%s · %dAP\n%s" % [d.special_name,d.special_cost,special_action_description(d.special)],d.special,has_kind(d.special),"无目标／资源不足")
 		add_action("取消", "", true, "")
 	queue_redraw()
 
@@ -866,7 +775,6 @@ func normal_action_text(d: Dictionary) -> String:
 	if d.normal == "SHOOT" and d.get("enemy_only",false) and not d.get("wound_scale",false):
 		normal_text = "%s · %dAP\n八方向直线%d格 · 基础伤害×1；障碍阻挡，首个单位拦截" % [d.normal_name,d.normal_cost,d.ranged_range]
 	if Rules.Elite.DESCRIPTIONS.has(d.normal): normal_text = "%s · %dAP\n%s" % [d.normal_name,d.normal_cost,Rules.Elite.DESCRIPTIONS[d.normal]]
-	normal_text += surround_description(d,d.normal)
 	return normal_text
 
 func extra_action_description(d: Dictionary, kind: String) -> String:
@@ -883,13 +791,7 @@ func extra_action_description(d: Dictionary, kind: String) -> String:
 		"SWAP":"与八向相邻一名存活友军交换位置；位移解除护主",
 	}.get(kind,"")
 	if Rules.Elite.DESCRIPTIONS.has(kind): description = Rules.Elite.DESCRIPTIONS[kind]
-	description += surround_description(d,kind)
 	return description
-
-func surround_description(_d: Dictionary, kind: String) -> String:
-	if kind == "SWEEP": return "\n无围杀增伤"
-	if kind in ["REVIVE_CORPSE","SUMMON_SKELETON","BLESSING","DEVOUR","PROTECT","GUARD_ALLY","SWAP","BLOOD_FEAST"] or (Rules.Elite.handles(kind) and kind not in Rules.Elite.ATTACKS): return ""
-	return "\n围杀：攻击被包围目标时，基础伤害＋1（先加成，再计算倍率与次数）"
 
 func has_kind(kind: String) -> bool:
 	for a in legal:
@@ -970,7 +872,7 @@ func select_action(kind: String):
 	queue_redraw()
 
 func request_action(a: Dictionary):
-	if busy or initiative_pending() or flow.visible or route_window.visible or warning.visible or engine.winner != "": return
+	if busy or flow.visible or route_window.visible or warning.visible or engine.winner != "": return
 	if not engine.player_turn(): return
 	if a.has("actor") and engine.unit(a.actor).get("autonomous",false): return
 	if not engine.validate(a): return
@@ -1002,7 +904,7 @@ func request_action(a: Dictionary):
 	run_action(a)
 
 func run_action(a: Dictionary):
-	if busy or initiative_pending(): return
+	if busy: return
 	busy = true
 	mode = ""
 	var before_phase: String = engine.phase
@@ -1018,7 +920,8 @@ func run_action(a: Dictionary):
 		protected_effect = ""
 		motion_id = ""
 		attack_cells.clear()
-		if e.kind == "move":
+		if e.kind in ["move","collision"]:
+			motion_kind = "collision" if e.kind == "collision" else str(e.get("animation","walk"))
 			motion_id = e.actor
 			motion_from = Vector2(Rules.cell(e.from))
 			motion_to = Vector2(Rules.cell(e.to))
@@ -1035,6 +938,13 @@ func run_action(a: Dictionary):
 						if u.id == id: attack_cells.append(Rules.cell(u.position))
 		elif e.kind == "damage":
 			hit_effect = e.target
+			hit_direction = Vector2.RIGHT
+			var victim := Vector2.ZERO
+			var source := Vector2.ZERO
+			for u in e.state.units:
+				if u.id == e.target: victim = Vector2(Rules.cell(u.position))
+				if u.id == e.get("source",""): source = Vector2(Rules.cell(u.position))
+			if victim != source: hit_direction = (victim-source).normalized()
 			var loss := int(e.get("hp_loss",0))
 			if loss > 0: show_floating_text(e,"-%d" % loss,Color("ff8c7d"),DAMAGE_NUMBER_MS,24)
 		elif e.kind == "flee":
@@ -1061,7 +971,8 @@ func run_action(a: Dictionary):
 		shown = e.state
 		refresh()
 		var duration := 0.0
-		if e.kind == "move": duration = 0.16
+		if e.kind == "move": duration = 0.28 if motion_kind == "knockback" else 0.16
+		elif e.kind == "collision": duration = 0.36
 		elif e.kind in ["attack", "damage", "protected"]: duration = 0.24 / ATTACK_ANIMATION_SPEED
 		elif e.kind == "stance": duration = 0.15
 		elif e.kind == "morale_skip": duration = 0.30
@@ -1102,9 +1013,6 @@ func _process(delta: float):
 	collect_ai()
 	if engine == null or flow.visible: return
 	elapsed += delta
-	if initiative_panel.visible and not initiative_pending():
-		initiative_panel.hide()
-		refresh()
 	var now := Time.get_ticks_msec()
 	for i in range(floating_text.size()-1,-1,-1):
 		if now-int(floating_text[i].start) >= int(floating_text[i].duration): floating_text.remove_at(i)
@@ -1113,7 +1021,7 @@ func _process(delta: float):
 		if direction != Vector2.ZERO:
 			offset -= direction * delta * 380 / scale.x
 			clamp_camera()
-	if not busy and not initiative_pending() and not victory_overlay.visible and not warning.visible and not route_window.visible:
+	if not busy and not victory_overlay.visible and not warning.visible and not route_window.visible:
 		if engine.player_turn():
 			var actor: Dictionary = engine.unit(engine.active_undead())
 			if actor.stunned or actor.get("morale_collapsed",false): run_action({"kind":"END_TURN"})
@@ -1126,7 +1034,6 @@ func _process(delta: float):
 func layout_battle_hud():
 	var extra := get_viewport_rect().size-Vector2(1440,900)
 	army_ratio_bar.position.x = 430+extra.x/2
-	position_initiative_panel()
 	restart_button.position.x = 560+extra.x/2
 	result_label.position.x = 530+extra.x/2
 	stat_panel.position.x = 1158+extra.x
@@ -1155,9 +1062,9 @@ func focus_opening_camera():
 	offset = focus-project_grid(center)
 	queue_redraw()
 
-func fit_battle_camera():
+func fit_battle_camera(opening: bool = false):
 	if heath != null:
-		heath.reset_view()
+		heath.reset_view(opening)
 		scale = Vector2.ONE*(0.87 if heath.large else 1.28)
 		offset = Vector2.ZERO
 		queue_redraw()
@@ -1238,7 +1145,6 @@ func _unhandled_input(event):
 		hide_host_labels = not hide_host_labels
 		queue_redraw()
 		return
-	if initiative_pending(): return
 	if event is InputEventKey and event.pressed and not event.echo:
 		if is_gallows() and event.keycode == KEY_TAB:
 			set_battle_panels(not stat_panel.visible)
@@ -1466,6 +1372,7 @@ func _draw():
 		draw_texture_rect(WASTELAND_GROUND,terrain_rect,false)
 	var drawing_units := ordered_visible_units()
 	if hud.visible: draw_battle_tiles(tabletop,drawing_units)
+	draw_current_actor_tile(drawing_units)
 	if heath != null: heath.flush_tiles()
 	var acting_id := visible_active_unit(drawing_units)
 	var props := battle_scenery()
@@ -1493,7 +1400,7 @@ func _draw():
 		if u.id == fleeing_unit.get("id",""): continue
 		if hide_host_labels and (level not in [MARCH_TEST,LIGHT_TEST,ASH_TEST,CARVED_TEST,PAINTED_TEST,MIXED_TEST,SKIRMISH_TEST,OUTLAW_TEST,RELIEF_TEST,MATERIAL_TEST,CLEAN_VIEW_TEST] or Rules.cell(u.position) != hover): continue
 		draw_unit_bars(u,unit_card_rect(Rect2(unit_screen_position(u),cell_size())),font,turn_labels.get(u.id,""),acted.has(u.id),u.id == acting_id)
-	if not flee_line.is_empty() or (not initiative_pending() and elapsed < opening_until) or Time.get_ticks_msec() < maxi(last_death_until,last_morale_until):
+	if not flee_line.is_empty() or (elapsed < opening_until) or Time.get_ticks_msec() < maxi(last_death_until,last_morale_until):
 		draw_battle_dialogue(font)
 	draw_floating_text(font)
 	if not busy and mode in ["", "MOVE"] and reachable.has(hover):
@@ -1506,7 +1413,7 @@ func draw_battle_tiles(tabletop:bool,drawing_units:Array):
 	var move_ink := Color("76b5c5") if tabletop else BLUE
 	if is_gallows(): move_ink = Color("98b2c2",0.72)
 	for cell in engine.obstacles:
-		if heath == null or level != BREACH_TEST: fill_tile(Rules.cell(cell),Color(1.0,0.57,0.57,0.29))
+		if heath == null or (level != BREACH_TEST and not route_two_art()): fill_tile(Rules.cell(cell),Color(1.0,0.57,0.57,0.29))
 	# Draw shared edges once, after all fills. Adjacent tile fills must not
 	# overwrite thin borders when the camera sits between physical pixels.
 	var grid_color := Color(0.69,0.62,0.49,0.34)
@@ -1577,6 +1484,17 @@ func draw_battle_tiles(tabletop:bool,drawing_units:Array):
 			draw_selected_tile(u)
 			break
 
+func draw_current_actor_tile(drawing_units: Array):
+	# Independent of selection: the actor keeps its ground marker throughout its turn.
+	var active := visible_active_unit(drawing_units)
+	for u in drawing_units:
+		if u.id != active: continue
+		var p := Rules.cell(u.position)
+		var color := Color("ffd76a") if u.team == "undead" else Color("ff8a62")
+		fill_tile(p,Color(color,0.30))
+		outline([p],color,4.0)
+		break
+
 func attack_preview_cells(actor: Dictionary, kind: String) -> Array:
 	var cells := []
 	var special: bool = kind == engine.definitions[actor.type].special
@@ -1592,7 +1510,7 @@ func attack_preview_cells(actor: Dictionary, kind: String) -> Array:
 	return cells
 
 func battle_scenery() -> Array:
-	if heath != null and level == BREACH_TEST: return []
+	if heath != null and (level == BREACH_TEST or route_two_art()): return []
 	var props: Array = engine.setup.get("scenery",[]).duplicate()
 	var represented := {}
 	for prop in props: represented[Rules.cell(prop.position)] = true
@@ -1616,8 +1534,24 @@ func draw_wasteland_prop(prop: Dictionary):
 		draw_tabletop_cast_shadow(WASTELAND_PROPS,rect,region,PackedVector2Array(),PackedVector2Array(),foot,1.0,1.0)
 	draw_texture_rect_region(WASTELAND_PROPS,rect,region)
 
+# Shared display-only cell coordinates keep miniatures, labels and 2D fallback aligned.
+func animated_cell(u: Dictionary) -> Vector2:
+	var cell := Vector2(Rules.cell(u.position))
+	var t := clampf(progress,0.0,1.0)
+	if u.id == motion_id:
+		if motion_kind == "collision":
+			var bounce := sin(t/0.4*PI*0.5) if t < 0.4 else pow(1.0-(t-0.4)/0.6,2)
+			cell = motion_from+(motion_to-motion_from)*0.32*bounce
+		else:
+			var travel := 1.0-pow(1.0-t,3) if motion_kind == "knockback" else t
+			cell = motion_from.lerp(motion_to,travel)
+	if u.id == hit_effect:
+		cell += hit_direction*sin(t*PI)*0.10
+		cell += hit_direction.orthogonal()*sin(t*TAU*3)*sin(t*PI)*0.045
+	return cell
+
 func unit_screen_position(u: Dictionary) -> Vector2:
-	if u.id == motion_id: return portrait_origin(motion_from.lerp(motion_to,progress))
+	if u.id == motion_id or u.id == hit_effect: return portrait_origin(animated_cell(u))
 	return portrait_origin(Vector2(Rules.cell(u.position)))
 
 func ordered_visible_units() -> Array:
@@ -1690,7 +1624,6 @@ func draw_follower_portrait(u: Dictionary, body: Rect2, kind: String, canvas: Ca
 		art.position += Vector2(shrink.x/2,shrink.y)
 		art.size -= shrink
 	if attacking and reference_height <= 0.0: art.position.y -= absf(sin(progress*PI*2))*2
-	if u.has("id") and u.id == hit_effect: art.position.x += sin(progress*PI*8)*2
 	var tint := Color(1,0.55,0.55) if u.has("id") and u.id == hit_effect else Color.WHITE
 	# Normalize source facing so each army looks toward its opponents.
 	var source_faces_left: bool = pose != null and pose.faces_left
@@ -1768,7 +1701,7 @@ func draw_blessing_convergence(body: Rect2, phase: float):
 		draw_circle(chest,3.7*ignition,Color(0.96,0.88,1.0,0.84*ignition))
 
 func visible_active_unit(visible_units: Array) -> String:
-	if initiative_pending() or shown.get("winner","") != "": return ""
+	if shown.get("winner","") != "": return ""
 	var undead_turn: bool = shown.get("phase","") == "undead"
 	var queue: Array = shown.get("undead_order" if undead_turn else "human_order",[])
 	var index := int(shown.get("undead_index" if undead_turn else "human_index",0))
@@ -1797,7 +1730,7 @@ func draw_active_turn_marker(foot: Vector2):
 	draw_polyline(marker,Color("7cddd5"),2.0,true)
 
 func draw_unit_card(u: Dictionary, tile: Rect2, font: Font, acting := false):
-	if heath != null and heath.supports(u.type) and not u.corpse:
+	if heath != null and heath.supports(u.type) and (not u.corpse or route_two_art()):
 		if int(u.get("blessing",0)) > 0 and blessing_phase(u.id) < 1.0:
 			draw_blessing_convergence(unit_card_rect(tile),blessing_phase(u.id))
 		return
@@ -1915,14 +1848,6 @@ func draw_unit_bars(u: Dictionary, card: Rect2, font: Font, turn_label: String, 
 			draw_string(font,Vector2(left,baseline),turn_label,HORIZONTAL_ALIGNMENT_LEFT,-1,ORDER_SIZE,order_color)
 		var name_color := Color("c2eee7") if u.team == "undead" else Color("ffe4b2")
 		draw_string(font,Vector2(left+prefix_width,baseline),u.name,HORIZONTAL_ALIGNMENT_LEFT,-1,name_size,name_color)
-		if Rules.surrounded_by(u,"human" if u.team == "undead" else "undead",shown.units):
-			const WARNING_TEXT := "Surrounded!"
-			const WARNING_SIZE := 13
-			var warning_width := font.get_string_size(WARNING_TEXT,HORIZONTAL_ALIGNMENT_LEFT,-1,WARNING_SIZE).x
-			var warning_left := card.get_center().x-warning_width/2
-			var warning_baseline := baseline-label_height-3
-			draw_rect(Rect2(warning_left-4,warning_baseline-13,warning_width+8,16),Color(0.12,0.02,0.03,0.95))
-			draw_string(font,Vector2(warning_left,warning_baseline),WARNING_TEXT,HORIZONTAL_ALIGNMENT_LEFT,-1,WARNING_SIZE,Color("ff535e"))
 	var bars := unit_bar_rects(u,card)
 	var hp_bar: Rect2 = bars[0]
 	draw_rect(hp_bar.grow(1),Color("10191b"))
@@ -1979,7 +1904,7 @@ func draw_battle_dialogue(font: Font):
 		elif not speech.is_empty() and now < int(speech.until):
 			line = speech.line
 			opacity = clampf((int(speech.until)-now)/400.0,0.0,1.0)
-		elif u.alive and not initiative_pending() and elapsed < opening_until and shown.winner == "" and opening_dialogue.has(u.id):
+		elif u.alive and elapsed < opening_until and shown.winner == "" and opening_dialogue.has(u.id):
 			line = opening_dialogue[u.id]
 			opacity = clampf((opening_until-elapsed)*2.5,0.0,1.0)
 		else:
@@ -2070,7 +1995,7 @@ func show_main_menu():
 	flow.button("start","开始游戏",show_opening_story,route)
 	if campaign_runs.has(1):
 		flow.button("continue","继续路线一",resume_campaign.bind(1),route)
-	var route_two = flow.card("路线二 · 荒野旅途", "12个单线程节点 · 3–4场随机战斗\n前三节点双生召集，随后招募随从或掷骰获得尸体。",columns)
+	var route_two = flow.card("路线二 · 荒野旅途", "11个单线程节点 · 5场战斗\n开局获得3种骷髅，再自选1名随机种族仆从；战后获得尸体残骸。",columns)
 	flow.button("start_route_two","开始路线二",start_campaign.bind(2),route_two)
 	if campaign_runs.has(2):
 		flow.button("continue_route_two","继续路线二",resume_campaign.bind(2),route_two)
@@ -2121,8 +2046,11 @@ const OUTLAW_TEST := 29
 const RELIEF_TEST := 30
 const MATERIAL_TEST := 31
 const CLEAN_VIEW_TEST := 32
+func route_two_art() -> bool:
+	return campaign_mode and campaign != null and campaign.route_id == 2
+
 func is_gallows() -> bool:
-	return not campaign_mode and level in [GALLOWS_TEST,HOST_TEST,BREACH_TEST,CLASSIC_TEST,MARCH_TEST,LIGHT_TEST,ASH_TEST,CARVED_TEST,PAINTED_TEST,MIXED_TEST,SKIRMISH_TEST,OUTLAW_TEST,RELIEF_TEST,MATERIAL_TEST,CLEAN_VIEW_TEST]
+	return route_two_art() or not campaign_mode and level in [GALLOWS_TEST,HOST_TEST,BREACH_TEST,CLASSIC_TEST,MARCH_TEST,LIGHT_TEST,ASH_TEST,CARVED_TEST,PAINTED_TEST,MIXED_TEST,SKIRMISH_TEST,OUTLAW_TEST,RELIEF_TEST,MATERIAL_TEST,CLEAN_VIEW_TEST]
 
 func set_battle_panels(open: bool):
 	log_box.get_parent().visible = open
@@ -2307,6 +2235,7 @@ func show_route_state():
 		"choice","relic","shop": show_route_node()
 		"complete": show_completion()
 		_: show_camp()
+	show_acquisition_notice.call_deferred()
 
 func show_relic_summary(parent: Node = null):
 	if campaign.route_id >= 2: return
@@ -2330,6 +2259,8 @@ func show_route_node():
 			,null,incoming in campaign.relics and key != incoming)
 		flow.button("discard_incoming","丢弃新遗物",func():
 			if campaign.accept_relic("incoming"): show_route_state())
+	elif campaign.route_id == 2 and node.has("recruit_mode"):
+		show_linear_recruits(node)
 	elif campaign.state == "shop":
 		var columns = flow.row()
 		for kind in node.goods:
@@ -2368,6 +2299,38 @@ func show_route_node():
 	flow.button("manage","管理队伍",show_team)
 	show_relic_summary()
 	flow.button("main","返回主菜单",show_main_menu)
+
+func show_linear_recruits(node: Dictionary):
+	var recruit_mode: String = node.recruit_mode
+	if recruit_mode == "opening":
+		flow.label("目前仅开放骷髅系。选择后随机获得3种不同的Ⅰ阶骷髅。",20)
+	elif recruit_mode == "choose_unit":
+		flow.label("本次种族：%s · 选择1名Ⅰ阶仆从" % campaign.SYSTEM_NAMES[int(node.system)],20)
+	else:
+		flow.label("选择种族，随机获得该种族的1名Ⅰ阶仆从。",20)
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation",18)
+	grid.add_theme_constant_override("v_separation",18)
+	flow.body.add_child(grid)
+	for i in node.offers.size():
+		var offer: Dictionary = node.offers[i]
+		var title: String = campaign.bundle_label(offer) if recruit_mode == "choose_unit" else campaign.SYSTEM_NAMES[int(node.systems[i])]
+		var card = flow.card(title,"悬浮画像查看单位详情" if recruit_mode == "choose_unit" else "获得3种不同的Ⅰ阶骷髅" if recruit_mode == "opening" else "随机获得1名Ⅰ阶仆从",grid)
+		if recruit_mode == "choose_unit": add_recruit_bundle(card,offer)
+		else:
+			var pool_names: Array = []
+			for kind in campaign.SYSTEM_POOLS[int(node.systems[i])]:
+				pool_names.append(str(campaign.definitions["hollow_"+kind].name))
+			flow.label("兵种池："+"、".join(pool_names),16,Color("bbc8c7"),card)
+		flow.button("choose_%d" % i,"选择此项",func():
+			if campaign.choose_followers(i): show_route_state()
+		,card)
+	if recruit_mode == "opening":
+		for system in campaign.SYSTEM_NAMES.size():
+			if system == 3: continue
+			var card = flow.card(campaign.SYSTEM_NAMES[system],"暂未开放，后续补全兵种。",grid)
+			flow.button("locked_system_%d" % system,"暂未开放",func(): pass,card,true)
 
 func show_route_payment(_product: String, selected_ids: Array):
 	const COUNT := 3
@@ -2413,13 +2376,6 @@ func show_victory_overlay():
 	title.add_theme_font_size_override("font_size",28)
 	body.add_child(title)
 
-	var casualties: Array = engine.defeated_enemies()
-	var tiers := [{},{},{},{}]
-	for unit in casualties:
-		var tier := clampi(int(engine.definitions[unit.type].get("tier",0)),0,3)
-		var counts: Dictionary = tiers[tier]
-		counts[unit.type] = int(counts.get(unit.type,0))+1
-
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	body.add_child(scroll)
@@ -2427,24 +2383,29 @@ func show_victory_overlay():
 	sections.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sections.add_theme_constant_override("separation",8)
 	scroll.add_child(sections)
-	if casualties.is_empty():
-		var empty := Label.new()
-		empty.text = "本场没有敌军阵亡"
-		sections.add_child(empty)
-	for tier in [1,2,3,0]:
-		var counts: Dictionary = tiers[tier]
-		if counts.is_empty(): continue
+	for team in ["human","undead"]:
 		var heading := Label.new()
-		heading.text = ["其他","Ⅰ阶","Ⅱ阶","Ⅲ阶"][tier]
+		heading.text = "阵亡强盗" if team == "human" else "己方阵亡"
 		heading.add_theme_color_override("font_color",Color("d6c18b"))
+		heading.add_theme_font_size_override("font_size",21)
 		sections.add_child(heading)
+		var counts := {}
+		var remains := {}
+		for unit in engine.battle_casualties(team):
+			counts[unit.type] = int(counts.get(unit.type,0))+1
+			remains[unit.type] = int(remains.get(unit.type,0))+engine.casualty_remains(unit)
+		if counts.is_empty():
+			var empty := Label.new()
+			empty.text = "无阵亡"
+			sections.add_child(empty)
 		var portraits := HFlowContainer.new()
-		portraits.add_theme_constant_override("h_separation",8)
+		portraits.add_theme_constant_override("h_separation",16)
+		portraits.add_theme_constant_override("v_separation",12)
 		sections.add_child(portraits)
 		for kind in counts:
-			add_casualty_portrait(portraits,kind,int(counts[kind]))
+			add_casualty_portrait(portraits,kind,int(counts[kind]),team,int(remains[kind]))
 	var total := Label.new()
-	total.text = "获得尸体残骸  +%d" % engine.earned_corpse_remains()
+	total.text = "尸体残骸总计：%d" % engine.earned_corpse_remains()
 	total.add_theme_color_override("font_color",Color("d6c18b"))
 	total.add_theme_font_size_override("font_size",23)
 	body.add_child(total)
@@ -2471,31 +2432,49 @@ func show_victory_overlay():
 	scroll.custom_minimum_size.y = minf(sections.get_combined_minimum_size().y,get_viewport_rect().size.y*0.58)
 	confirm.grab_focus()
 
-func add_casualty_portrait(parent: Control, unit_type: String, count: int):
+func add_casualty_portrait(parent: Control, unit_type: String, count: int, team := "human", remains := -1):
 	var tile := VBoxContainer.new()
 	tile.custom_minimum_size.x = 118
 	parent.add_child(tile)
-	var art := Control.new()
-	art.custom_minimum_size.y = 70
+	var definitions: Dictionary = campaign.definitions if campaign != null else engine.definitions
+	var art := preload("res://scripts/visual/PiecePortrait.gd").new()
+	art.unit_type = unit_type
+	art.team = team
+	art.tier = int(definitions[unit_type].get("tier",1))
+	art.custom_minimum_size = Vector2(118,112)
 	tile.add_child(art)
-	var unit := {"type":unit_type,"team":"human","corpse":false}
-	var kind := portrait_kind(unit)
-	if not kind.is_empty():
-		art.draw.connect(func():
-			draw_follower_portrait(unit,Rect2(Vector2(8,2),art.size-Vector2(16,4)),kind,art))
-	else:
-		art.draw.connect(func():
-			var center := Vector2(art.size.x*0.5,0)
-			var ink := Color("7b8e96")
-			art.draw_circle(center+Vector2(0,25),11,ink,true,-1.0,true)
-			art.draw_colored_polygon(PackedVector2Array([
-				center+Vector2(-25,60),center+Vector2(-20,48),center+Vector2(-10,40),
-				center+Vector2(10,40),center+Vector2(20,48),center+Vector2(25,60),
-			]),ink))
 	var caption := Label.new()
-	caption.text = "%s ×%d" % [engine.definitions[unit_type].name,count]
+	caption.text = "%s ×%d" % [definitions[unit_type].name,count]
 	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	tile.add_child(caption)
+	if remains >= 0:
+		var amount := Label.new()
+		amount.text = "残骸：%d" % remains
+		amount.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		amount.add_theme_color_override("font_color",Color("d6c18b"))
+		tile.add_child(amount)
+
+var acquisition_dialog: AcceptDialog
+
+func show_acquisition_notice():
+	if campaign == null or campaign.pending_acquisitions.is_empty(): return
+	if is_instance_valid(acquisition_dialog): return
+	var received: Dictionary = campaign.pending_acquisitions.duplicate()
+	campaign.pending_acquisitions.clear()
+	acquisition_dialog = AcceptDialog.new()
+	var dialog := acquisition_dialog
+	dialog.title = "获得随从"
+	dialog.ok_button_text = "确认"
+	dialog.min_size = Vector2i(520,260)
+	flow_layer.add_child(dialog)
+	var portraits := HFlowContainer.new()
+	portraits.add_theme_constant_override("h_separation",16)
+	dialog.add_child(portraits)
+	for kind in received: add_casualty_portrait(portraits,kind,int(received[kind]),"undead")
+	dialog.close_requested.connect(dialog.queue_free)
+	dialog.confirmed.connect(dialog.queue_free)
+	dialog.popup_centered()
+
 
 func show_camp():
 	if campaign.uses_branching_map and campaign.state == "camp" and campaign.completed == campaign.stage and campaign.stage < campaign.last_stage:
@@ -2719,6 +2698,7 @@ func move_team_member(id: String, rank: int, column: int):
 	show_team()
 
 func show_team(id: String = ""):
+	show_acquisition_notice.call_deferred()
 	if campaign_mode and campaign is LinearRoute:
 		show_inventory_team(id)
 		return
@@ -2854,7 +2834,7 @@ func add_member_skills(parent: Node, d: Dictionary, hp: int, max_hp: int, growth
 		flow.label("进攻命令 · %dAP\n全地图选目标格，指挥仆从推进并攻击沿路敌人。" % costs.ORDER_ATTACK,18,Color("c2eee7"),info)
 		flow.label("防御命令 · %dAP\n全地图选目标格，指挥仆从前去守卫。" % costs.ORDER_DEFEND,18,Color("c2eee7"),info)
 	if d.special != "":
-		flow.label("%s · %dAP\n%s\n仅可对被包围目标使用。" % [d.special_name,d.special_cost,special_action_description(d.special)],18,Color("c2eee7"),info)
+		flow.label("%s · %dAP\n%s" % [d.special_name,d.special_cost,special_action_description(d.special)],18,Color("c2eee7"),info)
 	if d.has("evolve_to"):
 		flow.label("蝇王之赐：%d/%d次；战后进化为%s" % [growth_hits,int(d.evolve_hits),definitions[d.evolve_to].name],17,Color("bbc8c7"),info)
 	if d.has("trait_description"):
@@ -3083,6 +3063,7 @@ func show_inventory_team(id := ""):
 	if not id.is_empty(): team_inventory.show_member(id)
 
 func show_linear_recruitment():
+	show_acquisition_notice.call_deferred()
 	if campaign.pending_servant_summon:
 		show_servant_species()
 		return
@@ -3134,6 +3115,7 @@ func show_servant_species():
 		var card = flow.card(campaign.SYSTEM_NAMES[system],"随机获得1名：\n"+"、".join(names),grid)
 		flow.button("summon_species_%d" % system,"选择此种族",func():
 			if campaign.choose_recruit_system(system):
+				show_acquisition_notice.call_deferred()
 				var obtained: String = campaign.definitions[campaign.roster.back().type].name
 				show_linear_recruitment()
 				flow.label("召唤成功："+obtained,22,Color("d6c18b"))

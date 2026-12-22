@@ -1,10 +1,11 @@
 extends "res://scripts/RouteThree.gd"
-## Linear twelve-node run; generated once so revisiting UI never rerolls rewards.
+## Linear eleven-node run; generated once so revisiting UI never rerolls rewards.
 var confidants_purchased := 0
 var pending_servant_summon := false
 
 func _init():
 	super(2)
+	last_stage = 11
 	uses_branching_map = false
 	route_name = "路线二 · 荒野旅途"
 
@@ -15,18 +16,24 @@ func start_new(seed_value: int = -1):
 	locations.clear()
 	visited.clear()
 	nodes.clear()
-	var depths: Array = range(4,13)
-	shuffle_pool(depths)
-	var battles := depths.slice(0,route_rng.randi_range(3,4))
-	for depth in range(1,13):
+	last_stage = 11
+	for depth in range(1,last_stage+1):
 		var n := {"kind":"choice","title":"仆从召集","depth":depth}
-		if depth in battles:
+		if depth in [3,5,7,9,11]:
 			n.kind = "battle"
 			n.title = "强盗遭遇"
 			n.encounters = [{"enemies":generate_enemies(depth)}]
-		elif depth <= 3 or route_rng.randf() < 0.8:
-			n.offers = follower_offers(2 if depth <= 3 else 1)
-			n.title = "双生召集" if depth <= 3 else "仆从召集"
+		elif depth == 1:
+			n.title = "选择初始种族"
+			n.recruit_mode = "opening"
+			n.systems = [3]
+			var skeletons: Array = SYSTEM_POOLS[3].duplicate()
+			shuffle_pool(skeletons)
+			var bundle := {}
+			for kind in skeletons.slice(0,3): bundle[kind] = 1
+			n.offers = [bundle]
+		elif depth == 2 or route_rng.randf() < 0.6:
+			configure_recruit_node(n,depth == 2 or route_rng.randf() < 0.5)
 		else:
 			n.kind = "event"
 			n.event = "remains"
@@ -45,23 +52,29 @@ func shuffle_pool(pool: Array):
 		pool[i] = pool[j]
 		pool[j] = saved
 
-func follower_offers(count: int) -> Array:
-	var pool: Array = TIER_ONE.duplicate()
-	shuffle_pool(pool)
-	return [{pool[0]:count},{pool[1]:count},{pool[2]:count}]
+func configure_recruit_node(n: Dictionary, choose_unit: bool):
+	n.offers = []
+	if choose_unit:
+		n.recruit_mode = "choose_unit"
+		n.system = route_rng.randi_range(0,SYSTEM_POOLS.size()-1)
+		n.title = "随机种族 · 自选兵种"
+		for kind in SYSTEM_POOLS[n.system]: n.offers.append({kind:1})
+	else:
+		n.recruit_mode = "choose_system"
+		n.title = "自选种族 · 随机兵种"
+		n.systems = range(SYSTEM_POOLS.size())
+		for system in n.systems: n.offers.append(system_recruits(system,1))
+
+func encounter_power(depth: int) -> int:
+	return depth+(1 if depth <= 5 else (2 if depth <= 9 else 4))
 
 func generate_enemies(depth: int) -> Dictionary:
-	var lower := depth+2-floori(depth/2.0)
-	var upper := depth+2+floori(depth/2.0)
-	var totals: Array = []
-	for count in range(6,11):
-		for power in range(maxi(count,lower),mini(3*count,upper)+1):
-			totals.append([count,power])
-	var selected: Array = totals[route_rng.randi_range(0,totals.size()-1)]
+	var power := encounter_power(depth)
+	var count := route_rng.randi_range(maxi(4,ceili(power/3.0)),mini(10,power))
 	var tiers: Array = []
-	tiers.resize(selected[0])
+	tiers.resize(count)
 	tiers.fill(1)
-	for extra in int(selected[1])-int(selected[0]):
+	for extra in power-count:
 		var eligible: Array = range(tiers.size()).filter(func(i): return tiers[i] < 3)
 		tiers[eligible[route_rng.randi_range(0,eligible.size()-1)]] += 1
 	var enemies := {}
@@ -118,6 +131,7 @@ func confidant_price() -> int:
 func buy_confidant(kind: String) -> bool:
 	if not can_attribute() or kind not in ELITE_TYPES or roster.any(func(m): return m.type == kind) or corpse_remains < confidant_price(): return false
 	corpse_remains -= confidant_price()
+	pending_acquisitions[kind] = int(pending_acquisitions.get(kind,0))+1
 	confidants_purchased += 1
 	elite_summon_serial += 1
 	var hp: int = definitions[kind].hp
@@ -127,7 +141,7 @@ func buy_confidant(kind: String) -> bool:
 func corpse_return_value(id: String) -> int:
 	var member := trait_member(id)
 	if member.is_empty() or member.type == "pale_lady": return 0
-	return 5 if is_confidant(member) else int(definitions[member.type].get("tier",1))+1
+	return 5 if is_confidant(member) else int(definitions[member.type].get("tier",1))
 
 func sacrifice_batch_for_elite(_ids: Array, _kind := "revenant") -> bool:
 	return false

@@ -30,6 +30,9 @@ var flat_paint := false
 var relief_test := false
 var material_test := false
 var framed_field := false
+var campaign_figures := false
+var play_obstacles: Array = []
+const CampaignPieces = preload("res://scripts/visual/CampaignPieces.gd")
 var reserved_ground := {} # Vector2i cells where scenery must yield to gameplay.
 
 func switch_light():
@@ -107,10 +110,15 @@ func has_plinth(kind:String) -> bool:
 	return ASH_REGIONS.has(kind) if ash_figures else large and not classic and FOOT.has(kind)
 
 func supports(kind:String) -> bool:
-	return ANCHORS.has(kind) or has_plinth(kind)
+	return campaign_figures or ANCHORS.has(kind) or has_plinth(kind)
 
 var camera := Camera3D.new()
 var pieces := {}
+var entanglement_chains := {}
+var bone_piles := {}
+var bone_material: StandardMaterial3D
+var bone_mesh: PlaneMesh
+const EntanglementChain = preload("res://scripts/visual/EntanglementChain.gd")
 var fills := PackedColorArray()
 var edges := PackedVector4Array()
 var ink := PackedColorArray()
@@ -127,6 +135,7 @@ func _ready():
 	var optics := ShaderMaterial.new()
 	optics.shader = preload("res://preview/gallows/optics.gdshader")
 	optics.set_shader_parameter("battlefield",large)
+	optics.set_shader_parameter("sharp_battle",campaign_figures)
 	optics.set_shader_parameter("open_field",classic)
 	optics.set_shader_parameter("graded",not wall_cells.is_empty())
 	optics.set_shader_parameter("dusk",dusk)
@@ -168,7 +177,7 @@ func _ready():
 	sun.shadow_normal_bias = 0.6
 	var ground := PlaneMesh.new()
 	ground.size = Vector2.ONE*(100 if large else 20)
-	ground.subdivide_width = 500 if large else 140
+	ground.subdivide_width = 160 if campaign_figures else (500 if large else 140)
 	ground.subdivide_depth = ground.subdivide_width
 	soil.shader = preload("res://preview/gallows/earth.gdshader")
 	soil.set_shader_parameter("dirt",preload("res://preview/gallows/moor.png") if large and not classic else HEATH)
@@ -210,6 +219,19 @@ func _ready():
 	if relief_test:
 		soil.set_shader_parameter("key_side",1.0)
 		get_viewport().size_changed.connect(update_view)
+	if campaign_figures:
+		for i in play_obstacles.size():
+			var obstacle := Node3D.new()
+			add_child(obstacle)
+			var mat := ShaderMaterial.new()
+			mat.shader = preload("res://preview/gallows/carved.gdshader")
+			mat.set_shader_parameter("grain",HEATH)
+			mat.set_shader_parameter("scenery",true)
+			put(obstacle,CampaignPieces.new().model("rock" if i%2 == 0 else "log",false),mat,Vector3.ZERO)
+			obstacle.position = world(Vector2(play_obstacles[i][0]+0.5,play_obstacles[i][1]+0.5))
+	if campaign_figures and side == 14 and rows == 10:
+		soil.set_shader_parameter("baked_ground",load("res://assets/environment/campaign_ground.png"))
+		soil.set_shader_parameter("baked_field",true)
 	reset_view()
 
 func put(parent:Node3D, mesh:Mesh, mat:Material, at:Vector3) -> MeshInstance3D:
@@ -445,10 +467,14 @@ func road_headroom() -> float:
 	var extra := (offset-near_corner.y)*(1.0/ROAD_OVERVIEW_SCALE-1.0)
 	return offset+extra*(1.0-smoothstep(1.0,1.5,zoom/overview))
 
-func reset_view():
+const OPENING_ZOOM_FACTOR := 1.25
+
+func reset_view(opening: bool = false):
 	zoom = 1.01 if not wall_cells.is_empty() else (meadow_min() if classic else (0.55 if large else 1.05))
 	if rows!=side: zoom = meadow_min()*(1.08 if painted_busts else 1.38)
 	if painted_busts and side==14 and rows==10: zoom = road_min_zoom() if relief_test else meadow_min()*1.55
+	if opening and relief_test:
+		zoom = road_overview_zoom()*OPENING_ZOOM_FACTOR
 	focus = Vector3.ZERO
 	update_view()
 
@@ -689,6 +715,19 @@ func painted_piece(base:Node3D,u:Dictionary,tier:int) -> Node3D:
 func make_piece(u:Dictionary,tier:int=1) -> Node3D:
 	var base := Node3D.new()
 	add_child(base)
+	if campaign_figures:
+		var kind := str(u.type).trim_prefix("hollow_").trim_prefix("bound_")
+		if not u.corpse and kind in ["skeleton_sword","skeleton","skeleton_bow","skeleton_spear","scavenger","vagrant"]:
+			var visual := u.duplicate()
+			visual.type = "hollow_"+kind if kind.begins_with("skeleton") else kind
+			return painted_piece(base,visual,tier)
+		var paint := ShaderMaterial.new()
+		paint.shader = preload("res://preview/gallows/carved.gdshader")
+		paint.set_shader_parameter("grain",HEATH)
+		var figure := put(base,CampaignPieces.new().model("corpse" if u.corpse else kind,u.team=="undead"),paint,Vector3.ZERO)
+		figure.name = "Bust"
+		figure.rotation.y = camera.rotation.y + (-0.25 if u.team=="undead" else 0.25)
+		return base
 	if painted_busts and u.type in ["raider","butcher"]:
 		return painted_piece(base,u,tier)
 	if carved and (ASH_REGIONS.has(u.type) or u.type in ["hollow_skeleton","hollow_skeleton_bow","hollow_skeleton_spear"]):
@@ -808,10 +847,22 @@ func border(cells:Array,color:Color):
 		ink[i] = color.srgb_to_linear()
 		edges[i] = Vector4(float(not cells.has(p+Vector2i.LEFT)),float(not cells.has(p+Vector2i.UP)),float(not cells.has(p+Vector2i.RIGHT)),float(not cells.has(p+Vector2i.DOWN)))
 
+var uploaded_fills := PackedColorArray()
+var uploaded_edges := PackedVector4Array()
+var uploaded_ink := PackedColorArray()
+var uploaded_centers := PackedVector2Array()
+var uploaded_count := -1
+
 func flush_tiles():
-	soil.set_shader_parameter("fills",fills)
-	soil.set_shader_parameter("edges",edges)
-	soil.set_shader_parameter("ink",ink)
+	if fills != uploaded_fills:
+		soil.set_shader_parameter("fills",fills)
+		uploaded_fills = fills.duplicate()
+	if edges != uploaded_edges:
+		soil.set_shader_parameter("edges",edges)
+		uploaded_edges = edges.duplicate()
+	if ink != uploaded_ink:
+		soil.set_shader_parameter("ink",ink)
+		uploaded_ink = ink.duplicate()
 
 func sync(game):
 	lens.size = game.get_viewport_rect().size
@@ -821,17 +872,21 @@ func sync(game):
 	var seen := {}
 	var centers := PackedVector2Array()
 	for u in game.ordered_visible_units():
-		if u.corpse or not supports(u.type): continue
+		if (u.corpse and not campaign_figures) or not supports(u.type): continue
 		seen[u.id] = true
+		var appearance := str(u.type)+str(u.corpse)
+		if pieces.has(u.id) and pieces[u.id].get_meta("appearance","") != appearance:
+			pieces[u.id].free()
+			pieces.erase(u.id)
 		if not pieces.has(u.id):
 			# The untiered commander uses the three-skull ornament only in this preview.
 			var tier := 1
 			if painted_busts:
-				tier = int(game.shown.definitions[u.type].get("tier",3 if u.type=="pale_lady" else 1))
+				tier = int(game.shown.definitions.get(u.type,{}).get("tier",3 if u.type=="pale_lady" else 1))
 			pieces[u.id] = make_piece(u,tier)
+			pieces[u.id].set_meta("appearance",appearance)
 		var model:Node3D = pieces[u.id]
-		var pos := Vector2(game.Rules.cell(u.position))
-		if u.id==game.motion_id: pos=game.motion_from.lerp(game.motion_to,game.progress)
+		var pos: Vector2 = game.animated_cell(u)
 		model.position = world(pos+Vector2(0.5,0.5))
 		if u.id==game.actor_effect:
 			model.position += Vector3(1,0,1)*sin(game.progress*PI)*0.08*(1 if u.team=="undead" else -1)
@@ -842,11 +897,19 @@ func sync(game):
 		if has_plinth(u.type) and not carved:
 			# Offset along the viewing ray so the near edge clears the ground.
 			bust.position = (camera.position-model.position).normalized()*0.48
-		var tint := Color("ff7564") if u.id==game.hit_effect else Color.WHITE
+		if not bust.has_meta("rest_rotation"): bust.set_meta("rest_rotation",bust.rotation)
+		bust.rotation = bust.get_meta("rest_rotation")
+		if u.id==game.hit_effect: bust.rotation.z += sin(game.progress*TAU*2)*sin(game.progress*PI)*0.07
+		var collision:bool = u.id==game.motion_id and game.motion_kind=="collision"
+		if collision: bust.rotation.z += sin(game.progress*PI)*0.09
+		var impact:bool = collision and game.progress>0.25 and game.progress<0.6
+		var tint := Color("ff7564") if u.id==game.hit_effect or impact else Color.WHITE
 		if u.get("morale_collapsed",false): tint = Color("adb3bc")
-		bust.material_override.set_shader_parameter("tint",tint)
-		if painted_busts and model.has_node("Plinth"):
-			model.get_node("Plinth").material_override.set_shader_parameter("tint",tint)
+		if model.get_meta("last_tint",Color.TRANSPARENT) != tint:
+			bust.material_override.set_shader_parameter("tint",tint)
+			if painted_busts and model.has_node("Plinth"):
+				model.get_node("Plinth").material_override.set_shader_parameter("tint",tint)
+			model.set_meta("last_tint",tint)
 		if fleeing:
 			var fade := smoothstep(0.58,1.0,game.progress)
 			bust.material_override.set_shader_parameter("fade",fade)
@@ -858,10 +921,72 @@ func sync(game):
 				var mat := child.material_override as StandardMaterial3D
 				mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 				mat.albedo_color.a = 1.0-fade
-	soil.set_shader_parameter("count",centers.size())
+	sync_bone_piles(game.shown.units)
+	sync_entanglement_chains(game.ordered_visible_units())
+	var count := mini(27,centers.size())
+	if count != uploaded_count:
+		soil.set_shader_parameter("count",count)
+		uploaded_count = count
 	centers.resize(27)
-	soil.set_shader_parameter("centers",centers)
+	if centers != uploaded_centers:
+		soil.set_shader_parameter("centers",centers)
+		uploaded_centers = centers.duplicate()
 	for id in pieces.keys():
 		if not seen.has(id):
 			pieces[id].queue_free()
 			pieces.erase(id)
+
+
+func sync_entanglement_chains(units: Array):
+	var visible_units := {}
+	for u in units:
+		if u.alive and not u.corpse and pieces.has(u.id): visible_units[u.id] = u
+	var active := {}
+	for id in visible_units:
+		var u: Dictionary = visible_units[id]
+		for target_id in u.get("entangled_targets",[]):
+			if not visible_units.has(target_id) or target_id == id: continue
+			var pair := [str(id),str(target_id)]
+			pair.sort()
+			var key := str(pair)
+			if active.has(key): continue
+			active[key] = true
+			if not entanglement_chains.has(key):
+				var chain := EntanglementChain.new()
+				add_child(chain)
+				entanglement_chains[key] = chain
+			entanglement_chains[key].bind_between(pieces[pair[0]].position,pieces[pair[1]].position)
+	for key in entanglement_chains.keys():
+		if not active.has(key):
+			entanglement_chains[key].queue_free()
+			entanglement_chains.erase(key)
+
+
+# Pure scenery: dead undead remain in the observation but never occupy a cell.
+func sync_bone_piles(units: Array):
+	var active := {}
+	for u in units:
+		if u.alive or u.corpse or u.team != "undead" or u.get("fled",false): continue
+		var key := str(u.position)
+		active[key] = true
+		if bone_piles.has(key): continue
+		if bone_material == null:
+			bone_material = StandardMaterial3D.new()
+			bone_material.albedo_texture = load("res://assets/effects/scattered_bones.svg")
+			bone_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			bone_material.roughness = 1.0
+			bone_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+			bone_mesh = PlaneMesh.new()
+			bone_mesh.size = Vector2(0.78,0.78)
+			bone_mesh.material = bone_material
+		var pile := MeshInstance3D.new()
+		pile.mesh = bone_mesh
+		pile.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(pile)
+		pile.position = world(Vector2(u.position[0]+0.5,u.position[1]+0.5))+Vector3.UP*0.018
+		pile.rotation.y = float(absi(key.hash())%360)*PI/180.0
+		bone_piles[key] = pile
+	for key in bone_piles.keys():
+		if not active.has(key):
+			bone_piles[key].queue_free()
+			bone_piles.erase(key)

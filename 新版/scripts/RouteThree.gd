@@ -266,6 +266,7 @@ func configure_battle_terrain(setup: Dictionary):
 				candidates.append(Vector2i(x,y))
 	var props := ["tree","gallows","cart","rock","fence"]
 	var count := terrain_rng.randi_range(5,8)
+	if route_id == 2: count = ceili((count+1)*0.5)-1 # Include the final obstacle in the halved total.
 	for i in count+1:
 		if candidates.is_empty(): break
 		var cell := candidates[terrain_rng.randi_range(0,candidates.size()-1)]

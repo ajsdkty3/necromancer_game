@@ -12,7 +12,6 @@ static func choose(e, id: String, focus_id := "") -> Dictionary:
 		return u.alive and not u.corpse and u.team != actor.team and (focus_id == "" or u.id == focus_id))
 	var corpses: Array = e.units.filter(func(u): return u.alive and u.corpse)
 	if enemies.is_empty() or corpses.is_empty(): return {}
-	var bandit: bool = actor.team == "human" and actor.get("faction","") == "bandit"
 	var origin := Rules.cell(actor.position)
 	var ranged := int(e.definitions[actor.type].get("ranged_range",0)) > 0
 	# Search the entire connected region, not just this turn's AP allowance.
@@ -30,7 +29,6 @@ static func choose(e, id: String, focus_id := "") -> Dictionary:
 		for direction in Rules.DIRS:
 			var q: Vector2i = p + direction
 			if paths.has(q) or e.blocked(q): continue
-			if bandit and not e.bandit_can_enter(actor,q): continue
 			paths[q] = paths[p] + [Rules.packed(q)]
 			queue.append(q)
 	# Find an eventual attack position allowing corpse cells at an extra cost.
@@ -76,7 +74,6 @@ static func choose(e, id: String, focus_id := "") -> Dictionary:
 		for direction in Rules.DIRS:
 			var q: Vector2i = p+direction
 			if not e.inside(q) or e.obstacles.has(Rules.packed(q)): continue
-			if bandit and not e.bandit_can_enter(actor,q): continue
 			var occupant: Dictionary = e.occupant(q)
 			if not occupant.is_empty() and not occupant.corpse and occupant.id != id: continue
 			var cost: int = costs[p]+1+(CORPSE_PATH_COST if not occupant.is_empty() and occupant.corpse else 0)

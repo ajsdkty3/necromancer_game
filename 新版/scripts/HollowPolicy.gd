@@ -45,7 +45,6 @@ static func opening_attack(e, actor: Dictionary) -> Dictionary:
 	var destination := Rules.cell(e.hollow_command.cell)
 	enemies.sort_custom(func(a,b):
 		if (Rules.cell(a.position) == destination) != (Rules.cell(b.position) == destination): return Rules.cell(a.position) == destination
-		if e.surrounded(actor,a) != e.surrounded(actor,b): return e.surrounded(actor,a)
 		return a.hp < b.hp)
 	for enemy in enemies:
 		var attack := attack_blocker(e,actor,enemy,legal)
@@ -64,6 +63,9 @@ static func opening_advance(e, actor: Dictionary) -> Dictionary:
 	return action if e.validate(action) else {}
 
 static func summoned_hunter_action(e, actor: Dictionary, end: Dictionary) -> Dictionary:
+	# Self-centred attacks have no target field; evaluate them before single-target hunting.
+	var area := area_action(e,actor)
+	if not area.is_empty(): return area
 	var attack := {}
 	var best_hp := INF
 	var best_lethal := false

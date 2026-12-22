@@ -1,4 +1,5 @@
 extends RefCounted
+const SurroundTargets = preload("res://scripts/SurroundTargets.gd")
 const Rules = preload("res://scripts/Rules.gd")
 const Clearing = preload("res://scripts/CorpseClearing.gd")
 
@@ -28,7 +29,7 @@ static func choose(e, actor: Dictionary, focus: Dictionary = {}) -> Dictionary:
 		if not action.has("target"): continue
 		var target: Dictionary = e.unit(action.target)
 		if target.corpse or target.team == actor.team or not e.clear_shot(actor,target): continue
-		var rank := Vector4i(distance(origin,Rules.cell(target.position)),int(target.id == focus.get("id","")),int(e.surrounded(actor,target)),-int(target.hp))
+		var rank := Vector4i(distance(origin,Rules.cell(target.position)),int(target.id == focus.get("id","")),int(SurroundTargets.clustered(e,actor,target)),-int(target.hp))
 		if rank > shot_rank:
 			shot_rank = rank
 			shot = action
@@ -96,7 +97,6 @@ static func firing_paths(e, actor: Dictionary, origin: Vector2i, enemies: Array,
 			var next: Vector2i = p+Rules.DIRS[i]
 			if paths.has(next) or e.blocked(next): continue
 			if gap > 1 and enemy_gap(next,enemies) <= 1: continue
-			if actor.get("faction","") == "bandit" and not e.bandit_can_enter(actor,next): continue
 			paths[next] = Vector2i(i if p == origin else route.x,route.y+1)
 			queue.append(next)
 	return paths

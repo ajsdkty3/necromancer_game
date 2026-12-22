@@ -5,7 +5,7 @@ const ATTACKS = ["BLOOD_KISS","BLOOD_FEAST","SHATTER","FEAR_FEED","PREPARE","CAR
 const DESCRIPTIONS = {
 	"CLEAVE":"十字一格单体，基础伤害×1",
 	"GUARD_ALLY":"选择十字相邻一格，替该格友军承受攻击一回合；自身位置改变立即解除",
-	"SWEEP":"周围八格各造成基础伤害×1，含友伤，无围杀加成",
+	"SWEEP":"周围八格各造成基础伤害×1，含友伤",
 	"BLOOD_KISS":"十字一格单体，基础伤害×1；额外士气伤害等于命中前的创伤层数",
 	"BLOOD_FEAST":"十字一格单体，按命中前创伤层数造成伤害并恢复等量生命；不消耗创伤",
 	"SHATTER":"十字一格单体，基础伤害×1；目标已崩溃或本次命中将令其崩溃时改为基础伤害×2",
@@ -98,7 +98,7 @@ static func execute(e,u: Dictionary,a: Dictionary):
 				if predicted: multiplier = 2
 			e.emit("attack","%s 使用%s" % [e.log_unit(u),spec.name],{"actor":u.id,"targets":[target.id]})
 			if a.kind == "BLOOD_FEAST":
-				e.hit(u,target,wounds,spec.name,false,0,1,false,false,true)
+				e.hit(u,target,wounds,spec.name,false,0,1,true)
 			else: e.hit(u,target,int(e.unit_definition(u).damage)*multiplier,spec.name,false,0,multiplier)
 		if a.kind == "BLOOD_KISS" and target.alive and not target.corpse: e.lose_morale(target,wounds)
 		if a.kind == "BLOOD_FEAST": e.heal_unit(u,wounds)

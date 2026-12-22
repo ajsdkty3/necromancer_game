@@ -1,4 +1,5 @@
 extends RefCounted
+const SurroundTargets = preload("res://scripts/SurroundTargets.gd")
 ## 戈尔在场时的护卫阵型；一次只提交一步，位置变化后重新观察。
 const Rules = preload("res://scripts/Rules.gd")
 
@@ -45,7 +46,7 @@ static func best_attack(e, actor: Dictionary, enemies: Array, boss: Dictionary =
 		if not boss.is_empty() and hits.any(func(t): return not Rules.adjacent8(pos(boss),pos(t))): continue
 		var rank := float(hits.size()*30)
 		for target in hits:
-			rank += 10.0 if e.surrounded(actor,target) else 0.0
+			rank += 10.0 if SurroundTargets.clustered(e,actor,target) else 0.0
 			rank += 5.0/maxf(1,float(target.hp))
 		# 锁缚可用时始终优先，不让射手的拉距/目标评分覆盖它。
 		if a.kind == "SHACKLE": rank += 1000.0

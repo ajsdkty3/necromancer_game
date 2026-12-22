@@ -25,7 +25,6 @@ static func restore(o: Dictionary):
 	e.round_number = int(o.round)
 	e.phase = o.phase
 	e.first_team = o.get("first_team","undead")
-	e.initiative_dice = o.get("initiative_dice",{}).duplicate()
 	e.winner = o.winner
 	e.human_order = o.human_order.duplicate()
 	e.human_index = int(o.human_index)
@@ -104,7 +103,7 @@ func endpoints(e, actor: Dictionary) -> Array:
 	for p in paths:
 		var cost: int = paths[p].size()
 		var rank := position_value(e, actor, p) - cost * 0.35
-		# 保留执行5费围杀动作／护卫的机会。
+		# 保留执行5费攻击动作／护卫的机会。
 		if int(actor.ap) - cost >= 5: rank += 5.0
 		rated.append({"cell":p,"score":rank})
 	rated.sort_custom(func(a,b): return a.score > b.score)
@@ -161,7 +160,7 @@ func ranged_endpoints(e, actor: Dictionary, paths: Dictionary) -> Array:
 	if not firing.is_empty():
 		if engaged and actor.get("faction","") == "bandit":
 			# Prefer a short disengagement plus a shot over staying in a
-			# surround slot, even when the latter grants bonus damage.
+			# surround slot, rather than crowding the target.
 			var spaced := firing.filter(func(entry): return not targets.any(func(enemy): return Rules.adjacent4(entry.cell,Rules.cell(enemy.position))))
 			if not spaced.is_empty(): firing = spaced
 		firing.sort_custom(func(a,b): return a.score > b.score)
@@ -285,7 +284,7 @@ func select_ability(e, id: String, style: String) -> Dictionary:
 		elif a.kind in ["CRUSH_ADVANCE","LACERATE","BITE","EXECUTION","CHOP","SHOOT","CARVE","STONE","HAMSTRING","BLOOD_HOOK","SHACKLE"]:
 			var target: Dictionary = e.unit(a.target)
 			if target.team == actor.team or target.corpse: continue
-			rank = 20.0 + (12.0 if e.surrounded(actor,target) or a.kind == "EXECUTION" else 0.0)
+			rank = 20.0 + (12.0 if SurroundTargets.clustered(e,actor,target) or a.kind == "EXECUTION" else 0.0)
 			if a.kind == "SHACKLE" and not target.get("rooted",false): rank += 12.0
 			if e.definitions[actor.type].has("ranged_range") and not e.clear_shot(actor,target): continue
 			var preferred: Dictionary = e.unit(focus_id) if e.definitions[actor.type].has("ranged_range") else melee_target(e,actor)
@@ -330,7 +329,7 @@ func evaluate(e) -> float:
 			var surround_count := 0
 			for ally in humans:
 				# Ranged units support the focus target by shooting, not by filling
-				# encirclement slots. Actual surround damage still uses Rules.
+				# encirclement slots. This only balances tactical concentration.
 				if int(e.definitions[ally.type].get("ranged_range",0)) > 0: continue
 				if Rules.adjacent4(Rules.cell(ally.position),Rules.cell(enemy.position)): surround_count += 1
 			score += mini(surround_count,3) * 10.0 + (25.0 if surround_count >= 3 else 0.0)

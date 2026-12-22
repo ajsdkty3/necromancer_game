@@ -1,9 +1,11 @@
 extends RefCounted
+const SurroundTargets = preload("res://scripts/SurroundTargets.gd")
 const Rules = preload("res://scripts/Rules.gd")
 const ATTACKS = ["REND","SCRATCH","SLASH","CLEAVE","EXECUTION","CHOP","SHOOT","CARVE","STONE","HAMSTRING","BLOOD_HOOK","SHACKLE","CRUSH_ADVANCE","LACERATE","BITE","DISARM","BASH"]
 
 # Only inspect current legal attacks: no extra path search or simulation.
 static func choose(e, actor: Dictionary) -> Dictionary:
+	if actor.team != "human": return {}
 	var best: Dictionary = {}
 	var best_score := -INF
 	for a in e.actions(actor.id,false):
@@ -21,7 +23,7 @@ static func choose(e, actor: Dictionary) -> Dictionary:
 		if victims.any(func(u): return u.team == actor.team): continue
 		var score := -INF
 		for target in victims:
-			if target.corpse or not e.surrounded(actor,target): continue
+			if target.corpse or not SurroundTargets.clustered(e,actor,target): continue
 			# Keep explicit defense/attack zones in force for followers.
 			var order: Dictionary = e.hollow_command
 			if actor.team == "undead" and actor.type in ["hollow_dog","bound_dog"] and order.get("kind","") == "ORDER_ATTACK":

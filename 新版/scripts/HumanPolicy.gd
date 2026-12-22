@@ -26,10 +26,11 @@ static func plan_snapshot(o: Dictionary) -> Dictionary:
 	var actor: Dictionary = e.unit(id)
 	var bandit: bool = actor.get("faction","") == "bandit"
 	var focus: Dictionary = e.bandit_focus() if bandit else {}
-	var action := Ranged.choose(e,actor,focus)
+	var action := Dogs.hunt_mage(e,actor)
+	if action.is_empty(): action = Ranged.choose(e,actor,focus)
 	var result := {"actions":[],"reason":"绕侧后方攻击后排","simulations":0}
 	if not action.is_empty():
-		result.reason = "在射程边缘射击，受逼近时拉开距离"
+		result.reason = "优先追击近处可达的法师，否则攻击最近可达敌人" if actor.type == "dog" else "在射程边缘射击，受逼近时拉开距离"
 	else:
 		if bandit and actor.type == "butcher": action = butcher_attack(e,actor,focus)
 		if not action.is_empty():
@@ -168,7 +169,7 @@ static func fallback_action(o: Dictionary, legal: Array) -> Dictionary:
 		if u.team == "undead": enemies.append(u)
 		elif u.id != id: allies.append(u)
 	if legal.is_empty() or enemies.is_empty() or actor.is_empty(): return end
-	# 合法围杀动作优先；低血量目标优先，不主动打友军。
+	# 合法攻击动作优先；低血量目标优先，不主动打友军。
 	var attacks: Array = []
 	for a in legal:
 		if a.kind in ["DISARM", "BASH"]:

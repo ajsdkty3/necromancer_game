@@ -21,7 +21,7 @@ func run():
 	e.undead_order.push_front("pale_lady")
 	e.undead_index = 0
 	var hero: Dictionary = e.unit("pale_lady")
-	assert(hero.speed == 10 and e.unit_definition(hero).normal_cost == 5)
+	assert(hero.speed == 10 and e.unit_definition(hero).normal_cost == 6)
 	var actions: Array = e.actions(hero.id,false).filter(func(a): return a.kind == "SUMMON_SKELETON")
 	assert(not actions.is_empty())
 	e.execute(actions[0])
