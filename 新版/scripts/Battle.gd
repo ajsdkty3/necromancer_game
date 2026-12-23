@@ -122,7 +122,7 @@ var hit_direction := Vector2.RIGHT
 var motion_from := Vector2.ZERO
 var motion_to := Vector2.ZERO
 var motion_path: Array = []
-var impact_distance := 0.38
+var impact_distance := 0.72
 const IMPACT_START := 0.37
 const IMPACT_END := 0.55
 const PICKUP_HEIGHT := 0.72
@@ -196,10 +196,30 @@ var ai_job_generation := -1
 var ai_steps: Array = []
 
 static func compute_ai(snapshot: Dictionary, automatic: bool) -> Dictionary:
-	if not automatic: return Policy.plan_snapshot(snapshot)
 	var copy = Policy.Planner.restore(snapshot)
-	var action := HollowPolicy.choose_action(copy)
-	return {"steps":[{"key":JSON.stringify(snapshot),"action":action}],"reason":""}
+	var steps: Array = []
+	var reason := ""
+	var moving_actor := ""
+	# Preserve per-step decisions, but prepare consecutive walking requests together.
+	# AP bounds the batch; attacks/end actions remain separate playback requests.
+	for i in 64:
+		var observation: Dictionary = copy.observation()
+		var action: Dictionary
+		if automatic:
+			action = HollowPolicy.choose_action(copy)
+		else:
+			var plan: Dictionary = Policy.plan_snapshot(observation)
+			if plan.get("steps",[]).is_empty(): break
+			action = plan.steps[0].action
+			if reason.is_empty(): reason = plan.get("reason","")
+		if not copy.validate(action): break
+		if not moving_actor.is_empty() and action.get("actor","") != moving_actor: break
+		steps.append({"key":JSON.stringify(observation),"action":action})
+		if action.kind != "MOVE": break
+		moving_actor = action.actor
+		copy.execute(action)
+		if copy.winner != "": break
+	return {"steps":steps,"reason":reason}
 
 func collect_ai():
 	if ai_thread == null or ai_thread.is_alive(): return
@@ -215,7 +235,13 @@ func advance_ai(automatic: bool):
 	if not ai_steps.is_empty():
 		var step: Dictionary = ai_steps.pop_front()
 		if step.key == JSON.stringify(snapshot) and engine.validate(step.action):
-			run_action(step.action)
+			var continuation: Array = []
+			if step.action.kind == "MOVE":
+				while not ai_steps.is_empty():
+					var next: Dictionary = ai_steps[0]
+					if next.action.kind != "MOVE" or next.action.get("actor","") != step.action.actor: break
+					continuation.append(ai_steps.pop_front())
+			run_action(step.action,continuation)
 			return
 		ai_steps.clear()
 	ai_job_generation = ai_generation
@@ -925,13 +951,18 @@ func walk_segment(events: Array, first: int) -> Dictionary:
 		last = i
 	return {"path":path,"last":last}
 
-func run_action(a: Dictionary):
+func run_action(a: Dictionary, continuation: Array = []):
 	if busy: return
 	busy = true
 	mode = ""
 	var before_phase: String = engine.phase
 	var generation := ai_generation
 	var events: Array = engine.execute(a)
+	for step in continuation:
+		if step.key != JSON.stringify(engine.observation()) or not engine.validate(step.action):
+			ai_steps.clear()
+			break
+		events.append_array(engine.execute(step.action))
 	if campaign_mode and campaign != null: campaign.sync_summons(engine)
 	refresh()
 	var index := 0
@@ -1008,7 +1039,7 @@ func run_action(a: Dictionary):
 		var duration := 0.0
 		if not motion_path.is_empty(): duration = 0.38+minf(0.42,motion_from.distance_to(motion_to)*0.075)
 		elif e.kind == "move": duration = 0.28 if motion_kind == "knockback" else 0.16
-		elif e.kind == "collision": duration = 0.36
+		elif e.kind == "collision": duration = 0.46
 		elif e.kind in ["attack", "damage", "protected"]: duration = 0.24 / ATTACK_ANIMATION_SPEED
 		elif e.kind == "stance": duration = 0.15
 		elif e.kind == "morale_skip": duration = 0.30
@@ -1574,17 +1605,17 @@ func draw_wasteland_prop(prop: Dictionary):
 		draw_tabletop_cast_shadow(WASTELAND_PROPS,rect,region,PackedVector2Array(),PackedVector2Array(),foot,1.0,1.0)
 	draw_texture_rect_region(WASTELAND_PROPS,rect,region)
 
-# A brief overlap makes contact readable at board scale. The narrow log and
-# unmounted corpses need more travel than a second circular base.
+# Push the figure visibly into the blocking silhouette, not merely its base rim.
+# Narrow, ground-level blockers need extra travel; this never changes occupancy.
 func collision_travel(origin: Vector2i, blocked: Vector2i, units: Array) -> float:
 	if not engine.inside(blocked): return 0.32
 	var obstacle: int = engine.obstacles.find(Rules.packed(blocked))
 	if obstacle >= 0:
-		if route_two_art() and obstacle % 2 == 1: return 0.52
-		return 0.38 if origin.y == blocked.y else 0.44
+		if route_two_art() and obstacle % 2 == 1: return 0.86
+		return 0.78 if origin.y == blocked.y else 0.82
 	for other in units:
-		if other.alive and Rules.cell(other.position) == blocked and other.corpse: return 0.52
-	return 0.38
+		if other.alive and Rules.cell(other.position) == blocked and other.corpse: return 0.86
+	return 0.72
 
 func piece_lift(id: String) -> float:
 	if id != motion_id or motion_path.is_empty(): return 0.0

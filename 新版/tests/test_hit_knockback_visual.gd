@@ -8,14 +8,16 @@ func fixture(blocker:String):
 		{"id":"target","type":"brute","team":"human","faction":"bandit","position":[3,2]}]}
 	if blocker == "log": setup.obstacles.append([0,0])
 	if blocker in ["rock","log"]: setup.obstacles.append([4,2])
-	if blocker == "unit": setup.units.append({"id":"blocker","type":"scavenger","team":"human","position":[4,2]})
-	return Rules.new(9,true,1,setup)
+	if blocker in ["unit","corpse"]: setup.units.append({"id":"blocker","type":"scavenger","team":"human","position":[4,2]})
+	var e = Rules.new(9,true,1,setup)
+	if blocker == "corpse": e.die(e.unit("blocker"))
+	return e
 
 func _initialize():
 	var game = Game.new()
 	game.campaign_mode = true
 	game.campaign = preload("res://scripts/RouteTwo.gd").new()
-	for blocker in ["","rock","log","unit"]:
+	for blocker in ["","rock","log","unit","corpse"]:
 		var e = fixture(blocker)
 		game.engine = e
 		var source: Dictionary = e.unit("source")
@@ -29,7 +31,7 @@ func _initialize():
 		game.motion_kind = "knockback" if blocker.is_empty() else "collision"
 		if blocker != "":
 			game.impact_distance = game.collision_travel(Vector2i(3,2),Vector2i(4,2),e.events[0].state.units)
-			assert(game.impact_distance >= (0.5 if blocker == "log" else 0.36))
+			assert(game.impact_distance >= (0.85 if blocker in ["log","corpse"] else 0.7))
 			for t in [0.38,0.45,0.54]:
 				game.progress = t
 				assert(is_equal_approx(game.animated_cell(target).x,3.0+game.impact_distance))
