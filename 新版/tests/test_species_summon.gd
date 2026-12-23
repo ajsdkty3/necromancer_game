@@ -22,15 +22,28 @@ func run():
 	scene.set_process(false)
 	scene.start_campaign(2)
 	scene.flow.buttons.choose_0.pressed.emit()
-	scene.campaign.corpse_remains = 3
+	await process_frame
+	assert(scene.acquisition_dialog.visible)
+	scene.acquisition_dialog.hide()
+	scene.campaign.corpse_remains = 6
 	scene.show_linear_recruitment()
 	scene.flow.buttons.recruit_servant.pressed.emit()
 	assert(scene.campaign.pending_servant_summon and scene.flow.buttons.has("summon_species_3"))
 	scene.flow.buttons.back.pressed.emit()
 	scene.show_linear_recruitment()
-	assert(scene.campaign.corpse_remains == 0 and scene.flow.buttons.has("summon_species_3"))
+	assert(scene.campaign.corpse_remains == 3 and scene.flow.buttons.has("summon_species_3"))
 	scene.flow.buttons.summon_species_3.pressed.emit()
 	assert(not scene.campaign.pending_servant_summon and scene.campaign.roster.back().type.trim_prefix("hollow_") in scene.campaign.SYSTEM_POOLS[3])
+	assert(scene.acquisition_dialog.visible and scene.campaign.pending_acquisitions.is_empty())
+	var previous = scene.acquisition_dialog
+	previous.hide()
+	var count: int = scene.campaign.roster.size()
+	assert(not scene.flow.buttons.recruit_servant.disabled)
+	scene.flow.buttons.recruit_servant.pressed.emit()
+	scene.flow.buttons.summon_species_0.pressed.emit()
+	assert(scene.acquisition_dialog != previous and scene.acquisition_dialog.visible)
+	assert(scene.campaign.pending_acquisitions.is_empty() and scene.campaign.roster.size() == count+1)
+	assert(scene.campaign.corpse_remains == 0)
 	scene.queue_free()
 	await process_frame
 	print("PASS species summons: five pools, cost once, invalid input, repeat prevention, leave/resume UI")

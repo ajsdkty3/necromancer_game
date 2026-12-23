@@ -13,6 +13,7 @@ uniform sampler2D baked_ground : filter_linear_mipmap, repeat_disable;
 uniform vec2 extent;
 uniform float half_size = 3.0;
 uniform vec2 centers[27];
+uniform vec2 lifted = vec2(-1.0,0.0);
 uniform vec3 contacts[8];
 uniform int count;
 uniform vec4 fills[375];
@@ -67,7 +68,8 @@ void fragment(){
 			vec2 delta=pos-centers[i];
 			float rim=1.0-smoothstep(0.35,0.46,length(delta));
 			float falloff=1.0-smoothstep(0.20,0.69,length(delta+key_axis()*0.145));
-			contact=max(contact,0.40*rim+0.15*falloff);
+			float height = i == int(lifted.x) ? lifted.y : 0.0;
+			contact=max(contact,0.40*rim*(1.0-height)+0.15*falloff);
 		}
 		ALBEDO=texture(baked_ground,pos/64.0+0.5).rgb*(1.0-contact)*(1.0-.21*bank_occlusion);
 		if(raised_banks){
@@ -185,7 +187,8 @@ void fragment(){
 					// Tight contact at the 0.38 radius, soft falloff beyond the rim.
 					float rim=1.0-smoothstep(0.35,0.46,length(delta));
 					float falloff=1.0-smoothstep(0.20,0.69,length(delta+key_axis()*0.145));
-					contact=max(contact,0.40*rim+0.15*falloff);
+					float height = i == int(lifted.x) ? lifted.y : 0.0;
+					contact=max(contact,0.40*rim*(1.0-height)+0.15*falloff);
 					continue;
 				}
 				float seat=1.0-smoothstep(0.32,0.52,length(delta));

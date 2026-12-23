@@ -1,6 +1,8 @@
 # 流放死亡法师
 
-用 Godot 4.x（GL Compatibility；本轮验证4.6.2）打开本目录的 `project.godot`，按 F5 运行 `Battle.tscn`。新会话请先读[项目交接](项目交接.md)。
+用 Godot 4.x（GL Compatibility，本轮验证 4.7.1）打开本目录的 `project.godot`，按 F5 运行 `Battle.tscn`。新会话请先读[项目交接](项目交接.md)。
+
+拉取更新后请等待编辑器完成资源导入。若路线二的地面全白、棋子和树木仍然正常，检查日志中是否缺少 `campaign_ground.png` 对应的 `.ctex`。在本目录执行 `godot --headless --import` 后重新启动游戏即可重建本地缓存。
 
 - [现行规则与单位数值](游戏设定与技术规则总览.md)记录正式路线、战斗和残骸经济。
 - [本轮变更记录](本轮变更记录.md)按日期记录版本差异。[测试基线](测试基线.md)列出未通过的脚本和首次错误。

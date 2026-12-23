@@ -848,6 +848,7 @@ func border(cells:Array,color:Color):
 		edges[i] = Vector4(float(not cells.has(p+Vector2i.LEFT)),float(not cells.has(p+Vector2i.UP)),float(not cells.has(p+Vector2i.RIGHT)),float(not cells.has(p+Vector2i.DOWN)))
 
 var uploaded_fills := PackedColorArray()
+var uploaded_lift := Vector2(-1,0)
 var uploaded_edges := PackedVector4Array()
 var uploaded_ink := PackedColorArray()
 var uploaded_centers := PackedVector2Array()
@@ -871,6 +872,7 @@ func sync(game):
 	ink.fill(Color.TRANSPARENT)
 	var seen := {}
 	var centers := PackedVector2Array()
+	var lifted := Vector2(-1,0)
 	for u in game.ordered_visible_units():
 		if (u.corpse and not campaign_figures) or not supports(u.type): continue
 		seen[u.id] = true
@@ -888,10 +890,12 @@ func sync(game):
 		var model:Node3D = pieces[u.id]
 		var pos: Vector2 = game.animated_cell(u)
 		model.position = world(pos+Vector2(0.5,0.5))
+		model.position.y += game.piece_lift(u.id)
 		if u.id==game.actor_effect:
 			model.position += Vector3(1,0,1)*sin(game.progress*PI)*0.08*(1 if u.team=="undead" else -1)
 		var fleeing:bool = u.id==game.fleeing_unit.get("id","")
 		if (not ash_figures or outlaw_road or relief_test) and (not fleeing or game.progress < 0.92):
+			if model.position.y > 0.0: lifted = Vector2(centers.size(),model.position.y)
 			centers.append(Vector2(model.position.x,model.position.z))
 		var bust := model.get_node("Bust") as MeshInstance3D
 		if has_plinth(u.type) and not carved:
@@ -902,7 +906,7 @@ func sync(game):
 		if u.id==game.hit_effect: bust.rotation.z += sin(game.progress*TAU*2)*sin(game.progress*PI)*0.07
 		var collision:bool = u.id==game.motion_id and game.motion_kind=="collision"
 		if collision: bust.rotation.z += sin(game.progress*PI)*0.09
-		var impact:bool = collision and game.progress>0.25 and game.progress<0.6
+		var impact:bool = collision and game.progress>=game.IMPACT_START and game.progress<=game.IMPACT_END
 		var tint := Color("ff7564") if u.id==game.hit_effect or impact else Color.WHITE
 		if u.get("morale_collapsed",false): tint = Color("adb3bc")
 		if model.get_meta("last_tint",Color.TRANSPARENT) != tint:
@@ -924,6 +928,9 @@ func sync(game):
 	sync_bone_piles(game.shown.units)
 	sync_entanglement_chains(game.ordered_visible_units())
 	var count := mini(27,centers.size())
+	if lifted != uploaded_lift:
+		soil.set_shader_parameter("lifted",lifted)
+		uploaded_lift = lifted
 	if count != uploaded_count:
 		soil.set_shader_parameter("count",count)
 		uploaded_count = count

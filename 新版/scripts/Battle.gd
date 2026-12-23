@@ -121,6 +121,11 @@ var motion_kind := ""
 var hit_direction := Vector2.RIGHT
 var motion_from := Vector2.ZERO
 var motion_to := Vector2.ZERO
+var motion_path: Array = []
+var impact_distance := 0.38
+const IMPACT_START := 0.37
+const IMPACT_END := 0.55
+const PICKUP_HEIGHT := 0.72
 const ATTACK_ANIMATION_SPEED := 0.8
 var progress := 0.0
 var projectiles: Array[Dictionary] = []
@@ -532,6 +537,7 @@ func close_pause_menu():
 	get_tree().paused = false
 
 func leave_paused_battle():
+	motion_path.clear()
 	actor_effect = ""
 	hit_effect = ""
 	protected_effect = ""
@@ -551,6 +557,8 @@ func restart():
 	install_battle(engine)
 
 func install_battle(next_engine):
+	motion_path.clear()
+	motion_id = ""
 	set_battle_ui_visible(true)
 	ai_generation += 1
 	ai_steps.clear()
@@ -860,7 +868,7 @@ func add_action(label_text: String, kind: String, enabled: bool, reason: String)
 	button.pressed.connect(func(): select_action(kind))
 	action_box.add_child(button)
 	buttons.append(button)
-	action_tray.show()
+	action_tray.visible = motion_path.is_empty()
 	action_tray.reset_size()
 
 func select_action(kind: String):
@@ -903,6 +911,20 @@ func request_action(a: Dictionary):
 				return
 	run_action(a)
 
+# Only join uninterrupted steps. Reactions must play at their actual tile.
+func walk_segment(events: Array, first: int) -> Dictionary:
+	var step: Dictionary = events[first]
+	var path := [Rules.cell(step.from),Rules.cell(step.to)]
+	var last := first
+	for i in range(first+1,events.size()):
+		var next: Dictionary = events[i]
+		if next.kind == "resource": continue
+		if next.kind != "move" or next.get("animation","walk") != "walk": break
+		if next.actor != step.actor or Rules.cell(next.from) != path.back(): break
+		path.append(Rules.cell(next.to))
+		last = i
+	return {"path":path,"last":last}
+
 func run_action(a: Dictionary):
 	if busy: return
 	busy = true
@@ -912,7 +934,18 @@ func run_action(a: Dictionary):
 	var events: Array = engine.execute(a)
 	if campaign_mode and campaign != null: campaign.sync_summons(engine)
 	refresh()
-	for e in events:
+	var index := 0
+	while index < events.size():
+		var e: Dictionary = events[index]
+		motion_path.clear()
+		if e.kind == "move" and e.get("animation","walk") == "walk":
+			var segment := walk_segment(events,index)
+			motion_path = segment.path
+			while index < segment.last:
+				if not e.message.is_empty(): logs.append(e.message)
+				index += 1
+				e = events[index]
+		index += 1
 		play_wasteland_event(e)
 		if not e.message.is_empty(): logs.append(e.message)
 		actor_effect = ""
@@ -923,8 +956,10 @@ func run_action(a: Dictionary):
 		if e.kind in ["move","collision"]:
 			motion_kind = "collision" if e.kind == "collision" else str(e.get("animation","walk"))
 			motion_id = e.actor
-			motion_from = Vector2(Rules.cell(e.from))
+			motion_from = Vector2(motion_path.front() if not motion_path.is_empty() else Rules.cell(e.from))
 			motion_to = Vector2(Rules.cell(e.to))
+			if e.kind == "collision":
+				impact_distance = collision_travel(Vector2i(motion_from),Vector2i(motion_to),e.state.units)
 		elif e.kind == "attack":
 			actor_effect = e.actor
 			if e.has("projectile"): launch_projectile(e.projectile)
@@ -971,7 +1006,8 @@ func run_action(a: Dictionary):
 		shown = e.state
 		refresh()
 		var duration := 0.0
-		if e.kind == "move": duration = 0.28 if motion_kind == "knockback" else 0.16
+		if not motion_path.is_empty(): duration = 0.38+minf(0.42,motion_from.distance_to(motion_to)*0.075)
+		elif e.kind == "move": duration = 0.28 if motion_kind == "knockback" else 0.16
 		elif e.kind == "collision": duration = 0.36
 		elif e.kind in ["attack", "damage", "protected"]: duration = 0.24 / ATTACK_ANIMATION_SPEED
 		elif e.kind == "stance": duration = 0.15
@@ -992,6 +1028,7 @@ func run_action(a: Dictionary):
 	hit_effect = ""
 	protected_effect = ""
 	motion_id = ""
+	motion_path.clear()
 	attack_cells.clear()
 	shown = engine.observation()
 	if campaign_mode and engine.winner != "":
@@ -1372,6 +1409,9 @@ func _draw():
 		draw_texture_rect(WASTELAND_GROUND,terrain_rect,false)
 	var drawing_units := ordered_visible_units()
 	if hud.visible: draw_battle_tiles(tabletop,drawing_units)
+	if hud.visible and not motion_path.is_empty():
+		for p in motion_path: fill_tile(p,Color("86c9d5",0.46))
+		outline(motion_path,Color("a0dae2",0.88),2.0)
 	draw_current_actor_tile(drawing_units)
 	if heath != null: heath.flush_tiles()
 	var acting_id := visible_active_unit(drawing_units)
@@ -1534,16 +1574,34 @@ func draw_wasteland_prop(prop: Dictionary):
 		draw_tabletop_cast_shadow(WASTELAND_PROPS,rect,region,PackedVector2Array(),PackedVector2Array(),foot,1.0,1.0)
 	draw_texture_rect_region(WASTELAND_PROPS,rect,region)
 
+# A brief overlap makes contact readable at board scale. The narrow log and
+# unmounted corpses need more travel than a second circular base.
+func collision_travel(origin: Vector2i, blocked: Vector2i, units: Array) -> float:
+	if not engine.inside(blocked): return 0.32
+	var obstacle: int = engine.obstacles.find(Rules.packed(blocked))
+	if obstacle >= 0:
+		if route_two_art() and obstacle % 2 == 1: return 0.52
+		return 0.38 if origin.y == blocked.y else 0.44
+	for other in units:
+		if other.alive and Rules.cell(other.position) == blocked and other.corpse: return 0.52
+	return 0.38
+
+func piece_lift(id: String) -> float:
+	if id != motion_id or motion_path.is_empty(): return 0.0
+	return PICKUP_HEIGHT * (smoothstep(0.0,0.24,progress)-smoothstep(0.76,1.0,progress))
+
 # Shared display-only cell coordinates keep miniatures, labels and 2D fallback aligned.
 func animated_cell(u: Dictionary) -> Vector2:
 	var cell := Vector2(Rules.cell(u.position))
 	var t := clampf(progress,0.0,1.0)
 	if u.id == motion_id:
 		if motion_kind == "collision":
-			var bounce := sin(t/0.4*PI*0.5) if t < 0.4 else pow(1.0-(t-0.4)/0.6,2)
-			cell = motion_from+(motion_to-motion_from)*0.32*bounce
+			var bounce := minf(t/IMPACT_START,1.0)
+			if t > IMPACT_END: bounce = pow((1.0-t)/(1.0-IMPACT_END),2)
+			cell = motion_from+(motion_to-motion_from)*impact_distance*bounce
 		else:
 			var travel := 1.0-pow(1.0-t,3) if motion_kind == "knockback" else t
+			if not motion_path.is_empty(): travel = smoothstep(0.24,0.76,t)
 			cell = motion_from.lerp(motion_to,travel)
 	if u.id == hit_effect:
 		cell += hit_direction*sin(t*PI)*0.10
@@ -1551,7 +1609,14 @@ func animated_cell(u: Dictionary) -> Vector2:
 	return cell
 
 func unit_screen_position(u: Dictionary) -> Vector2:
-	if u.id == motion_id or u.id == hit_effect: return portrait_origin(animated_cell(u))
+	if u.id == motion_id or u.id == hit_effect:
+		var cell := animated_cell(u)
+		var origin := portrait_origin(cell)
+		var lift := piece_lift(u.id)
+		if lift == 0.0: return origin
+		if heath == null: return origin + Vector2.UP*cell_size().y*lift
+		var foot: Vector3 = heath.world(cell+Vector2(0.5,0.5))
+		return origin + (heath.camera.unproject_position(foot+Vector3.UP*lift)-heath.camera.unproject_position(foot))/scale.x
 	return portrait_origin(Vector2(Rules.cell(u.position)))
 
 func ordered_visible_units() -> Array:
@@ -2458,7 +2523,7 @@ var acquisition_dialog: AcceptDialog
 
 func show_acquisition_notice():
 	if campaign == null or campaign.pending_acquisitions.is_empty(): return
-	if is_instance_valid(acquisition_dialog): return
+	if is_instance_valid(acquisition_dialog) and acquisition_dialog.visible and not acquisition_dialog.is_queued_for_deletion(): return
 	var received: Dictionary = campaign.pending_acquisitions.duplicate()
 	campaign.pending_acquisitions.clear()
 	acquisition_dialog = AcceptDialog.new()
@@ -2471,7 +2536,12 @@ func show_acquisition_notice():
 	portraits.add_theme_constant_override("h_separation",16)
 	dialog.add_child(portraits)
 	for kind in received: add_casualty_portrait(portraits,kind,int(received[kind]),"undead")
-	dialog.close_requested.connect(dialog.queue_free)
+	dialog.visibility_changed.connect(func():
+		if dialog.visible: return
+		dialog.queue_free()
+		if acquisition_dialog == dialog:
+			acquisition_dialog = null
+			show_acquisition_notice.call_deferred())
 	dialog.confirmed.connect(dialog.queue_free)
 	dialog.popup_centered()
 
@@ -3115,9 +3185,9 @@ func show_servant_species():
 		var card = flow.card(campaign.SYSTEM_NAMES[system],"随机获得1名：\n"+"、".join(names),grid)
 		flow.button("summon_species_%d" % system,"选择此种族",func():
 			if campaign.choose_recruit_system(system):
-				show_acquisition_notice.call_deferred()
 				var obtained: String = campaign.definitions[campaign.roster.back().type].name
 				show_linear_recruitment()
+				show_acquisition_notice()
 				flow.label("召唤成功："+obtained,22,Color("d6c18b"))
 		,card)
 	flow.button("back","返回队伍（保留本次召唤）",show_team)
